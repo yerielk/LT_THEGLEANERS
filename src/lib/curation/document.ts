@@ -23,12 +23,23 @@ export const coverPageSchema = z.object({
   image: image.nullable().default(null),
   palette: paletteSchema.nullable().default(null),
 });
+export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"] as const;
+export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
+const SIZES = ["sm", "md", "lg"] as const;
+/** Font presets (all SIL Open Font License) and text sizes, applied the same way in every template. */
+export const typographySchema = z.object({
+  title: z.enum(TITLE_FONTS).default("template"),
+  body: z.enum(BODY_FONTS).default("template"),
+  titleSize: z.enum(SIZES).default("md"),
+  bodySize: z.enum(SIZES).default("md"),
+});
 export const curationDocumentSchema = z.object({
   title: z.string().trim().max(120).default(""), subtitle: text(160), curator: text(60), intro: text(50000),
   template: z.enum(TEMPLATES).default("the-spread"),
   accentIndex: z.number().int().min(0).max(100).nullable().default(null),
   heroId: z.string().max(64).optional(),
   coverPage: coverPageSchema.nullable().default(null),
+  typography: typographySchema.nullable().default(null),
   items: z.array(curationItemSchema).max(64).refine((items) => new Set(items.map((i) => i.id)).size === items.length, "A work can appear only once"),
 });
 export type CurationDocument = z.infer<typeof curationDocumentSchema>;

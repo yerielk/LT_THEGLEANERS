@@ -993,6 +993,41 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var st = '--ar:' + (sc.ar || 1.5).toFixed(4) + ';' + (o.ch ? '--ch:' + o.ch + ';' : '') + (o.cw ? '--cw:' + o.cw + ';' : '') + (o.style || '');
     return '<figure class="cv ' + (o.cls || '') + '" style="' + st + '"><img referrerpolicy="no-referrer" src="' + L.esc(sc.src) + '" alt="' + L.esc(sc.caption || alt || '') + '" decoding="async" draggable="false"></figure>';
   };
+  /* ---------- typography ----------
+     Free (SIL Open Font License) faces only. A title preset pairs one Latin and one Hangul face and is used for
+     titles and quotes; the body preset changes the reading text. Sizes scale the blocks, not the layout grid. */
+  var GF = 'https://fonts.googleapis.com/css2?display=swap&';
+  var PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+  L.TYPE = {
+    title: {
+      editorial: { stack: "'Fraunces','Nanum Myeongjo',serif", w: 400, ls: '-.02em', css: [GF + 'family=Fraunces:opsz,wght@9..144,300..700&family=Nanum+Myeongjo:wght@400;700;800'] },
+      grotesk: { stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", w: 600, ls: '-.035em', css: [GF + 'family=Space+Grotesk:wght@400..700', PRETENDARD] },
+      black: { stack: "'Archivo Black','Black Han Sans',sans-serif", w: 400, ls: '-.02em', css: [GF + 'family=Archivo+Black&family=Black+Han+Sans'] },
+      mono: { stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", w: 500, ls: '-.03em', css: [GF + 'family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600'] }
+    },
+    body: {
+      sans: { stack: "'Pretendard Variable','Pretendard','SUIT Variable',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
+      myeongjo: { stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + 'family=Nanum+Myeongjo:wght@400;700'] }
+    },
+    sizes: { sm: 0.9, md: 1, lg: 1.14 }
+  };
+  L.loadFonts = function (urls) {
+    (urls || []).forEach(function (u) {
+      if (document.querySelector('link[data-lf="' + u + '"]')) return;
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; l.setAttribute('data-lf', u); document.head.appendChild(l);
+    });
+  };
+  L.applyType = function (ty) {
+    ty = ty || {};
+    var de = document.documentElement, t = L.TYPE.title[ty.title], b = L.TYPE.body[ty.body];
+    if (t) { L.loadFonts(t.css); de.setAttribute('data-tf', ty.title); de.style.setProperty('--tfont', t.stack); de.style.setProperty('--tw', t.w); de.style.setProperty('--tls', t.ls); }
+    else { de.removeAttribute('data-tf'); }
+    if (b) { L.loadFonts(b.css); de.setAttribute('data-bf', ty.body); de.style.setProperty('--bfont', b.stack); }
+    else { de.removeAttribute('data-bf'); }
+    de.style.setProperty('--tz', L.TYPE.sizes[ty.titleSize] || 1);
+    de.style.setProperty('--bz', L.TYPE.sizes[ty.bodySize] || 1);
+  };
+
   /* ---------- curation cover page ----------
      Four flat compositions that sit in front of the template's own opening, like a book's jacket before its
      contents page. Colour comes from the uploaded cover image when there is one, else from the curation. */
@@ -1118,7 +1153,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       return {
         title: String(ex0.title || '').trim() || 'Untitled', subtitle: ex0.subtitle || '', curator: ex0.curator || '',
         intro: ex0.intro ? String(ex0.intro).split(/\n{2,}/) : [],
-        items: items, heroId: heroId, hero: hero, theme: theme, coverPage: cp
+        items: items, heroId: heroId, hero: hero, theme: theme, coverPage: cp, typography: ex0.typography || null
       };
     });
   };
@@ -1154,6 +1189,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         var t = ex.theme.primary;
         var r = document.documentElement.style;
         r.setProperty('--paper', t.paper); r.setProperty('--ink', t.ink);
+        L.applyType(ex.typography);
         r.setProperty('--xfield', t.field); r.setProperty('--xdeep', t.deep);
         r.setProperty('--xglow', t.glow); r.setProperty('--xsoft', t.soft); r.setProperty('--xtint', t.tint);
         opts.render(ex, app);
@@ -1269,6 +1305,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '[data-r]{opacity:0;transition:opacity .9s cubic-bezier(.2,.7,.2,1) var(--d,0ms),transform 1s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}',
     '[data-r=up]{transform:translateY(34px)}[data-r=left]{transform:translateX(-46px)}[data-r=right]{transform:translateX(46px)}[data-r=scale]{transform:scale(.94)}',
     '[data-r].in{opacity:1;transform:none}',
+    /* typography presets (see L.TYPE) */
+    'html[data-tf] #app :is(h1,h2.ti,blockquote,.ct .t,.at,.qc b){font-family:var(--tfont)!important;font-weight:var(--tw)!important;letter-spacing:var(--tls)!important;font-style:normal}',
+    'html[data-bf] #app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.deck,.o-sub,.nt,.qtx,.lc-sub,.o-in){font-family:var(--bfont)!important}',
+    '#app :is(h1,h2.ti){zoom:var(--tz,1)}',
+    '#app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.deck,.o-sub,.nt,.qtx,.lc-sub,.o-in){zoom:var(--bz,1)}',
     /* curation cover page. Flat colour fields only: no gradient, glow or grain */
     '.lc{position:relative;min-height:100svh;overflow:hidden;background:var(--field);color:var(--on-field);padding:clamp(72px,10svh,104px) var(--pad,clamp(20px,4.2vw,72px)) clamp(28px,5vw,64px);display:grid;font-family:var(--sans,system-ui)}',
     '.lc .lc-top,.lc .lc-meta,.lc .lc-by{font:600 11px/1.6 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase}',

@@ -187,6 +187,16 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .lay button.on{color:var(--ink);font-weight:600}
 .lay button.on span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .lay button.off{color:var(--line2)}
+.tf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;row-gap:10px}
+.tf button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 6px 6px 0;color:var(--faint);text-align:left;font-size:12px}
+.tf button b{font-size:24px;line-height:1.1;color:var(--faint);font-style:normal;transition:color .2s}
+.tf button:hover b,.tf button.on b{color:var(--ink)}
+.tf button.on{color:var(--ink);font-weight:600}
+.tf button.on span,.segs button.on{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.segs{display:flex;flex-wrap:wrap;gap:16px}
+.segs button{padding:4px 0;font-size:13px;color:var(--faint)}
+.segs button:hover{color:var(--ink)}
+.segs button.on{color:var(--ink);font-weight:600}
 .hint{margin-top:10px;font-size:12px;line-height:1.6;color:var(--mute)}
 .hint.warn{color:var(--warn)}
 .wr-sum{font:400 14.5px/1.75 var(--kr);color:var(--mute);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -708,7 +718,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
   var S = {
     title: 'Longing & Other Quiet Things', subtitle: '', intro: '', curator: '', template: 'the-spread', accent: null,
-    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, plan: [], kinds: null, focusPending: false,
+    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, typo: null, plan: [], kinds: null, focusPending: false,
     mode: 'write', prevMode: 'write', focus: false, writeStale: false, previewDirty: false, store: { ok: true, dropped: 0 }, warned: false,
     works: [
       newWork({ title: 'Aftersun', creator: 'Charlotte Wells', year: '2022', medium: 'film', art: { kind: 'sea', colors: ['#2F5D8A', '#E0875A', '#1F3F63', '#0F2540', '#F2B27A'] },
@@ -733,6 +743,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function curation() {
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
+      typography: S.typo && (S.typo.title !== 'template' || S.typo.body !== 'template' || S.typo.titleSize !== 'md' || S.typo.bodySize !== 'md') ? { title: S.typo.title, body: S.typo.body, titleSize: S.typo.titleSize, bodySize: S.typo.bodySize } : null,
       coverPage: S.coverPage && S.coverPage.style !== 'template' ? { style: S.coverPage.style, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
@@ -867,6 +878,49 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     { id: 'vertical', name: 'Vertical', desc: '제목이 책등처럼 세로로 흘러요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="5" width="5" height="30"/><rect x="13" y="8" width="13" height="18"/></svg>' },
     { id: 'photo', name: 'Photo', desc: '올린 사진이 화면을 가득 채워요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38"/></svg>' }
   ];
+  /* typography presets: same faces as the templates' L.TYPE, all SIL Open Font License */
+  var GF = 'https://fonts.googleapis.com/css2?display=swap&';
+  var PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+  var TITLE_FONTS = [
+    { id: 'template', name: 'Template', stack: "'Instrument Serif','MaruBuri','Noto Serif KR',serif", w: 400 },
+    { id: 'editorial', name: 'Editorial', stack: "'Fraunces','Nanum Myeongjo',serif", w: 400, css: GF + 'family=Fraunces:opsz,wght@9..144,300..700&family=Nanum+Myeongjo:wght@400;700;800' },
+    { id: 'grotesk', name: 'Grotesk', stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", w: 600, css: GF + 'family=Space+Grotesk:wght@400..700' },
+    { id: 'black', name: 'Black', stack: "'Archivo Black','Black Han Sans',sans-serif", w: 400, css: GF + 'family=Archivo+Black&family=Black+Han+Sans' },
+    { id: 'mono', name: 'Mono', stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", w: 500, css: GF + 'family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600' }
+  ];
+  var BODY_FONTS = [
+    { id: 'template', name: '마루부리', stack: "'MaruBuri','Noto Serif KR',serif" },
+    { id: 'sans', name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',sans-serif" },
+    { id: 'myeongjo', name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif" }
+  ];
+  var SIZES = [{ id: 'sm', name: '작게' }, { id: 'md', name: '보통' }, { id: 'lg', name: '크게' }];
+  var fontsLoaded = false;
+  function loadEditorFonts() {
+    if (fontsLoaded) return; fontsLoaded = true;
+    TITLE_FONTS.concat([{ css: PRETENDARD }, { css: GF + 'family=Nanum+Myeongjo:wght@400;700' }]).forEach(function (f) {
+      if (!f.css) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f.css; document.head.appendChild(l);
+    });
+  }
+  function typo() { return S.typo || { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md' }; }
+  function typeSection() {
+    loadEditorFonts();
+    var t = typo();
+    var tf = TITLE_FONTS.map(function (f) {
+      var on = t.title === f.id;
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tfont" data-v="' + f.id + '" class="' + (on ? 'on' : '') + '"><b style="font-family:' + esc(f.stack) + ';font-weight:' + f.w + '">Aa 가</b><span>' + f.name + '</span></button>';
+    }).join('');
+    var bf = BODY_FONTS.map(function (f) {
+      var on = t.body === f.id;
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="bfont" data-v="' + f.id + '" class="' + (on ? 'on' : '') + '" style="font-family:' + esc(f.stack) + '">' + f.name + '</button>';
+    }).join('');
+    var seg = function (act, cur) { return SIZES.map(function (z) { var on = cur === z.id; return '<button type="button" role="radio" aria-checked="' + on + '" data-act="' + act + '" data-v="' + z.id + '" class="' + (on ? 'on' : '') + '">' + z.name + '</button>'; }).join(''); };
+    return '<section class="d-sec"><span class="cap" id="lab-tf">Title font</span><div class="tf" role="radiogroup" aria-labelledby="lab-tf">' + tf + '</div>' +
+      '<span class="cap" id="lab-bf" style="margin-top:18px">Body font</span><div class="segs" role="radiogroup" aria-labelledby="lab-bf">' + bf + '</div>' +
+      '<span class="cap" id="lab-ts" style="margin-top:18px">Title size</span><div class="segs" role="radiogroup" aria-labelledby="lab-ts">' + seg('tsize', t.titleSize) + '</div>' +
+      '<span class="cap" id="lab-bs" style="margin-top:18px">Text size</span><div class="segs" role="radiogroup" aria-labelledby="lab-bs">' + seg('bsize', t.bodySize) + '</div>' +
+      '<p class="hint">모두 상업적으로 무료인 오픈 폰트예요. 세 템플릿에 똑같이 적용돼요.</p></section>';
+  }
+  function setTypo(key, v) { var t = typo(); var n = { title: t.title, body: t.body, titleSize: t.titleSize, bodySize: t.bodySize }; n[key] = v; S.typo = n; renderDetails(); push(); autosave(); }
   function coverStyle() { return S.coverPage ? S.coverPage.style : 'template'; }
   function coverRows() {
     var cur = coverStyle();
@@ -904,7 +958,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() !== 'template' ? coverImageTile() : '') + '</section>' +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() !== 'template' ? coverImageTile() : '') + '</section>' + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }
@@ -1293,6 +1347,10 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
+    else if (act === 'tfont') setTypo('title', v);
+    else if (act === 'bfont') setTypo('body', v);
+    else if (act === 'tsize') setTypo('titleSize', v);
+    else if (act === 'bsize') setTypo('bodySize', v);
     else if (act === 'cstyle') { S.coverPage = v === 'template' ? (S.coverPage && S.coverPage.image ? { style: 'template', image: S.coverPage.image, palette: S.coverPage.palette } : null) : { style: v, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'chip') { S.accent = +v; S.accentIndex = S.accent; renderDetails(); push(); autosave(); }
@@ -1613,6 +1671,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function load(d) {
     S.title = d.title || ''; S.subtitle = d.subtitle || ''; S.intro = d.intro || ''; S.curator = d.curator || ''; S.accent = d.accentIndex != null ? d.accentIndex : null;
+    S.typo = d.typography ? { title: d.typography.title || 'template', body: d.typography.body || 'template', titleSize: d.typography.titleSize || 'md', bodySize: d.typography.bodySize || 'md' } : null;
     S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;
     var items = d.items || [], ids = SEQ.ensureIds(items, makeId);
