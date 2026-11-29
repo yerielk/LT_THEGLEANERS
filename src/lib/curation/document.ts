@@ -16,11 +16,19 @@ export const curationItemSchema = z.object({
   scenes: z.array(image.extend({ caption: text(120), ar: z.number().positive().max(100).nullable().optional() })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
+export const COVER_STYLES = ["template", "poster", "field", "vertical", "photo"] as const;
+/** The curation's own cover page. "template" keeps the template's opening with no extra page. */
+export const coverPageSchema = z.object({
+  style: z.enum(COVER_STYLES).default("template"),
+  image: image.nullable().default(null),
+  palette: paletteSchema.nullable().default(null),
+});
 export const curationDocumentSchema = z.object({
   title: z.string().trim().max(120).default(""), subtitle: text(160), curator: text(60), intro: text(50000),
   template: z.enum(TEMPLATES).default("the-spread"),
   accentIndex: z.number().int().min(0).max(100).nullable().default(null),
   heroId: z.string().max(64).optional(),
+  coverPage: coverPageSchema.nullable().default(null),
   items: z.array(curationItemSchema).max(64).refine((items) => new Set(items.map((i) => i.id)).size === items.length, "A work can appear only once"),
 });
 export type CurationDocument = z.infer<typeof curationDocumentSchema>;

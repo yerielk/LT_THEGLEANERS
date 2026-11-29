@@ -708,7 +708,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
   var S = {
     title: 'Longing & Other Quiet Things', subtitle: '', intro: '', curator: '', template: 'the-spread', accent: null,
-    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, plan: [], kinds: null, focusPending: false,
+    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, plan: [], kinds: null, focusPending: false,
     mode: 'write', prevMode: 'write', focus: false, writeStale: false, previewDirty: false, store: { ok: true, dropped: 0 }, warned: false,
     works: [
       newWork({ title: 'Aftersun', creator: 'Charlotte Wells', year: '2022', medium: 'film', art: { kind: 'sea', colors: ['#2F5D8A', '#E0875A', '#1F3F63', '#0F2540', '#F2B27A'] },
@@ -733,6 +733,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function curation() {
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
+      coverPage: S.coverPage && S.coverPage.style !== 'template' ? { style: S.coverPage.style, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
         return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured,
@@ -859,6 +860,41 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tpl" data-v="' + t.id + '" class="' + (on ? 'on' : '') + '">' + t.svg + '<span><b>' + t.name + '</b><small>' + t.desc + '</small></span><span class="ck" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
     }).join('');
   }
+  var COVER_STYLES = [
+    { id: 'template', name: 'Template', desc: '템플릿의 첫 페이지를 그대로 써요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 26h14M5 30h10M5 34h12"/></svg>' },
+    { id: 'poster', name: 'Poster', desc: '제목을 크게, 글자가 곧 그림이 돼요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="18" width="22" height="10"/><path d="M4 33h22"/></svg>' },
+    { id: 'field', name: 'Field', desc: '색 면 위 타원 안에 표지를 놓아요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><ellipse class="f" cx="15" cy="16" rx="8" ry="10"/><path d="M4 34h14"/></svg>' },
+    { id: 'vertical', name: 'Vertical', desc: '제목이 책등처럼 세로로 흘러요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="5" width="5" height="30"/><rect x="13" y="8" width="13" height="18"/></svg>' },
+    { id: 'photo', name: 'Photo', desc: '올린 사진이 화면을 가득 채워요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38"/></svg>' }
+  ];
+  function coverStyle() { return S.coverPage ? S.coverPage.style : 'template'; }
+  function coverRows() {
+    var cur = coverStyle();
+    return COVER_STYLES.map(function (c) {
+      var on = cur === c.id;
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="cstyle" data-v="' + c.id + '" class="' + (on ? 'on' : '') + '" title="' + esc(c.desc) + '">' + c.svg + '<span>' + c.name + '</span></button>';
+    }).join('');
+  }
+  function coverHint() {
+    var cur = coverStyle(), c = COVER_STYLES.filter(function (x) { return x.id === cur; })[0];
+    if (cur === 'photo' && !(S.coverPage && S.coverPage.image)) return 'Photo는 사진을 올리면 완성돼요. 올리기 전에는 첫 작품의 이미지를 써요.';
+    return c.desc + '.';
+  }
+  function coverImageTile() {
+    var im = S.coverPage && S.coverPage.image;
+    return '<div class="sc">' + (im ? '<div class="t"><img class="im" src="' + esc(im.src) + '" alt="표지 이미지"><div class="ctl"><button type="button" data-act="cimg-del">삭제</button></div></div>' : '') +
+      '<label class="addtile" data-cdrop>' + (im ? '이미지 바꾸기' : '+ 표지 이미지') + '<input type="file" accept="image/*" class="sr" data-coverimg></label></div>' +
+      '<p class="hint">' + (im ? '이 사진에서 표지 색을 뽑았어요.' : '직접 만든 이미지나 사진을 넣으면 그 색으로 표지를 칠해요. 없으면 첫 작품의 표지를 써요.') + '</p>';
+  }
+  function setCoverImage(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    readImage(file, 2400).then(function (r) {
+      if (!r) return;
+      var style = coverStyle() === 'template' ? 'photo' : coverStyle();
+      S.coverPage = { style: style, image: { src: r.src }, palette: null };
+      S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
+    });
+  }
   function chipRow() {
     if (!S.chips.length) return '<span class="chip-s">작품을 담으면 표지에서 색을 뽑아 보여드려요.</span>';
     return S.chips.map(function (c, i) { var on = i === S.accentIndex; return '<button type="button" role="radio" aria-checked="' + on + '" data-act="chip" data-v="' + i + '" class="' + (on ? 'on' : '') + '"><i style="background:' + esc(c.hex) + '"></i><span>' + esc(c.name) + '</span></button>'; }).join('');
@@ -868,6 +904,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() !== 'template' ? coverImageTile() : '') + '</section>' +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }
@@ -1256,6 +1293,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
+    else if (act === 'cstyle') { S.coverPage = v === 'template' ? (S.coverPage && S.coverPage.image ? { style: 'template', image: S.coverPage.image, palette: S.coverPage.palette } : null) : { style: v, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'chip') { S.accent = +v; S.accentIndex = S.accent; renderDetails(); push(); autosave(); }
     else if (act === 'add') openAdd(a);
     else if (act === 'close-add') $('#add').close();
@@ -1453,11 +1492,12 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.matches && t.matches('[data-scenes]') && selWork()) { addScenes(selWork(), t.files); t.value = ''; }
+    if (t.matches && t.matches('[data-coverimg]')) { setCoverImage(t.files[0]); t.value = ''; }
     if (t.matches && t.matches('[data-m-file]')) { $('#m-file-name').textContent = t.files[0] ? t.files[0].name : ''; manualFile = t.files[0] || null; }
   });
-  document.addEventListener('dragover', function (e) { var d = e.target.closest && e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('drag'); } });
+  document.addEventListener('dragover', function (e) { var cd = e.target.closest && e.target.closest('[data-cdrop]'); if (cd) { e.preventDefault(); cd.classList.add('drag'); return; } var d = e.target.closest && e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('drag'); } });
   document.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('[data-drop]'); if (d) d.classList.remove('drag'); });
-  document.addEventListener('drop', function (e) { var d = e.target.closest && e.target.closest('[data-drop]'); if (!d || !selWork()) return; e.preventDefault(); d.classList.remove('drag'); addScenes(selWork(), e.dataTransfer.files); });
+  document.addEventListener('drop', function (e) { var cd = e.target.closest && e.target.closest('[data-cdrop]'); if (cd) { e.preventDefault(); cd.classList.remove('drag'); setCoverImage(e.dataTransfer.files[0]); return; } var d = e.target.closest && e.target.closest('[data-drop]'); if (!d || !selWork()) return; e.preventDefault(); d.classList.remove('drag'); addScenes(selWork(), e.dataTransfer.files); });
 
   /* ---------- add a work (native modal dialog: focus trap, Esc, inert page) ---------- */
   var addOpener = null, dlg = $('#add');
@@ -1573,6 +1613,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function load(d) {
     S.title = d.title || ''; S.subtitle = d.subtitle || ''; S.intro = d.intro || ''; S.curator = d.curator || ''; S.accent = d.accentIndex != null ? d.accentIndex : null;
+    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;
     var items = d.items || [], ids = SEQ.ensureIds(items, makeId);
     S.works = items.map(function (it, i) { return newWork(Object.assign({}, it, { id: ids[i] })); });

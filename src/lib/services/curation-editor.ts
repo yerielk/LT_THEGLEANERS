@@ -19,14 +19,17 @@ const createSchema = z.object({ document: curationDocumentSchema, requestId: z.s
 async function canonicalize(document: CurationDocument, db: Db, exhibitionId?: string): Promise<CurationDocument> {
   const catalog = await getWorksByIds(document.items.map((item) => item.id), db);
   if (catalog.length !== document.items.length) throw new LectaError("WORK_NOT_FOUND", "선택한 작품을 찾을 수 없어요. 작품 검색에서 다시 선택해 주세요.");
-  const assetIds = [...new Set(document.items.flatMap((i) => [i.cover?.src, ...i.scenes.map((s) => s.src)])
+  const assetIds = [...new Set([document.coverPage?.image?.src, ...document.items.flatMap((i) => [i.cover?.src, ...i.scenes.map((s) => s.src)])]
     .filter((s): s is string => !!s && s.startsWith("/api/curation-assets/")).map((s) => s.split("/").at(-1)!))];
   const assets = assetIds.length ? await db.select({ id: curationAssets.id, exhibitionId: curationAssets.exhibitionId, palette: curationAssets.palette }).from(curationAssets).where(inArray(curationAssets.id, assetIds)) : [];
   if (assetIds.some((id) => !assets.some((a) => a.id === id && a.exhibitionId === exhibitionId))) {
     throw new LectaError("FORBIDDEN", "다른 큐레이션의 업로드 이미지를 사용할 수 없어요.");
   }
   const byId = new Map(catalog.map((work) => [work.id, work]));
-  return { ...document, title: document.title || "Untitled", heroId: document.items[0]?.id,
+  const coverImage = document.coverPage?.image?.src;
+  const coverAsset = coverImage ? assets.find((a) => coverImage === `/api/curation-assets/${a.id}`) : undefined;
+  const coverPage = document.coverPage ? { ...document.coverPage, palette: coverAsset?.palette ?? document.coverPage.palette } : null;
+  return { ...document, coverPage, title: document.title || "Untitled", heroId: document.items[0]?.id,
     items: document.items.map((item) => {
       const canonical = curationWork(byId.get(item.id)!);
       const colorSource = item.cover?.src || item.scenes[0]?.src;
