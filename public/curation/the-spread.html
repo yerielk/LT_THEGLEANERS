@@ -132,6 +132,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-plate .pl-v .cvw{width:100%;display:flex;justify-content:center}
 .k-plate .im.pl{width:100%;height:auto;aspect-ratio:var(--a)}
 .k-plate .pl-t .ti{--tb:clamp(52px,6vw,100px)}
+.k-plate .pl-f{grid-column:1/13;margin-top:clamp(56px,10svh,120px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
+.k-plate .pl-f .tx{grid-column:1/10}.k-plate .pl-f .tx.one{grid-column:1/7}.k-plate .pl-f .meta{grid-column:10/13}
+.k-plate.over .pl-t{min-height:0}
 
 /* quote: the line is the page */
 .k-quote{background:var(--field);color:var(--on-field)}
@@ -180,6 +183,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .k-inset .pages{display:block}.k-inset .pgR{margin-top:36px}
   .k-full .ft .ti,.k-full .ft .by,.k-full .ft .tx,.k-full .ft .lede{grid-column:1/13}.k-full .ft .by{justify-self:start;text-align:left}
   .k-plate{display:flex;flex-direction:column;gap:30px}.k-plate .pl-t{min-height:0}
+  .k-plate .pl-f{display:block;margin-top:12px}.k-plate .pl-f .meta{margin-top:28px}
   .k-quote blockquote,.k-quote .qc,.k-quote .qtx{grid-column:1/13}.k-quote .qm{grid-column:1/13;justify-self:start}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
@@ -930,7 +934,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           var cut = lead.match(/^[^.!?。]{8,120}[.!?。]/);
           it.quote = (cut ? cut[0] : lead.slice(0, 120)).trim();
         }
-        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true }); return; }
+        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true,
+          /* the author's layout is kept, but when the writing is longer than it was drawn for the page reflows it */
+          over: types[want].fits.indexOf(it.bucket) < 0 }); return; }
       }
       var c = names.filter(function (n) {
         var t = types[n];
@@ -1285,7 +1291,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     return '<a class="im w" style="--a:' + a.toFixed(3) + '" data-lb="' + it.index + ':' + k + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async">' + (m.caption ? '<span class="cap">' + E(m.caption) + '</span>' : '') + '</a>';
   }
   function frame(it, i, pl, ex, cls, inner) {
-    return '<section class="pgs ' + cls + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">' +
+    return '<section class="pgs ' + cls + (pl.over ? ' over' : '') + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">' +
       '<span class="rl ' + L.hk(ex.title) + '">' + E(ex.title) + '</span><span class="rr ' + L.hk(it.title) + '">' + E(it.title) + (it.creator ? ', ' + E(it.creator) : '') + '</span>' +
       '<span class="pn">' + pad(i + 1) + '</span>' + inner + '<div class="wm">' + E(L.mediumLabel(it)) + '</div></section>';
   }
@@ -1324,13 +1330,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         (p.rest.length ? '<div class="tx" data-r="up" data-d="240ms">' + ptag(p.rest) + '</div>' : '') + '</div>');
     },
     plate: function (it, i, pl, ex) {
-      var p = parts(it), big = it.bucket !== 'medium';
+      /* a plate holds a line or two; longer writing keeps the plate and continues below it in columns */
+      var p = parts(it), big = !pl.over && it.bucket !== 'medium' && it.bucket !== 'long';
+      var flow = p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
       var m = L.media(it)[0], vis = m.isCover ? '<a class="cvw" data-lb="' + i + ':0">' + L.cover(it, {}) + '</a>' :
         '<a class="im pl" style="--a:' + (m.ar < 0.95 ? m.ar : Math.min(2.2, Math.max(1.2, m.ar))).toFixed(3) + '" data-lb="' + i + ':0"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async"></a>';
       return frame(it, i, pl, ex, 'k-plate',
         '<div class="pl-t" data-r="right">' + '<div>' + oval(it) + '<div style="height:28px"></div>' + title(it) + (it.creator ? '<p style="margin-top:16px;font:400 15px/1.45 var(--sans);color:var(--mute)">' + E(it.creator) + '</p>' : '') + '</div>' +
         (p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : meta(it)) + '</div>' +
-        '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>');
+        '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>' + flow);
     },
     quote: function (it, i, pl, ex) {
       var q = it.quote, n = q.length, qc = n <= 24 ? 'q1' : n <= 48 ? 'q2' : n <= 90 ? 'q3' : 'q4';

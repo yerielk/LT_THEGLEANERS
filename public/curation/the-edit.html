@@ -99,6 +99,12 @@ ol,ul{list-style:none}
 .sp-float.v0 .fg{grid-column:2/8;justify-self:start}.sp-float.v0 .ft{grid-column:8/12;align-self:end;justify-self:start}
 .sp-float.v1 .fg{grid-column:1/-1;justify-self:center}.sp-float.v1 .ft{grid-column:4/10;grid-row:2;margin-top:56px;justify-self:center}
 .sp-float.v2 .fg{grid-column:6/12;justify-self:end}.sp-float.v2 .ft{grid-column:1/6;grid-row:1;align-self:start;margin-top:12svh;justify-self:start}
+/* a chosen float or bleed with more writing than it was drawn for: the picture stays, the text moves under it in columns */
+.sp-float.over{align-items:start}
+.sp-float.over .fg{grid-row:1}
+.sp-float.over .ft,.sp-float.over.v0 .ft,.sp-float.over.v1 .ft,.sp-float.over.v2 .ft{grid-column:2/12;grid-row:2;max-width:none;margin-top:clamp(56px,9svh,96px);align-self:start;justify-self:stretch}
+.sp-float.over .bd,.sp-bleed.over .bd{column-width:19rem;column-gap:44px;max-width:none}
+.sp-float.over .bd p,.sp-bleed.over .bd p{break-inside:avoid-column}
 
 /* bleed */
 .sp-bleed{min-height:100svh;color:#fff;overflow:hidden;background:var(--field)}
@@ -109,6 +115,9 @@ ol,ul{list-style:none}
 .sp-bleed>.bl>.eb{position:absolute;top:26px;left:var(--pad);color:rgba(255,255,255,.88)}
 .sp-bleed .bt{grid-column:1/9;padding-top:18svh}
 .sp-bleed .bc{grid-column:10/13;justify-self:end;align-self:end}
+.sp-bleed.over .bt{grid-column:1/-1;padding-top:30svh}
+.sp-bleed.over .bc{grid-row:1;grid-column:10/13;align-self:start;margin-top:12svh}
+.sp-bleed.over .bg::after{background:rgba(8,10,14,.58)}
 .sp-bleed .ti{--tb:clamp(60px,9vw,150px);color:#fff}
 .sp-bleed .med{color:rgba(255,255,255,.75)}.sp-bleed .cr{color:rgba(255,255,255,.85)}
 .sp-bleed .bd{color:rgba(255,255,255,.94);max-width:31rem}.sp-bleed .pq{color:#fff}
@@ -168,7 +177,7 @@ ol,ul{list-style:none}
   .note{display:block;padding:16svh var(--pad)}.note .lbl{position:static;margin-bottom:28px}
   .sp-split{display:block}.sp-split .field,.sp-split.flip .field{position:relative;height:80svh;order:0}.sp-split .text{min-height:0;padding:56px var(--pad) 72px}
   .sp-float{display:block;padding:12svh var(--pad) 10svh}.sp-float .fg{margin:0 auto}.sp-float .ft{margin:52px 0 0;max-width:none}.sp-float.v1 .ft{margin-left:0}
-  .sp-bleed .bl{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:36px}.sp-bleed .bt{padding-top:30svh}.sp-bleed .bc{align-self:flex-end;order:-1}
+  .sp-bleed .bl{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:36px}.sp-bleed .bt{padding-top:30svh}.sp-bleed .bc{align-self:flex-end;order:-1}.sp-bleed.over .bc{margin-top:0}
   .sp-column .ch{display:block}.sp-column .cc{margin-top:44px;justify-self:start}.sp-column .cbw{display:block}.sp-column .cb{columns:1}
   .sp-quote .qf{display:flex;flex-direction:column;align-items:flex-start;gap:28px}.sp-quote .qc{align-self:flex-end}
   .idx a{grid-template-columns:2.4rem 1fr}.idx .c,.idx .m{grid-column:2}.idx .m{text-align:left}
@@ -918,7 +927,9 @@ ol,ul{list-style:none}
           var cut = lead.match(/^[^.!?。]{8,120}[.!?。]/);
           it.quote = (cut ? cut[0] : lead.slice(0, 120)).trim();
         }
-        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true }); return; }
+        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true,
+          /* the author's layout is kept, but when the writing is longer than it was drawn for the page reflows it */
+          over: types[want].fits.indexOf(it.bucket) < 0 }); return; }
       }
       var c = names.filter(function (n) {
         var t = types[n];
@@ -1245,7 +1256,7 @@ ol,ul{list-style:none}
   function hasBody(it) { return it.paras.length > 0 || !!it.quote; }
   function body(it) { return hasBody(it) ? '<div class="bd ' + it.bucket + '">' + L.bodyHTML(it) + '</div>' : ''; }
   function head(it, i, pl, extra) {
-    return '<section class="sp sp-' + pl.type + (extra || '') + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">';
+    return '<section class="sp sp-' + pl.type + (extra || '') + (pl.over ? ' over' : '') + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">';
   }
 
   function coverHTML(ex) {

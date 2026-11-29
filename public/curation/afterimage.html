@@ -891,7 +891,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           var cut = lead.match(/^[^.!?。]{8,120}[.!?。]/);
           it.quote = (cut ? cut[0] : lead.slice(0, 120)).trim();
         }
-        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true }); return; }
+        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true,
+          /* the author's layout is kept, but when the writing is longer than it was drawn for the page reflows it */
+          over: types[want].fits.indexOf(it.bucket) < 0 }); return; }
       }
       var c = names.filter(function (n) {
         var t = types[n];
