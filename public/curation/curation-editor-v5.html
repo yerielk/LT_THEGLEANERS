@@ -771,7 +771,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       var src = coverSrc(w), t = w.title || 'Untitled', on = S.sel === w.id;
       return '<li class="row' + (on ? ' on' : '') + '" data-id="' + esc(w.id) + '">' +
         '<button class="grip" type="button" aria-label="' + esc(t) + ' 순서 바꾸기, 지금 ' + (i + 1) + '번째" aria-describedby="seq-help">' + GRIP + '</button>' +
-        '<button class="pick" type="button" data-sel="' + esc(w.id) + '"' + (on ? ' aria-current="true"' : '') + '><span class="n">' + pad(i + 1) + '</span><span class="th">' + (src ? '<img src="' + esc(src) + '" alt="">' : '') + '</span>' +
+        '<button class="pick" type="button" data-sel="' + esc(w.id) + '"' + (on ? ' aria-current="true"' : '') + '><span class="n">' + pad(i + 1) + '</span><span class="th">' + (src ? '<img referrerpolicy="no-referrer" src="' + esc(src) + '" alt="">' : '') + '</span>' +
         '<span class="tt"><b class="' + hk(w.title) + '">' + esc(t) + '</b><small>' + esc(rowKind(w)) + '</small></span></button>' +
         '<button class="rmore" type="button" data-act="row-more" aria-haspopup="menu" aria-expanded="false" aria-label="' + esc(t) + ' 더보기">' + DOTS + '</button></li>';
     }).join('');
@@ -886,7 +886,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
         '<div class="ctl">' + (k > 0 ? '<button type="button" data-act="sc-left">앞으로</button>' : '') + (k < w.scenes.length - 1 ? '<button type="button" data-act="sc-right">뒤로</button>' : '') + '<button type="button" data-act="sc-del">삭제</button></div></div>';
     }).join('');
     var cs = coverSrc(w);
-    var ghost = !w.scenes.length && cs ? '<div class="t ghostcover"><img class="im" src="' + esc(cs) + '" alt="표지"><p class="ctl">표지가 대신 놓여요</p></div>' : '';
+    var ghost = !w.scenes.length && cs ? '<div class="t ghostcover"><img class="im" referrerpolicy="no-referrer" src="' + esc(cs) + '" alt="표지"><p class="ctl">표지가 대신 놓여요</p></div>' : '';
     var lost = S.store.dropped ? '<p class="hint warn">이 브라우저 저장 공간이 부족해서 올린 이미지 ' + S.store.dropped + '개는 임시 저장에 들어가지 않았어요. 새로고침 전에 More의 Download JSON으로 보관하세요.</p>' : '';
     var ex = excerpt([w.reason, w.note].filter(Boolean).join(' '), 150);
     var med = Object.keys(MEDIUM).map(function (k) { return '<option value="' + k + '"' + (w.medium === k ? ' selected' : '') + '>' + MEDIUM[k] + '</option>'; }).join('');
@@ -1486,7 +1486,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       if (generation !== searchGeneration) return;
       CATALOG = list.filter(function (c) { return !byId(c.id); });
       $('#res').innerHTML = CATALOG.length ? CATALOG.map(function (c, i) {
-        return '<li><button type="button" data-pick="' + i + '"><span class="cv">' + (c.cover ? '<img src="' + esc(c.cover.src) + '" alt="">' : '') + '</span><span><b class="' + hk(c.title) + '">' + esc(c.title) + '</b><small>' + esc(c.creator) + ' / ' + esc(c.year) + (c.external ? ' / ' + esc(c.external.source) : '') + '</small></span><span class="go">Add</span></button></li>';
+        return '<li><button type="button" data-pick="' + i + '"><span class="cv">' + (c.cover ? '<img referrerpolicy="no-referrer" src="' + esc(c.cover.src) + '" alt="">' : '') + '</span><span><b class="' + hk(c.title) + '">' + esc(c.title) + '</b><small>' + esc(c.creator) + ' / ' + esc(c.year) + (c.external ? ' / ' + esc(c.external.source) : '') + '</small></span><span class="go">Add</span></button></li>';
       }).join('') : '<li class="none">찾는 작품이 없어요. 다른 제목이나 만든 사람으로 검색해 주세요.</li>';
     }).catch(function (e) { if (generation === searchGeneration) $('#res').innerHTML = '<li class="none">' + esc(e.message) + '</li>'; });
   }

@@ -834,44 +834,61 @@ ol,ul{list-style:none}
     };
   };
 
-  /* Many cover hosts send no CORS headers. A CORS load is tried first because the palette needs pixel
-     access; when it fails the image is loaded plainly so it still shows, and colour comes from the
-     stored palette or the deterministic fallback. */
-  L.loadImage = function (src, timeout) {
+  /* Many cover hosts send no CORS headers, and some answer slowly. Pixel access (for the palette) needs a CORS
+     load; showing the image does not. So a stored palette skips the pixel work, a slow host never hides the
+     image (only a real load error does), and each address is loaded once per page, not on every edit. */
+  var imgMemo = {};
+  L.loadImage = function (src, opts) {
+    opts = opts || {};
+    if (!src) return Promise.resolve({ img: null, state: 'error' });
+    var key = (opts.pixels ? 'p:' : 'v:') + src;
+    if (imgMemo[key]) return imgMemo[key];
     function attempt(cors) {
       return new Promise(function (res) {
         var img = new Image(), done = false;
         var fin = function (v) { if (done) return; done = true; clearTimeout(t); res(v); };
-        var t = setTimeout(function () { fin(null); }, timeout || 8000);
-        img.onload = function () { img.lectaOpaque = !cors; fin(img); };
-        img.onerror = function () { fin(null); };
+        var t = setTimeout(function () { fin({ img: null, state: 'timeout' }); }, opts.timeout || 5000);
+        img.onload = function () {
+          img.lectaOpaque = !cors;
+          var r = { img: img, state: 'ok' };
+          /* arrived after the timeout: the next run gets its real shape */
+          if (done) imgMemo[key] = Promise.resolve(r); else fin(r);
+        };
+        img.onerror = function () { fin({ img: null, state: 'error' }); };
         img.referrerPolicy = 'no-referrer';
         if (cors) img.crossOrigin = 'anonymous';
         img.src = src;
       });
     }
-    if (!src) return Promise.resolve(null);
-    if (src.indexOf('data:') === 0) return attempt(false).then(function (img) { if (img) img.lectaOpaque = false; return img; });
-    return attempt(true).then(function (img) { return img || attempt(false); });
+    var job;
+    if (src.indexOf('data:') === 0) job = attempt(false).then(function (r) { if (r.img) r.img.lectaOpaque = false; return r; });
+    else if (opts.pixels) job = attempt(true).then(function (r) { return r.state === 'error' ? attempt(false) : r; });
+    else job = attempt(false);
+    imgMemo[key] = job;
+    return job;
   };
   L.sample = function (img) { if (!img || img.lectaOpaque) return []; try { return P.extract(img); } catch (e) { return []; } };
 
-  /* images -> swatches -> themes. A stored palette skips the image work entirely. */
+  /* images -> swatches -> themes. A stored palette skips the pixel work entirely. */
   L.prepareItem = function (it) {
+    var stored = it.palette && it.palette.length ? P.hydrate(it.palette) : [];
+    var pixels = !stored.length;
     var sceneJobs = it.scenes.map(function (sc) {
-      return L.loadImage(sc.src).then(function (img) {
-        if (img) sc.ar = clamp(img.naturalWidth / img.naturalHeight, 0.4, 2.6);
-        sc.img = img; return img ? sc : null;
+      return L.loadImage(sc.src, { pixels: pixels }).then(function (r) {
+        if (r.img) sc.ar = clamp(r.img.naturalWidth / r.img.naturalHeight, 0.4, 2.6);
+        sc.img = r.img;
+        /* a slow host keeps its place on the page; only a broken address is left out */
+        return r.state === 'error' ? null : sc;
       });
     });
-    return Promise.all([L.loadImage(it.cover.src), Promise.all(sceneJobs)]).then(function (r) {
-      var img = r[0], sw = [];
-      it.scenes = r[1].filter(Boolean); it.photo = it.scenes[0] || null;
-      if (it.palette && it.palette.length) sw = P.hydrate(it.palette);
+    return Promise.all([L.loadImage(it.cover.src, { pixels: pixels }), Promise.all(sceneJobs)]).then(function (res) {
+      var r = res[0], img = r.img, sw = stored;
+      it.scenes = res[1].filter(Boolean); it.photo = it.scenes[0] || null;
       if (img) {
         it.cover.ar = clamp(img.naturalWidth / img.naturalHeight, 0.45, 2.2);
         if (!sw.length) sw = L.sample(img);
-      } else { it.cover.src = null; }
+      } else if (r.state === 'error') { it.cover.src = null; }
+      else if (it.medium === 'album' || it.medium === 'track') { it.cover.ar = 1; }
       if (!sw.length && it.photo && it.photo.img) sw = L.sample(it.photo.img);
       it.cover.placeholder = !it.cover.src;
       it.theme = P.buildWorkTheme(sw, it.id + it.title);
@@ -1045,6 +1062,25 @@ ol,ul{list-style:none}
 
   L.boot = function (opts) {
     var app = document.getElementById('app'), seq = 0, first = true;
+
+    /* An image that loads late takes its real shape; one that never loads becomes the typographic cover. */
+    app.addEventListener('load', function (e) {
+      var im = e.target, fig = im && im.tagName === 'IMG' && im.parentNode;
+      if (!fig || !fig.classList || !fig.classList.contains('cv') || !im.naturalWidth) return;
+      var ar = clamp(im.naturalWidth / im.naturalHeight, 0.4, 2.6), cur = parseFloat(fig.style.getPropertyValue('--ar'));
+      if (!cur || Math.abs(cur - ar) > 0.04) fig.style.setProperty('--ar', ar.toFixed(4));
+    }, true);
+    app.addEventListener('error', function (e) {
+      var im = e.target; if (!im || im.tagName !== 'IMG') return;
+      var fig = im.parentNode;
+      if (fig && fig.classList && fig.classList.contains('cv')) {
+        var ph = document.createElement('div');
+        ph.className = fig.className + ' ph'; ph.setAttribute('style', fig.getAttribute('style') || '');
+        ph.setAttribute('role', 'img'); ph.setAttribute('aria-label', im.alt || '');
+        var t = document.createElement('span'); t.className = 'ph-t'; t.textContent = (im.alt || '').split(', ')[0];
+        ph.appendChild(t); fig.parentNode.replaceChild(ph, fig);
+      } else { im.style.visibility = 'hidden'; }
+    }, true);
     function run() {
       var my = ++seq, keep = root.pageYOffset;
       app.classList.add('is-loading');
