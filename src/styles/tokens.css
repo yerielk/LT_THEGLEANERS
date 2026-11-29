@@ -40,7 +40,7 @@
   --color-oldrose: #d46d7a;
   --color-oilgreen: #819238;
 
-  /* ── Font: 모두 SIL OFL(무료, 상업 사용 가능) ── */
+  /* ── Font: 사이트 화면용. 모두 SIL OFL(무료, 상업 사용 가능). 큐레이션 템플릿 글꼴은 아래 :root 의 --font-curation-* ── */
   --font-display: "Instrument Serif", "Gowun Batang", Georgia, serif;           /* 제목, 작품명 */
   --font-sans: "Instrument Sans", "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif; /* UI, 본문 */
   --font-kserif: "Gowun Batang", "Instrument Serif", serif;                     /* 한글 제목, 인용 */
@@ -90,6 +90,12 @@
   --duration-base: 280ms;    /* 펼침/접힘, 목록 아이템 등장, 탭 전환 */
   --duration-slow: 600ms;    /* 모달, 라이트박스, 큰 패널 */
   --duration-reveal: 1000ms; /* 스크롤 리빌, 페이지 전환 (큐레이션 템플릿) */
+
+  /* 큐레이션 템플릿 글꼴 (public/curation/*.html). 사이트 화면과 일부러 다르게 둔다: DESIGN.md 2.2 */
+  --font-curation-display: "Instrument Serif", "MaruBuri", "Noto Serif KR", serif;  /* THE SPREAD, THE EDIT 제목 */
+  --font-curation-display-dark: "Cormorant Garamond", "MaruBuri", "Noto Serif KR", serif; /* AFTERIMAGE 제목 */
+  --font-curation-kserif: "MaruBuri", "Noto Serif KR", serif;                        /* 템플릿 한글 제목, 본문 */
+  --font-curation-sans: "SUIT", "Pretendard Variable", -apple-system, sans-serif;    /* 템플릿 캡션, 에디터 UI */
 
   /* Layout */
   --edge: clamp(16px, 4.4vw, 72px); /* 페이지 좌우 여백 */

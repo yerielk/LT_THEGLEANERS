@@ -46,18 +46,33 @@
 
 ### 2.2 글꼴
 
-모두 SIL Open Font License(무료, 상업 사용 가능).
+모두 SIL Open Font License(무료, 상업 사용 가능). **사이트 화면과 큐레이션 템플릿은 글꼴을 일부러 다르게 둔다.** 사이트는 작품을 고르고 정리하는 도구라 담백하게, 큐레이션은 사용자가 만든 잡지 지면이라 문학적인 인상으로 구분한다. 두 세트를 섞지 않는다.
+
+**사이트 화면** (Next.js 앱: 홈, 검색, 작품 상세, My rooms, 온보딩)
 
 | 토큰 | 글꼴 | 용도 |
 |---|---|---|
 | `--font-display` | Instrument Serif (한글 Gowun Batang) | 페이지 제목, 작품명, 큐레이션 제목 |
 | `--font-sans` | Instrument Sans + Pretendard | UI, 버튼, 본문, 캡션 |
 | `--font-kserif` | Gowun Batang | 한글 제목, 인용문 |
-| `--font-brand` | DM Serif Display | 워드마크 "Lecta" 전용 |
+| `--font-brand` | DM Serif Display | 워드마크 "Lecta" 전용 (두 세트 공통) |
 
+**큐레이션 템플릿** (`public/curation/*.html`, 큐레이션 리더와 에디터 미리보기 안)
+
+| 토큰 | 글꼴 | 용도 |
+|---|---|---|
+| `--font-curation-display` | Instrument Serif (한글 마루부리) | THE SPREAD, THE EDIT 영문 제목 |
+| `--font-curation-display-dark` | Cormorant Garamond (한글 마루부리) | AFTERIMAGE 영문 제목 |
+| `--font-curation-kserif` | 마루부리, 보조 Noto Serif KR | 템플릿 한글 제목과 본문 |
+| `--font-curation-sans` | SUIT | 템플릿 캡션, 쪽 번호, 에디터 UI |
+
+경계 규칙:
+- 사이트 화면 컴포넌트(`src/`)에서는 `--font-curation-*` 를 쓰지 않는다. 예외는 큐레이션 카드 표지(`CurationCover`)처럼 템플릿 지면을 축소해 보여주는 곳뿐이다.
+- 템플릿 안에서는 사이트 글꼴(Gowun Batang, Pretendard)을 쓰지 않는다.
 - 한 화면에서 세리프 하나, 산세리프 하나를 넘기지 않는다.
 - 한글 제목에 합성 이탤릭(`font-style: italic`)을 쓰지 않는다.
 - 숫자 목록, 쪽 번호는 `font-variant-numeric: tabular-nums`.
+- 사용자가 고르는 폰트 옵션을 추가할 때는 큐레이션 세트 안에서 늘린다(`--font-curation-*`). 사이트 세트는 늘리지 않는다.
 
 ### 2.3 글자 크기
 
@@ -230,5 +245,5 @@
 
 ## 9. 정해야 할 것
 
-- **한글 글꼴 통일.** 앱은 Gowun Batang + Pretendard, 큐레이션 템플릿은 마루부리 / Noto Serif KR + SUIT 를 쓴다. 하나로 정해야 한다. (폰트 옵션 확장 작업과 함께)
-- **사용자 폰트 옵션.** 큐레이션에서 고를 수 있는 폰트 세트를 토큰으로 만들지(`--font-curation-*`), 몇 개까지 열지.
+- ~~한글 글꼴 통일~~ 결정됨(11/29): 사이트와 템플릿은 다르게 둔다. 2.2 참고.
+- **사용자 폰트 옵션.** 큐레이션 세트(`--font-curation-*`)에 몇 개까지 열지.
