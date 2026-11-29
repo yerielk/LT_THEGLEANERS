@@ -10,9 +10,32 @@ import { wallFor } from "@/lib/design";
 import type { CSSProperties } from "react";
 import { RecommendationPanel } from "@/components/RecommendationPanel";
 import { CurationReader } from "@/components/curation/CurationReader";
+import { ShareCuration } from "@/components/curation/ShareCuration";
 import { curationView } from "@/lib/curation/view";
+import { ANONYMOUS } from "@/lib/services/actor";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
+
+/** Title and description for shared links. The cover image comes from opengraph-image.tsx next to this page. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const ex = await getExhibition(id, ANONYMOUS);
+    const doc = curationView(ex);
+    const description = (doc.subtitle || doc.intro || ex.description || "").replace(/\s+/g, " ").trim().slice(0, 160) || `${doc.items.length} works curated on Lecta`;
+    const by = doc.curator || ex.ownerName;
+    return {
+      title: doc.title,
+      description,
+      openGraph: { type: "article", title: doc.title, description, siteName: "Lecta", authors: by ? [by] : undefined },
+      twitter: { card: "summary_large_image", title: doc.title, description },
+    };
+  } catch {
+    // drafts and missing curations share nothing about themselves
+    return { title: "Curation", robots: { index: false } };
+  }
+}
 
 export default async function ExhibitionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { id } = await params;
@@ -44,6 +67,7 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
           <span className="caption">{ex.isOwner ? (ex.visibility === "PUBLIC" ? "Public curation" : "Private draft, only you can see this") : `Curated by ${ex.curationData.curator || ex.ownerName}`}</span>
           <span className="curation-reader-edit" style={{ display: "inline-flex", gap: 14, alignItems: "center" }}>
             {ex.visibility === "PUBLIC" && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} />}
+            <ShareCuration title={ex.title} isDraft={ex.visibility !== "PUBLIC"} />
             {ex.isOwner && <Link className="btn btn-sm" href={`/exhibitions/${ex.id}/edit`}>Edit curation</Link>}
           </span>
         </div>

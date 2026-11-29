@@ -7,6 +7,8 @@ import { GlobalSelectionShelf } from "@/components/SelectionShelf";
 import { canUseAgentLab, webActor } from "@/lib/services/web-actor";
 
 export const metadata: Metadata = {
+  // absolute URLs for shared-link previews (og:image); BETTER_AUTH_URL is the public origin on a deployment
+  metadataBase: new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000"),
   title: { default: "Lecta — the things we keep", template: "%s / Lecta" },
   description: "Lecta is a living exhibition of the things you love, and why.",
 };
