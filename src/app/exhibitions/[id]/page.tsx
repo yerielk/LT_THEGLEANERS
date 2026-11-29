@@ -11,6 +11,7 @@ import type { CSSProperties } from "react";
 import { RecommendationPanel } from "@/components/RecommendationPanel";
 import { CurationReader } from "@/components/curation/CurationReader";
 import { ShareCuration } from "@/components/curation/ShareCuration";
+import { VisibilityControl } from "@/components/curation/VisibilityControl";
 import { curationView } from "@/lib/curation/view";
 import { ANONYMOUS } from "@/lib/services/actor";
 import type { Metadata } from "next";
@@ -30,6 +31,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       description,
       openGraph: { type: "article", title: doc.title, description, siteName: "Lecta", authors: by ? [by] : undefined },
       twitter: { card: "summary_large_image", title: doc.title, description },
+      // link-only curations open for whoever has the link but stay out of search engines
+      robots: ex.visibility === "UNLISTED" ? { index: false, follow: false } : undefined,
     };
   } catch {
     // drafts and missing curations share nothing about themselves
@@ -58,23 +61,24 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
     throw e;
   }
   const reactions = await reactionState("CURATION", ex.id, actor);
+  const shared = ex.visibility === "PUBLIC" || ex.visibility === "UNLISTED";
   return (
     <>
       {saved && ex.isOwner && <div className="wrap"><p className="notice" role="status" style={{ margin: "12px 0" }}>초안을 저장했어요. 새로고침해도 그대로 남아 있어요.</p></div>}
       {ex.curationData ? <>
         <div className="wrap curation-reader-actions">
           {ex.isOwner ? <Link className="btn-ghost" href="/me">My rooms</Link> : <Link className="btn-ghost" href="/curations">All curations</Link>}
-          <span className="caption">{ex.isOwner ? (ex.visibility === "PUBLIC" ? "Public curation" : "Private draft, only you can see this") : `Curated by ${ex.curationData.curator || ex.ownerName}`}</span>
+          {ex.isOwner && !ex.isEditorial ? <VisibilityControl id={ex.id} visibility={ex.visibility} /> : <span className="caption">{ex.isOwner ? "Editorial curation" : `Curated by ${ex.curationData.curator || ex.ownerName}`}</span>}
           <span className="curation-reader-edit" style={{ display: "inline-flex", gap: 14, alignItems: "center" }}>
-            {ex.visibility === "PUBLIC" && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} />}
-            <ShareCuration title={ex.title} isDraft={ex.visibility !== "PUBLIC"} />
+            {shared && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} />}
+            <ShareCuration title={ex.title} isDraft={!shared} />
             {ex.isOwner && <Link className="btn btn-sm" href={`/exhibitions/${ex.id}/edit`}>Edit curation</Link>}
           </span>
         </div>
         <CurationReader document={curationView(ex)} />
       </> : <>
         <ExhibitionRoom ex={ex} />
-        {ex.visibility === "PUBLIC" && <div className="wrap" style={{ margin: "20px auto 0" }}><Reactions targetType="CURATION" targetId={ex.id} initial={reactions} /></div>}
+        {shared && <div className="wrap" style={{ margin: "20px auto 0" }}><Reactions targetType="CURATION" targetId={ex.id} initial={reactions} /></div>}
       </>}
       <div className="wrap" style={{ "--room": wallFor(ex.number).hex } as CSSProperties}>
         <RecommendationPanel exhibitionId={ex.id} canAdd={ex.isOwner} />

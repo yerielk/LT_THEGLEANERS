@@ -11,7 +11,7 @@ export interface CurationRecommendation {
   number: number;
   title: string;
   description: string | null;
-  visibility: "DRAFT" | "PRIVATE" | "PUBLIC";
+  visibility: "DRAFT" | "PRIVATE" | "PUBLIC" | "UNLISTED";
   match: CurationMatch;
   reasons: string[];
   works: RecommendationWork[];

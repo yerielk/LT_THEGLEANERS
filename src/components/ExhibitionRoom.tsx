@@ -17,14 +17,14 @@ export function ExhibitionRoom({ ex }: { ex: ExhibitionView }) {
       <RoomWall>
         <header className="entry-panel" style={{ viewTransitionName: `room-${ex.id}` }}>
           <CurationIdentity number={ex.number} title={ex.title} description={ex.description}
-            status={ex.isEditorial ? "Editorial sample" : ex.visibility === "PUBLIC" ? "Public" : "Private draft"} />
+            status={ex.isEditorial ? "Editorial sample" : ex.visibility === "PUBLIC" ? "Public" : ex.visibility === "UNLISTED" ? "Link only" : "Private draft"} />
           <div>
             <p className="byline">
               <span className="nobr">Curated by {ex.ownerName}</span><br />
               <span className="nobr">{ex.items.length} works</span> / <span className="nobr">{date}</span> / <span className="nobr">wall: {wall.name}</span>
             </p>
             <div className="actions">
-              <CopyLink isDraft={ex.visibility !== "PUBLIC"} />
+              <CopyLink isDraft={ex.visibility !== "PUBLIC" && ex.visibility !== "UNLISTED"} />
               {ex.isOwner && <Link className="btn-ghost" href={`/exhibitions/${ex.id}/edit`}>Edit</Link>}
             </div>
           </div>

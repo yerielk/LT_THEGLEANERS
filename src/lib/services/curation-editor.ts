@@ -75,6 +75,25 @@ export async function createCuration(input: unknown, actor: Actor, db: Db = getD
   return getExhibition(saved.id, actor, db);
 }
 
+const visibilitySchema = z.object({ visibility: z.enum(["PUBLIC", "UNLISTED", "DRAFT"]) });
+
+/**
+ * Who can open the curation: PUBLIC (listed in All curations and recommendations), UNLISTED (anyone with
+ * the link, never listed) or DRAFT (only the owner). Does not touch the document version, so an open
+ * editor keeps saving without a conflict.
+ */
+export async function setCurationVisibility(id: string, input: unknown, actor: Actor, db: Db = getDb()) {
+  if (!actor.userId) throw new LectaError("UNAUTHORIZED", "로그인하면 공개 범위를 바꿀 수 있어요.");
+  const current = await getExhibition(id, actor, db);
+  if (!current.isOwner) throw new LectaError("FORBIDDEN", "만든 사람만 공개 범위를 바꿀 수 있어요.");
+  if (current.isEditorial) throw new LectaError("FORBIDDEN", "에디토리얼 큐레이션은 공개 범위를 바꿀 수 없어요.");
+  const parsed = visibilitySchema.safeParse(input);
+  if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
+  await db.update(exhibitions).set({ visibility: parsed.data.visibility, updatedAt: new Date() })
+    .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId)));
+  return getExhibition(id, actor, db);
+}
+
 export async function saveCuration(id: string, input: unknown, actor: Actor, db: Db = getDb()) {
   if (!actor.userId) throw new LectaError("UNAUTHORIZED", "로그인하면 큐레이션을 저장할 수 있어요.");
   const current = await getExhibition(id, actor, db);

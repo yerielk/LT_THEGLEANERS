@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { code, freshDb, anon, demo, stranger } from "./helpers";
 import type { Db } from "../src/lib/db";
-import { createCuration, saveCuration, curationView, uploadCurationImage, readCurationImage } from "../src/lib/services/curation-editor";
-import { createExhibition, getExhibition, updateExhibition, addItem, listMine } from "../src/lib/services/exhibitions";
+import { createCuration, saveCuration, curationView, uploadCurationImage, readCurationImage, setCurationVisibility } from "../src/lib/services/curation-editor";
+import { createExhibition, getExhibition, updateExhibition, addItem, listMine, listFeatured } from "../src/lib/services/exhibitions";
 import { getWork, searchWorks } from "../src/lib/services/works";
 import { curationWork } from "../src/lib/curation/view";
 import type { CurationDocument } from "../src/lib/curation/document";
@@ -93,6 +93,20 @@ describe("service curation editor", () => {
     expect(curationView(saved).items[0].palette).toEqual(image.palette);
     const other = await createCuration({ document: await document(), requestId: "editor_other_assets" }, demo, db);
     expect(await code(saveCuration(other.id, { document: d, expectedVersion: 1 }, demo, db))).toBe("FORBIDDEN");
+  });
+
+  it("opens link-only curations to anyone with the link while keeping them out of lists; only the owner switches", async () => {
+    const ex = await createCuration({ document: await document(), requestId: "editor_visibility" }, demo, db);
+    expect(await code(getExhibition(ex.id, anon, db))).toBe("UNAUTHORIZED");
+    expect(await code(setCurationVisibility(ex.id, { visibility: "PUBLIC" }, stranger, db))).toBe("FORBIDDEN");
+    expect(await code(setCurationVisibility(ex.id, { visibility: "EVERYONE" }, demo, db))).toBe("VALIDATION_ERROR");
+    expect((await setCurationVisibility(ex.id, { visibility: "UNLISTED" }, demo, db)).visibility).toBe("UNLISTED");
+    expect((await getExhibition(ex.id, anon, db)).isOwner).toBe(false);
+    expect((await listFeatured(anon, db)).some((e) => e.id === ex.id)).toBe(false);
+    expect((await setCurationVisibility(ex.id, { visibility: "PUBLIC" }, demo, db)).version).toBe(ex.version);
+    expect((await listFeatured(anon, db)).some((e) => e.id === ex.id)).toBe(true);
+    await setCurationVisibility(ex.id, { visibility: "DRAFT" }, demo, db);
+    expect(await code(getExhibition(ex.id, anon, db))).toBe("UNAUTHORIZED");
   });
 
   it("keeps the cover page style and uploaded image with its server palette, and guards its ownership", async () => {
