@@ -1,0 +1,133 @@
+/* ═══════════════════════════ Lecta design tokens ═══════════════════════════
+   이 파일이 디자인 값의 단일 출처(single source of truth)다.
+   - 컴포넌트 CSS에서는 색, 글꼴, 그림자, 모서리, 모션 값을 직접 쓰지 말고 이 변수만 쓴다.
+   - 새 값이 필요하면 여기에 먼저 추가하고 DESIGN.md 표도 같이 고친다. (디자인 담당 리뷰)
+   - `npm run lint:design` 이 토큰을 쓰지 않은 값을 잡아낸다.
+   - Tailwind v4 `@theme` 이름 규칙을 따르므로 같은 값이 유틸리티 클래스로도 나온다
+     (예: bg-ink, text-grey, font-display, rounded-pill, shadow-lift, ease-out, duration-fast).
+   - Tailwind 기본 팔레트와 기본 크기는 지웠다. bg-red-500 같은 시스템 밖 값은 만들어지지 않는다.
+
+   규칙 요약은 DESIGN.md 참고. */
+
+@theme static {
+  /* ── 기본값 비우기: 시스템 밖 값 사용 차단 ── */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+  --breakpoint-*: initial;
+
+  /* ── Color: 흰 갤러리. 색은 작품과 방의 벽에서만 나온다 ── */
+  --color-wall: #ffffff;        /* 배경. 누런 종이색 금지 */
+  --color-ink: #1b1a17;         /* 본문, 주요 버튼 */
+  --color-ink-hover: #34322d;   /* ink 버튼 hover */
+  --color-ink-soft: #3d3a35;    /* lede 같은 긴 본문 */
+  --color-grey: #6f6b64;        /* 보조 글, 캡션, 메타 */
+  --color-grey-faint: #a6a29b;  /* 비활성 글 */
+  --color-soft: #f5f4f1;        /* 입력칸, 알림 면 */
+  --color-hair: #e7e4df;        /* 구분선 1px */
+  --color-danger: #c55347;      /* 오류 글 (Etruscan Red) */
+  --color-danger-ink: #7d2a22;
+  --color-danger-soft: #fbeceb;
+
+  /* 방(큐레이션) 벽 색. Sanzo Wada 팔레트. UI 장식에 쓰지 않는다 */
+  --color-lyons: #1c4286;
+  --color-etruscan: #c55347;
+  --color-ocher: #e2b540;
+  --color-greenblue: #099197;
+  --color-oldrose: #d46d7a;
+  --color-oilgreen: #819238;
+
+  /* ── Font: 모두 SIL OFL(무료, 상업 사용 가능) ── */
+  --font-display: "Instrument Serif", "Gowun Batang", Georgia, serif;           /* 제목, 작품명 */
+  --font-sans: "Instrument Sans", "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", system-ui, sans-serif; /* UI, 본문 */
+  --font-kserif: "Gowun Batang", "Instrument Serif", serif;                     /* 한글 제목, 인용 */
+  --font-brand: "DM Serif Display", "Instrument Serif", serif;                  /* 워드마크 전용 */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;                /* API 키 같은 코드 표시 */
+
+  /* ── Type scale: 크기와 줄높이를 짝으로 쓴다 ── */
+  --text-2xs: 11px;   --text-2xs--line-height: 1.4;   /* 오버라인, 태그 (대문자 + letter-spacing) */
+  --text-xs: 12.5px;  --text-xs--line-height: 1.45;   /* 캡션, 메타 */
+  --text-sm: 14px;    --text-sm--line-height: 1.5;    /* 버튼, 내비, 보조 */
+  --text-base: 16px;  --text-base--line-height: 1.65; /* 본문 */
+  --text-lg: clamp(16px, 1.2vw, 18px); --text-lg--line-height: 1.75; /* lede */
+  --text-xl: clamp(24px, 2.2vw, 32px); --text-xl--line-height: 1.1;  /* h3 */
+  --text-2xl: clamp(36px, 4.4vw, 64px); --text-2xl--line-height: 1;  /* h2 */
+  --text-display: clamp(64px, 9vw, 152px); --text-display--line-height: .9; /* 페이지 대제목 */
+
+  /* ── Spacing: 4px 그리드. --spacing 하나로 p-1 = 4px, p-6 = 24px ── */
+  --spacing: 4px;
+
+  /* ── Radius: 갤러리는 각지게, 손이 닿는 것만 둥글게 ── */
+  --radius-none: 0;
+  --radius-xs: 2px;      /* 작품, 표지, 카드 (거의 각진 액자) */
+  --radius-md: 10px;     /* 입력칸 */
+  --radius-lg: 16px;     /* 시트, 모달, 알림 */
+  --radius-pill: 999px;  /* 버튼, 칩 */
+
+  /* ── Shadow: 세 단계만. 상자 테두리 대신 그림자로 띄운다 ── */
+  --shadow-hang: 0 1px 1px rgb(27 26 23 / .06), 0 22px 38px -22px rgb(27 26 23 / .45); /* 벽에 걸린 작품 */
+  --shadow-lift: 0 8px 20px rgb(27 26 23 / .12);                                     /* hover, 드래그 중 */
+  --shadow-overlay: 0 30px 60px -28px rgb(27 26 23 / .55);                           /* 모달, 라이트박스, 토스트 */
+
+  /* ── Motion ── */
+  --ease-out: cubic-bezier(.2, .7, .2, 1);        /* 기본. hover, 펼침, 등장 */
+  --ease-expressive: cubic-bezier(.16, 1, .3, 1); /* 큰 등장: 스크롤 리빌, 페이지 전환 */
+  --ease-in: cubic-bezier(.4, 0, 1, 1);           /* 사라질 때만 */
+
+  /* ── Breakpoints: 세 개로 통일 ── */
+  --breakpoint-sm: 480px;   /* 폰 */
+  --breakpoint-md: 760px;   /* 태블릿, 좁은 창 */
+  --breakpoint-lg: 1100px;  /* 데스크톱 */
+}
+
+:root {
+  /* Duration: Tailwind 네임스페이스가 없어서 :root 에 둔다 */
+  --duration-instant: 120ms; /* 누름 피드백, 색 토글 */
+  --duration-fast: 200ms;    /* hover, focus, 색 변화 */
+  --duration-base: 280ms;    /* 펼침/접힘, 목록 아이템 등장, 탭 전환 */
+  --duration-slow: 600ms;    /* 모달, 라이트박스, 큰 패널 */
+  --duration-reveal: 1000ms; /* 스크롤 리빌, 페이지 전환 (큐레이션 템플릿) */
+
+  /* Layout */
+  --edge: clamp(16px, 4.4vw, 72px); /* 페이지 좌우 여백 */
+  --gutter: 24px;
+  --max: 1520px;
+  --header-h: 72px;
+
+  /* Layer */
+  --z-header: 40;
+  --z-overlay: 100;
+  --z-toast: 200;
+
+  /* ── 예전 이름 (기존 CSS 호환용). 새 코드에서는 위 이름을 쓴다 ── */
+  --wall: var(--color-wall);
+  --ink: var(--color-ink);
+  --grey: var(--color-grey);
+  --soft: var(--color-soft);
+  --hair: var(--color-hair);
+  --lyons: var(--color-lyons);
+  --etruscan: var(--color-etruscan);
+  --ocher: var(--color-ocher);
+  --greenblue: var(--color-greenblue);
+  --oldrose: var(--color-oldrose);
+  --oilgreen: var(--color-oilgreen);
+  --display: var(--font-display);
+  --sans: var(--font-sans);
+  --kserif: var(--font-kserif);
+  --ease: var(--ease-out);
+  --hang: var(--shadow-hang);
+}
+
+/* 움직임을 줄이도록 설정한 사용자에게는 모든 모션을 즉시 끝낸다 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-reveal: 0ms;
+  }
+}

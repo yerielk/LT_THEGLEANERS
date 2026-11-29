@@ -1,0 +1,14 @@
+name: design-lint
+# DESIGN.md 8.4: 지금은 경고만 보여 준다. 기존 경고를 정리한 뒤 .stylelintrc.json 의 defaultSeverity 를 error 로 올린다.
+on:
+  pull_request:
+    paths: ["src/**/*.css", "src/styles/**", ".stylelintrc.json"]
+jobs:
+  stylelint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run lint:design

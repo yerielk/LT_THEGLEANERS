@@ -1,0 +1,38 @@
+{
+  "$comment": "Lecta 디자인 린터. 토큰(src/styles/tokens.css)을 쓰지 않은 색, 글꼴, 그림자, 모서리, 모션, z-index 를 잡는다. 규칙 설명은 DESIGN.md 5장. 지금은 경고(warning)로 시작하고, 기존 코드를 정리한 뒤 error 로 올린다.",
+  "plugins": ["stylelint-declaration-strict-value"],
+  "ignoreFiles": ["src/styles/tokens.css", "node_modules/**", ".next/**", "public/**"],
+  "defaultSeverity": "warning",
+  "rules": {
+    "scale-unlimited/declaration-strict-value": [
+      [
+        "/color$/", "fill", "stroke", "background", "border-color", "outline-color",
+        "font-family", "box-shadow", "border-radius", "z-index",
+        "transition-timing-function", "animation-timing-function"
+      ],
+      {
+        "ignoreValues": [
+          "transparent", "currentColor", "currentcolor", "inherit", "initial", "unset", "none", "0",
+          "50%", "auto", "/^var\\(/", "/^color-mix\\(.*var\\(/", "/^-?1$/", "/^-?[0-9]$/", "/^calc\\(.*var\\(/"
+        ],
+        "ignoreFunctions": false,
+        "message": "${property}: ${value} 대신 디자인 토큰을 쓰세요 (예: var(--color-ink), var(--shadow-lift)). 목록은 src/styles/tokens.css, 규칙은 DESIGN.md."
+      }
+    ],
+    "declaration-property-value-disallowed-list": [
+      {
+        "transition": ["/\\b\\d*\\.?\\d+m?s\\b/", "/cubic-bezier/", "/\\ball\\b/"],
+        "animation": ["/\\b\\d*\\.?\\d+m?s\\b/", "/cubic-bezier/"],
+        "transition-duration": ["/^\\d*\\.?\\d+m?s$/"],
+        "background": ["/gradient\\(/"],
+        "background-image": ["/gradient\\(/"],
+        "filter": ["/blur\\(/"]
+      },
+      {
+        "message": "모션은 var(--duration-*) 와 var(--ease-*) 토큰으로, transition: all 은 금지. 그라데이션과 blur 는 디자인 리뷰 후에만 (DESIGN.md 4장)."
+      }
+    ],
+    "color-named": ["never", { "ignore": ["inside-function"] }],
+    "font-weight-notation": "numeric"
+  }
+}
