@@ -8,6 +8,7 @@ import { curationDisplayTitle } from "@/components/CurationCover";
 import { EmptyState } from "@/components/States";
 import { AuthButton } from "@/components/AuthButton";
 import { ApiKeys } from "@/components/ApiKeys";
+import { DeleteCuration } from "@/components/curation/DeleteCuration";
 import { coverTheme } from "@/lib/curation/cover-theme";
 import { getLibrary } from "@/lib/services/library";
 import { ShelfName } from "@/components/ShelfName";
@@ -49,7 +50,8 @@ export default async function MePage() {
                   <Link href={`/exhibitions/${ex.id}`} className="h3" style={{ display: "block", margin: "6px 0 10px" }}>{curationDisplayTitle(ex.title)}</Link>
                   <CurationWorkShelf items={ex.items} maxItems={4} className="me-work-shelf" ariaLabel="Works in this curation" />
                 </div>
-                <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
+                <div className="me-row-actions">
+                  <DeleteCuration id={ex.id} title={curationDisplayTitle(ex.title)} />
                   <Link className="btn-ghost" href={`/exhibitions/${ex.id}/edit`}>Edit</Link>
                   <Link className="btn btn-sm" href={`/exhibitions/${ex.id}`}>View</Link>
                 </div>

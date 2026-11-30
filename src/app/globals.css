@@ -532,7 +532,7 @@ code.url { overflow-wrap: anywhere; }
   .gallery-track { mask-image: none; }
   .track-progress { display: none; }
   .me-row { grid-template-columns: 96px 1fr; }
-  .me-row > :last-child { grid-column: 1 / -1; }
+  .me-row > :last-child { grid-column: 1 / -1; justify-content: flex-start; }
   .tray { bottom: 12px; gap: 10px; padding-left: 14px; }
   .tray .thumbs { display: none; }
 }
@@ -575,6 +575,10 @@ code.url { overflow-wrap: anywhere; }
 .curation-work-more { align-self: center; flex: none; color: var(--ink); font-family: var(--display), var(--kserif); font-size: .8rem; white-space: nowrap; }
 .curation-popular-works > .curation-work-shelf { gap: 24px; }
 .me-work-shelf { gap: 14px; margin-top: 10px; }
+.me-row-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: flex-end; }
+.delete-curation { color: var(--etruscan); }
+.delete-curation-confirm { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+.delete-curation-confirm .caption { color: var(--etruscan); margin: 0; }
 .me-work-shelf .curation-work-card { flex-basis: 56px; width: 56px; font-size: .65rem; }
 .me-work-shelf .curation-work-art-stage { width: 56px; height: 68px; }
 .me-work-shelf .curation-work-art-image { width: min(44px, calc(64px * var(--ar))); }
