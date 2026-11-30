@@ -9,7 +9,8 @@ import { extractTagsFromText, normalize } from "../recommendation/tags";
 import { queryTagWeights } from "../recommendation/search-tags";
 import type { CurationDocument } from "../curation/document";
 
-export type Visibility = "DRAFT" | "PRIVATE" | "PUBLIC";
+/** PUBLIC is listed everywhere; UNLISTED opens for anyone with the link but is never listed; DRAFT and PRIVATE are the owner's only. */
+export type Visibility = "DRAFT" | "PRIVATE" | "PUBLIC" | "UNLISTED";
 
 export interface ExhibitionItemView {
   workId: string;
@@ -39,7 +40,7 @@ export interface ExhibitionView {
 type Row = typeof exhibitions.$inferSelect;
 
 function canRead(row: Row, actor: Actor) {
-  return row.visibility === "PUBLIC" || (actor.userId !== null && row.ownerId === actor.userId);
+  return row.visibility === "PUBLIC" || row.visibility === "UNLISTED" || (actor.userId !== null && row.ownerId === actor.userId);
 }
 
 async function load(db: Db, row: Row, actor: Actor): Promise<ExhibitionView> {

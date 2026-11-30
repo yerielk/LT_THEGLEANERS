@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import sharp from "sharp";
 import { code, freshDb, anon, demo, stranger } from "./helpers";
 import type { Db } from "../src/lib/db";
-import { createCuration, saveCuration, curationView, uploadCurationImage, readCurationImage } from "../src/lib/services/curation-editor";
-import { createExhibition, getExhibition, updateExhibition, addItem, listMine } from "../src/lib/services/exhibitions";
+import { createCuration, saveCuration, curationView, uploadCurationImage, readCurationImage, setCurationVisibility } from "../src/lib/services/curation-editor";
+import { createExhibition, getExhibition, updateExhibition, addItem, listMine, listFeatured } from "../src/lib/services/exhibitions";
 import { getWork, searchWorks } from "../src/lib/services/works";
 import { curationWork } from "../src/lib/curation/view";
 import type { CurationDocument } from "../src/lib/curation/document";
@@ -11,7 +11,7 @@ import type { CurationDocument } from "../src/lib/curation/document";
 let db: Db;
 beforeEach(async () => { db = await freshDb(); });
 async function document(): Promise<CurationDocument> {
-  return { title: "여운이 남는 장면", subtitle: "11월", curator: "나", intro: "소개\n\n두 번째 문단", template: "the-spread", accentIndex: 1,
+  return { title: "여운이 남는 장면", subtitle: "11월", curator: "나", intro: "소개\n\n두 번째 문단", template: "the-spread", accentIndex: 1, coverPage: null, typography: null,
     items: await Promise.all(["w_film_aftersun", "w_book_stoner"].map(async (id) => curationWork(await getWork(id, db)))) };
 }
 
@@ -92,6 +92,35 @@ describe("service curation editor", () => {
     const saved = await saveCuration(ex.id, { document: d, expectedVersion: 1 }, demo, db);
     expect(curationView(saved).items[0].palette).toEqual(image.palette);
     const other = await createCuration({ document: await document(), requestId: "editor_other_assets" }, demo, db);
+    expect(await code(saveCuration(other.id, { document: d, expectedVersion: 1 }, demo, db))).toBe("FORBIDDEN");
+  });
+
+  it("opens link-only curations to anyone with the link while keeping them out of lists; only the owner switches", async () => {
+    const ex = await createCuration({ document: await document(), requestId: "editor_visibility" }, demo, db);
+    expect(await code(getExhibition(ex.id, anon, db))).toBe("UNAUTHORIZED");
+    expect(await code(setCurationVisibility(ex.id, { visibility: "PUBLIC" }, stranger, db))).toBe("FORBIDDEN");
+    expect(await code(setCurationVisibility(ex.id, { visibility: "EVERYONE" }, demo, db))).toBe("VALIDATION_ERROR");
+    expect((await setCurationVisibility(ex.id, { visibility: "UNLISTED" }, demo, db)).visibility).toBe("UNLISTED");
+    expect((await getExhibition(ex.id, anon, db)).isOwner).toBe(false);
+    expect((await listFeatured(anon, db)).some((e) => e.id === ex.id)).toBe(false);
+    expect((await setCurationVisibility(ex.id, { visibility: "PUBLIC" }, demo, db)).version).toBe(ex.version);
+    expect((await listFeatured(anon, db)).some((e) => e.id === ex.id)).toBe(true);
+    await setCurationVisibility(ex.id, { visibility: "DRAFT" }, demo, db);
+    expect(await code(getExhibition(ex.id, anon, db))).toBe("UNAUTHORIZED");
+  });
+
+  it("keeps the cover page style and uploaded image with its server palette, and guards its ownership", async () => {
+    const d = await document();
+    const ex = await createCuration({ document: d, requestId: "editor_cover_page" }, demo, db);
+    const png = await sharp({ create: { width: 40, height: 50, channels: 4, background: "#e0703c" } }).png().toBuffer();
+    const image = await uploadCurationImage(ex.id, png, demo, db);
+    d.coverPage = { style: "field", image: { src: image.src }, palette: null };
+    const saved = await saveCuration(ex.id, { document: d, expectedVersion: 1 }, demo, db);
+    const view = curationView(saved);
+    expect(view.coverPage?.style).toBe("field");
+    expect(view.coverPage?.image?.src).toBe(image.src);
+    expect(view.coverPage?.palette).toEqual(image.palette);
+    const other = await createCuration({ document: await document(), requestId: "editor_cover_other" }, demo, db);
     expect(await code(saveCuration(other.id, { document: d, expectedVersion: 1 }, demo, db))).toBe("FORBIDDEN");
   });
 });

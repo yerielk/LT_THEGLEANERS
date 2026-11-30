@@ -122,7 +122,7 @@ export const workTags = pgTable("work_tags", {
 }, (t) => [uniqueIndex("work_tags_uq").on(t.workId, t.tagKey)]);
 
 // ── exhibitions ───────────────────────────────────────────────────────────
-export const visibilityEnum = pgEnum("visibility", ["DRAFT", "PRIVATE", "PUBLIC"]);
+export const visibilityEnum = pgEnum("visibility", ["DRAFT", "PRIVATE", "PUBLIC", "UNLISTED"]);
 
 export const exhibitions = pgTable("exhibitions", {
   id: text("id").primaryKey(),

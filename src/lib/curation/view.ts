@@ -17,7 +17,7 @@ export function curationView(ex: ExhibitionView): CurationDocument {
   return {
     title: ex.title, subtitle: stored?.subtitle ?? "", curator: stored?.curator ?? ex.ownerName.slice(0, 60),
     intro: stored?.intro ?? ex.description ?? "", template: stored?.template ?? "the-spread",
-    accentIndex: stored?.accentIndex ?? null, heroId: ex.items[0]?.workId,
+    accentIndex: stored?.accentIndex ?? null, heroId: ex.items[0]?.workId, coverPage: stored?.coverPage ?? null, typography: stored?.typography ?? null,
     items: ex.items.map(({ work, curatorNote }) => {
       const item = byId.get(work.id);
       const base = curationWork(work);

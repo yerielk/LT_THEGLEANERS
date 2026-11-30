@@ -132,6 +132,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-plate .pl-v .cvw{width:100%;display:flex;justify-content:center}
 .k-plate .im.pl{width:100%;height:auto;aspect-ratio:var(--a)}
 .k-plate .pl-t .ti{--tb:clamp(52px,6vw,100px)}
+.k-plate .pl-f{grid-column:1/13;margin-top:clamp(56px,10svh,120px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
+.k-plate .pl-f .tx{grid-column:1/10}.k-plate .pl-f .tx.one{grid-column:1/7}.k-plate .pl-f .meta{grid-column:10/13}
+.k-plate.over .pl-t{min-height:0}
 
 /* quote: the line is the page */
 .k-quote{background:var(--field);color:var(--on-field)}
@@ -180,6 +183,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .k-inset .pages{display:block}.k-inset .pgR{margin-top:36px}
   .k-full .ft .ti,.k-full .ft .by,.k-full .ft .tx,.k-full .ft .lede{grid-column:1/13}.k-full .ft .by{justify-self:start;text-align:left}
   .k-plate{display:flex;flex-direction:column;gap:30px}.k-plate .pl-t{min-height:0}
+  .k-plate .pl-f{display:block;margin-top:12px}.k-plate .pl-f .meta{margin-top:28px}
   .k-quote blockquote,.k-quote .qc,.k-quote .qtx{grid-column:1/13}.k-quote .qm{grid-column:1/13;justify-self:start}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
@@ -846,44 +850,61 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     };
   };
 
-  /* Many cover hosts send no CORS headers. A CORS load is tried first because the palette needs pixel
-     access; when it fails the image is loaded plainly so it still shows, and colour comes from the
-     stored palette or the deterministic fallback. */
-  L.loadImage = function (src, timeout) {
+  /* Many cover hosts send no CORS headers, and some answer slowly. Pixel access (for the palette) needs a CORS
+     load; showing the image does not. So a stored palette skips the pixel work, a slow host never hides the
+     image (only a real load error does), and each address is loaded once per page, not on every edit. */
+  var imgMemo = {};
+  L.loadImage = function (src, opts) {
+    opts = opts || {};
+    if (!src) return Promise.resolve({ img: null, state: 'error' });
+    var key = (opts.pixels ? 'p:' : 'v:') + src;
+    if (imgMemo[key]) return imgMemo[key];
     function attempt(cors) {
       return new Promise(function (res) {
         var img = new Image(), done = false;
         var fin = function (v) { if (done) return; done = true; clearTimeout(t); res(v); };
-        var t = setTimeout(function () { fin(null); }, timeout || 8000);
-        img.onload = function () { img.lectaOpaque = !cors; fin(img); };
-        img.onerror = function () { fin(null); };
+        var t = setTimeout(function () { fin({ img: null, state: 'timeout' }); }, opts.timeout || 5000);
+        img.onload = function () {
+          img.lectaOpaque = !cors;
+          var r = { img: img, state: 'ok' };
+          /* arrived after the timeout: the next run gets its real shape */
+          if (done) imgMemo[key] = Promise.resolve(r); else fin(r);
+        };
+        img.onerror = function () { fin({ img: null, state: 'error' }); };
         img.referrerPolicy = 'no-referrer';
         if (cors) img.crossOrigin = 'anonymous';
         img.src = src;
       });
     }
-    if (!src) return Promise.resolve(null);
-    if (src.indexOf('data:') === 0) return attempt(false).then(function (img) { if (img) img.lectaOpaque = false; return img; });
-    return attempt(true).then(function (img) { return img || attempt(false); });
+    var job;
+    if (src.indexOf('data:') === 0) job = attempt(false).then(function (r) { if (r.img) r.img.lectaOpaque = false; return r; });
+    else if (opts.pixels) job = attempt(true).then(function (r) { return r.state === 'error' ? attempt(false) : r; });
+    else job = attempt(false);
+    imgMemo[key] = job;
+    return job;
   };
   L.sample = function (img) { if (!img || img.lectaOpaque) return []; try { return P.extract(img); } catch (e) { return []; } };
 
-  /* images -> swatches -> themes. A stored palette skips the image work entirely. */
+  /* images -> swatches -> themes. A stored palette skips the pixel work entirely. */
   L.prepareItem = function (it) {
+    var stored = it.palette && it.palette.length ? P.hydrate(it.palette) : [];
+    var pixels = !stored.length;
     var sceneJobs = it.scenes.map(function (sc) {
-      return L.loadImage(sc.src).then(function (img) {
-        if (img) sc.ar = clamp(img.naturalWidth / img.naturalHeight, 0.4, 2.6);
-        sc.img = img; return img ? sc : null;
+      return L.loadImage(sc.src, { pixels: pixels }).then(function (r) {
+        if (r.img) sc.ar = clamp(r.img.naturalWidth / r.img.naturalHeight, 0.4, 2.6);
+        sc.img = r.img;
+        /* a slow host keeps its place on the page; only a broken address is left out */
+        return r.state === 'error' ? null : sc;
       });
     });
-    return Promise.all([L.loadImage(it.cover.src), Promise.all(sceneJobs)]).then(function (r) {
-      var img = r[0], sw = [];
-      it.scenes = r[1].filter(Boolean); it.photo = it.scenes[0] || null;
-      if (it.palette && it.palette.length) sw = P.hydrate(it.palette);
+    return Promise.all([L.loadImage(it.cover.src, { pixels: pixels }), Promise.all(sceneJobs)]).then(function (res) {
+      var r = res[0], img = r.img, sw = stored;
+      it.scenes = res[1].filter(Boolean); it.photo = it.scenes[0] || null;
       if (img) {
         it.cover.ar = clamp(img.naturalWidth / img.naturalHeight, 0.45, 2.2);
         if (!sw.length) sw = L.sample(img);
-      } else { it.cover.src = null; }
+      } else if (r.state === 'error') { it.cover.src = null; }
+      else if (it.medium === 'album' || it.medium === 'track') { it.cover.ar = 1; }
       if (!sw.length && it.photo && it.photo.img) sw = L.sample(it.photo.img);
       it.cover.placeholder = !it.cover.src;
       it.theme = P.buildWorkTheme(sw, it.id + it.title);
@@ -913,7 +934,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           var cut = lead.match(/^[^.!?。]{8,120}[.!?。]/);
           it.quote = (cut ? cut[0] : lead.slice(0, 120)).trim();
         }
-        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true }); return; }
+        if (want) { counts[want] = (counts[want] || 0) + 1; hist.push(want); out.push({ type: want, variant: counts[want] - 1, bucket: it.bucket, chosen: true,
+          /* the author's layout is kept, but when the writing is longer than it was drawn for the page reflows it */
+          over: types[want].fits.indexOf(it.bucket) < 0 }); return; }
       }
       var c = names.filter(function (n) {
         var t = types[n];
@@ -970,6 +993,75 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var st = '--ar:' + (sc.ar || 1.5).toFixed(4) + ';' + (o.ch ? '--ch:' + o.ch + ';' : '') + (o.cw ? '--cw:' + o.cw + ';' : '') + (o.style || '');
     return '<figure class="cv ' + (o.cls || '') + '" style="' + st + '"><img referrerpolicy="no-referrer" src="' + L.esc(sc.src) + '" alt="' + L.esc(sc.caption || alt || '') + '" decoding="async" draggable="false"></figure>';
   };
+  /* ---------- typography ----------
+     Free (SIL Open Font License) faces only. A title preset pairs one Latin and one Hangul face and is used for
+     titles and quotes; the body preset changes the reading text. Sizes scale the blocks, not the layout grid. */
+  var GF = 'https://fonts.googleapis.com/css2?display=swap&';
+  var PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+  L.TYPE = {
+    title: {
+      editorial: { stack: "'Fraunces','Nanum Myeongjo',serif", w: 400, ls: '-.02em', css: [GF + 'family=Fraunces:opsz,wght@9..144,300..700&family=Nanum+Myeongjo:wght@400;700;800'] },
+      grotesk: { stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", w: 600, ls: '-.035em', css: [GF + 'family=Space+Grotesk:wght@400..700', PRETENDARD] },
+      black: { stack: "'Archivo Black','Black Han Sans',sans-serif", w: 400, ls: '-.02em', css: [GF + 'family=Archivo+Black&family=Black+Han+Sans'] },
+      mono: { stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", w: 500, ls: '-.03em', css: [GF + 'family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600'] }
+    },
+    body: {
+      sans: { stack: "'Pretendard Variable','Pretendard','SUIT Variable',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
+      myeongjo: { stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + 'family=Nanum+Myeongjo:wght@400;700'] }
+    },
+    sizes: { sm: 0.9, md: 1, lg: 1.14 }
+  };
+  L.loadFonts = function (urls) {
+    (urls || []).forEach(function (u) {
+      if (document.querySelector('link[data-lf="' + u + '"]')) return;
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; l.setAttribute('data-lf', u); document.head.appendChild(l);
+    });
+  };
+  L.applyType = function (ty) {
+    ty = ty || {};
+    var de = document.documentElement, t = L.TYPE.title[ty.title], b = L.TYPE.body[ty.body];
+    if (t) { L.loadFonts(t.css); de.setAttribute('data-tf', ty.title); de.style.setProperty('--tfont', t.stack); de.style.setProperty('--tw', t.w); de.style.setProperty('--tls', t.ls); }
+    else { de.removeAttribute('data-tf'); }
+    if (b) { L.loadFonts(b.css); de.setAttribute('data-bf', ty.body); de.style.setProperty('--bfont', b.stack); }
+    else { de.removeAttribute('data-bf'); }
+    de.style.setProperty('--tz', L.TYPE.sizes[ty.titleSize] || 1);
+    de.style.setProperty('--bz', L.TYPE.sizes[ty.bodySize] || 1);
+  };
+
+  /* ---------- curation cover page ----------
+     Four flat compositions that sit in front of the template's own opening, like a book's jacket before its
+     contents page. Colour comes from the uploaded cover image when there is one, else from the curation. */
+  L.COVER_STYLES = ['poster', 'field', 'vertical', 'photo'];
+  L.coverPage = function (ex) {
+    var cp = ex.coverPage; if (!cp) return '';
+    var t = cp.theme || ex.theme.primary, hero = ex.hero, E = L.esc;
+    var heroImg = hero ? (hero.photo ? hero.photo.src : hero.cover.src) : null;
+    var src = cp.image ? cp.image.src : heroImg, ar = cp.image ? cp.image.ar : (hero && !hero.photo ? hero.cover.ar : (hero && hero.photo && hero.photo.ar) || 0.75);
+    var img = src ? '<img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false">' : '';
+    var tt = String(ex.title || 'Untitled'), hk = L.hk(tt), tc = L.tcls(tt);
+    var title = '<h1 class="lc-t ' + tc + ' ' + hk + '" data-r="up" data-d="80ms">' + E(tt) + '</h1>';
+    var sub = ex.subtitle ? '<p class="lc-sub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '';
+    var n = ex.items.length, by = ex.curator ? 'Curated by ' + E(ex.curator) : 'Curation';
+    var count = n + (n === 1 ? ' work' : ' works');
+    var open = '<section class="lc lc-' + cp.style + (img ? '' : ' no-im') + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="' + P.cssVars(t) + '--iar:' + ar.toFixed(4) + '">';
+    if (cp.style === 'poster') {
+      return open + '<div class="lc-top" data-r="up"><span>' + by + '</span><span>' + count + '</span></div>' + title +
+        '<div class="lc-foot" data-r="up" data-d="200ms">' + (sub || '<span></span>') + (img ? '<div class="lc-im">' + img + '</div>' : '') + '</div></section>';
+    }
+    if (cp.style === 'field') {
+      return open + '<div class="lc-meta" data-r="up"><span>Curation</span><span>' + count + '</span></div>' +
+        '<div class="lc-shape" data-r="scale"><i></i>' + (img ? '<div class="lc-im">' + img + '</div>' : '') + '</div>' +
+        '<div class="lc-bot">' + title + '<div class="lc-side" data-r="up" data-d="200ms">' + sub + (ex.curator ? '<p class="lc-by">' + by + '</p>' : '') + '</div></div></section>';
+    }
+    if (cp.style === 'vertical') {
+      return open + '<div class="lc-vt" data-r="up">' + title + '</div><div class="lc-col">' +
+        '<div class="lc-im" data-r="scale" data-d="120ms">' + img + '</div>' +
+        '<div class="lc-foot" data-r="up" data-d="200ms">' + (sub || '<span></span>') + '<p class="lc-by">' + by + '<br>' + count + '</p></div></div></section>';
+    }
+    /* photo */
+    return open + '<div class="lc-bg">' + img + '</div><div class="lc-ov"><p class="lc-by" data-r="up">' + by + ', ' + count + '</p>' + title + sub + '</div></section>';
+  };
+
   /* every image the work brings to a page: its scenes, or the cover alone */
   L.media = function (it) {
     return it.scenes && it.scenes.length ? it.scenes : [{ src: it.cover.src, ar: it.cover.ar, caption: '', isCover: true }];
@@ -1043,20 +1135,50 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       else if (!external && state.notes === 'long') rr.note = S.long(4) + '\n\n' + S.long(3);
       return L.normalizeItem(rr, i);
     });
-    return Promise.all(items.map(L.prepareItem)).then(function () {
+    /* the curation's own cover page: a style, and optionally an image the author uploads */
+    var cp0 = ex0.coverPage, cp = cp0 && cp0.style && cp0.style !== 'template' && L.COVER_STYLES.indexOf(cp0.style) > -1 ? {
+      style: cp0.style, image: cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
+      palette: cp0.palette && cp0.palette.length ? cp0.palette : null
+    } : null;
+    var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {
+      if (r.img) cp.image.ar = clamp(r.img.naturalWidth / r.img.naturalHeight, 0.4, 2.6);
+      else if (r.state === 'error') cp.image = null;
+      var sw = cp.palette ? P.hydrate(cp.palette) : (r.img ? L.sample(r.img) : []);
+      if (sw.length) { cp.theme = P.buildWorkTheme(sw, 'cover' + (ex0.title || '')); cp.palette = P.pack(sw); }
+    });
+    return Promise.all([Promise.all(items.map(L.prepareItem)), coverJob]).then(function () {
       var heroId = items.some(function (i) { return i.id === ex0.heroId; }) ? ex0.heroId : (items[0] && items[0].id);
       var theme = P.buildCurationTheme(items, heroId, external && external.accentIndex != null ? external.accentIndex : state.accent);
       var hero = items.filter(function (i) { return i.id === heroId; })[0] || items[0];
       return {
         title: String(ex0.title || '').trim() || 'Untitled', subtitle: ex0.subtitle || '', curator: ex0.curator || '',
         intro: ex0.intro ? String(ex0.intro).split(/\n{2,}/) : [],
-        items: items, heroId: heroId, hero: hero, theme: theme
+        items: items, heroId: heroId, hero: hero, theme: theme, coverPage: cp, typography: ex0.typography || null
       };
     });
   };
 
   L.boot = function (opts) {
     var app = document.getElementById('app'), seq = 0, first = true;
+
+    /* An image that loads late takes its real shape; one that never loads becomes the typographic cover. */
+    app.addEventListener('load', function (e) {
+      var im = e.target, fig = im && im.tagName === 'IMG' && im.parentNode;
+      if (!fig || !fig.classList || !fig.classList.contains('cv') || !im.naturalWidth) return;
+      var ar = clamp(im.naturalWidth / im.naturalHeight, 0.4, 2.6), cur = parseFloat(fig.style.getPropertyValue('--ar'));
+      if (!cur || Math.abs(cur - ar) > 0.04) fig.style.setProperty('--ar', ar.toFixed(4));
+    }, true);
+    app.addEventListener('error', function (e) {
+      var im = e.target; if (!im || im.tagName !== 'IMG') return;
+      var fig = im.parentNode;
+      if (fig && fig.classList && fig.classList.contains('cv')) {
+        var ph = document.createElement('div');
+        ph.className = fig.className + ' ph'; ph.setAttribute('style', fig.getAttribute('style') || '');
+        ph.setAttribute('role', 'img'); ph.setAttribute('aria-label', im.alt || '');
+        var t = document.createElement('span'); t.className = 'ph-t'; t.textContent = (im.alt || '').split(', ')[0];
+        ph.appendChild(t); fig.parentNode.replaceChild(ph, fig);
+      } else { im.style.visibility = 'hidden'; }
+    }, true);
     function run() {
       var my = ++seq, keep = root.pageYOffset;
       app.classList.add('is-loading');
@@ -1067,9 +1189,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         var t = ex.theme.primary;
         var r = document.documentElement.style;
         r.setProperty('--paper', t.paper); r.setProperty('--ink', t.ink);
+        L.applyType(ex.typography);
         r.setProperty('--xfield', t.field); r.setProperty('--xdeep', t.deep);
         r.setProperty('--xglow', t.glow); r.setProperty('--xsoft', t.soft); r.setProperty('--xtint', t.tint);
         opts.render(ex, app);
+        if (ex.coverPage) app.insertAdjacentHTML('afterbegin', L.coverPage(ex));
         document.body.classList.toggle('show-labels', !!state.labels);
         if (!L.feed) preview(ex);
         L.last = ex;
@@ -1181,6 +1305,52 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '[data-r]{opacity:0;transition:opacity .9s cubic-bezier(.2,.7,.2,1) var(--d,0ms),transform 1s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}',
     '[data-r=up]{transform:translateY(34px)}[data-r=left]{transform:translateX(-46px)}[data-r=right]{transform:translateX(46px)}[data-r=scale]{transform:scale(.94)}',
     '[data-r].in{opacity:1;transform:none}',
+    /* typography presets (see L.TYPE) */
+    'html[data-tf] #app :is(h1,h2.ti,blockquote,.ct .t,.at,.qc b){font-family:var(--tfont)!important;font-weight:var(--tw)!important;letter-spacing:var(--tls)!important;font-style:normal}',
+    'html[data-bf] #app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.deck,.o-sub,.nt,.qtx,.lc-sub,.o-in){font-family:var(--bfont)!important}',
+    '#app :is(h1,h2.ti){zoom:var(--tz,1)}',
+    '#app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.deck,.o-sub,.nt,.qtx,.lc-sub,.o-in){zoom:var(--bz,1)}',
+    /* curation cover page. Flat colour fields only: no gradient, glow or grain */
+    '.lc{position:relative;min-height:100svh;overflow:hidden;background:var(--field);color:var(--on-field);padding:clamp(72px,10svh,104px) var(--pad,clamp(20px,4.2vw,72px)) clamp(28px,5vw,64px);display:grid;font-family:var(--sans,system-ui)}',
+    '.lc .lc-top,.lc .lc-meta,.lc .lc-by{font:600 11px/1.6 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase}',
+    '.lc .lc-t{margin:0;font-family:var(--serif,Georgia,serif);font-weight:400;line-height:.9;letter-spacing:-.025em;overflow-wrap:anywhere;word-break:keep-all}',
+    '.lc .lc-t.hk{font-family:var(--kr,var(--serif,serif));line-height:1.06;letter-spacing:-.05em}',
+    '.lc .lc-sub{margin:0;font:400 clamp(15px,1.35vw,19px)/1.6 var(--kr,var(--serif,serif));max-width:28rem}',
+    '.lc .lc-im img{display:block;width:100%;height:100%;object-fit:cover}',
+    /* poster: the title is the picture */
+    '.lc-poster{grid-template-rows:auto 1fr auto}',
+    '.lc-poster .lc-top{display:flex;justify-content:space-between;gap:24px}',
+    '.lc-poster .lc-t{align-self:end;font-size:clamp(64px,19vw,340px)}',
+    '.lc-poster .lc-t.t2{font-size:clamp(56px,14vw,260px)}.lc-poster .lc-t.t3{font-size:clamp(48px,10.5vw,200px)}.lc-poster .lc-t.t4{font-size:clamp(42px,7.6vw,150px)}.lc-poster .lc-t.t5{font-size:clamp(36px,5.6vw,110px)}',
+    '.lc-poster .lc-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:clamp(20px,4svh,44px);padding-top:16px;border-top:1px solid currentColor}',
+    '.lc-poster .lc-im{flex:none;width:clamp(72px,9vw,132px);aspect-ratio:var(--iar)}',
+    /* field: one oval cut into the colour, the cover held inside it */
+    '.lc-field{grid-template-rows:1fr auto}',
+    '.lc-field .lc-meta{position:absolute;top:clamp(72px,10svh,104px);right:var(--pad,48px);display:flex;flex-direction:column;align-items:flex-end;gap:2px}',
+    '.lc-field .lc-shape{position:relative;justify-self:center;align-self:center;height:min(54svh,600px);max-width:78vw;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center}',
+    '.lc-field .lc-shape i{position:absolute;inset:0;border-radius:50%;background:var(--deep)}',
+    '.lc-field .lc-im{position:relative;width:min(46%,calc(30svh * var(--iar)));aspect-ratio:var(--iar)}',
+    '.lc-field .lc-im img{object-fit:contain}',
+    '.lc-field .lc-bot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:32px;align-items:end;margin-top:clamp(24px,5svh,56px)}',
+    '.lc-field .lc-t{font-weight:600;font-size:clamp(44px,6.4vw,112px);line-height:.98}',
+    '.lc-field .lc-side{justify-self:end;text-align:right;display:grid;gap:14px;justify-items:end}',
+    /* vertical: the title runs down the left edge like a spine */
+    '.lc-vertical{background:var(--paper);color:var(--ink);grid-template-columns:auto minmax(0,1fr);column-gap:clamp(24px,4vw,72px)}',
+    '.lc-vertical .lc-vt{display:flex;align-items:flex-end;max-height:calc(100svh - 160px)}',
+    '.lc-vertical .lc-t{writing-mode:vertical-rl;transform:rotate(180deg);font-size:clamp(64px,13svh,190px);max-height:100%}',
+    '.lc-vertical .lc-t.hk{transform:none}',
+    '.lc-vertical .lc-col{display:grid;grid-template-rows:1fr auto;gap:clamp(24px,4svh,44px);min-width:0}',
+    '.lc-vertical .lc-im{justify-self:end;align-self:center;width:min(100%,calc(64svh * var(--iar)),640px);aspect-ratio:var(--iar);background:var(--field)}',
+    '.lc-vertical.no-im .lc-im{aspect-ratio:auto;height:min(60svh,560px);width:min(100%,420px)}',
+    '.lc-vertical .lc-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;padding-top:14px;border-top:1px solid currentColor}',
+    '.lc-vertical .lc-by{text-align:right}',
+    /* photo: the uploaded picture fills the page */
+    '.lc-photo{padding:0;color:#fff;background:var(--deep)}',
+    '.lc-photo .lc-bg{position:absolute;inset:0}.lc-photo .lc-bg img{display:block;width:100%;height:100%;object-fit:cover}',
+    '.lc-photo .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(8,10,14,.3)}',
+    '.lc-photo .lc-ov{position:relative;z-index:1;align-self:end;display:grid;gap:18px;padding:clamp(28px,5vw,64px) var(--pad,48px);max-width:1200px}',
+    '.lc-photo .lc-t{font-size:clamp(56px,9vw,170px)}',
+    '@media (max-width:760px){.lc-field .lc-shape{height:min(46svh,104vw)}.lc-field .lc-bot{grid-template-columns:1fr}.lc-field .lc-side{justify-self:start;text-align:left;justify-items:start}.lc-vertical .lc-t{font-size:clamp(48px,9svh,96px)}.lc-poster .lc-foot{flex-direction:column;align-items:flex-start}.lc-poster .lc-t{font-size:22vw}.lc-poster .lc-t.t2{font-size:17vw}.lc-poster .lc-t.t3{font-size:14vw}.lc-poster .lc-t.t4{font-size:12vw}.lc-poster .lc-t.t5{font-size:9.5vw}.lc-vertical .lc-foot{flex-direction:column;align-items:flex-start;gap:12px}.lc-vertical .lc-by{text-align:left}}',
     '#app{transition:opacity .5s ease}#app.is-loading{opacity:0}',
     'body.show-labels [data-spread]{position:relative}',
     'body.show-labels [data-spread]::after{content:attr(data-spread);position:absolute;top:8px;left:8px;z-index:60;font:600 10px/1 ui-monospace,Menlo,monospace;background:#111;color:#7CFFB2;padding:4px 6px;border-radius:3px;pointer-events:none}',
@@ -1249,7 +1419,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     return '<a class="im w" style="--a:' + a.toFixed(3) + '" data-lb="' + it.index + ':' + k + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async">' + (m.caption ? '<span class="cap">' + E(m.caption) + '</span>' : '') + '</a>';
   }
   function frame(it, i, pl, ex, cls, inner) {
-    return '<section class="pgs ' + cls + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">' +
+    return '<section class="pgs ' + cls + (pl.over ? ' over' : '') + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">' +
       '<span class="rl ' + L.hk(ex.title) + '">' + E(ex.title) + '</span><span class="rr ' + L.hk(it.title) + '">' + E(it.title) + (it.creator ? ', ' + E(it.creator) : '') + '</span>' +
       '<span class="pn">' + pad(i + 1) + '</span>' + inner + '<div class="wm">' + E(L.mediumLabel(it)) + '</div></section>';
   }
@@ -1288,13 +1458,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         (p.rest.length ? '<div class="tx" data-r="up" data-d="240ms">' + ptag(p.rest) + '</div>' : '') + '</div>');
     },
     plate: function (it, i, pl, ex) {
-      var p = parts(it), big = it.bucket !== 'medium';
+      /* a plate holds a line or two; longer writing keeps the plate and continues below it in columns */
+      var p = parts(it), big = !pl.over && it.bucket !== 'medium' && it.bucket !== 'long';
+      var flow = p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
       var m = L.media(it)[0], vis = m.isCover ? '<a class="cvw" data-lb="' + i + ':0">' + L.cover(it, {}) + '</a>' :
         '<a class="im pl" style="--a:' + (m.ar < 0.95 ? m.ar : Math.min(2.2, Math.max(1.2, m.ar))).toFixed(3) + '" data-lb="' + i + ':0"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async"></a>';
       return frame(it, i, pl, ex, 'k-plate',
         '<div class="pl-t" data-r="right">' + '<div>' + oval(it) + '<div style="height:28px"></div>' + title(it) + (it.creator ? '<p style="margin-top:16px;font:400 15px/1.45 var(--sans);color:var(--mute)">' + E(it.creator) + '</p>' : '') + '</div>' +
         (p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : meta(it)) + '</div>' +
-        '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>');
+        '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>' + flow);
     },
     quote: function (it, i, pl, ex) {
       var q = it.quote, n = q.length, qc = n <= 24 ? 'q1' : n <= 48 ? 'q2' : n <= 90 ? 'q3' : 'q4';

@@ -820,3 +820,12 @@ code.url { overflow-wrap: anywhere; }
 
 .home-works { padding-block: clamp(48px, 7vw, 104px) 0; }
 .home-works .rooms-head { margin-bottom: 0; }
+
+/* who can open a curation: public / link only / private. Text toggles, the current one underlined */
+.visibility-control { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.visibility-control button { padding: 4px 0; font: 500 13px/1.4 var(--sans); color: var(--grey); background: none; border: 0; cursor: pointer; transition: color .2s var(--ease); }
+.visibility-control button:hover { color: var(--ink); }
+.visibility-control button.on { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.visibility-control button:disabled { cursor: progress; }
+.visibility-control .visibility-hint { flex-basis: 100%; margin: 0; }
+@media (min-width: 900px) { .visibility-control .visibility-hint { flex-basis: auto; margin-left: 8px; } }
