@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
 import { getDb, newId, type Db } from "../db";
-import { collectionItems, exhibitionItems, exhibitions, likes, recommendationEvents, tasteSignals, user } from "../schema";
+import { exhibitionItems, exhibitions, recommendationEvents, tasteSignals, user } from "../schema";
 import { LectaError } from "./errors";
 import type { Actor } from "./actor";
 import { getWorksByIds, type WorkView } from "./works";
@@ -301,20 +301,6 @@ export async function updateExhibition(id: string, input: unknown, actor: Actor,
     }
   });
   return getExhibition(id, actor, db);
-}
-
-/** Owner-only, permanent. Items, uploaded images and curation taste signals go with it (foreign-key cascade);
- *  likes and shelf entries point at the id without a foreign key, so they are removed here. */
-export async function deleteExhibition(id: string, actor: Actor, db: Db = getDb()): Promise<{ id: string }> {
-  const userId = requireWriter(actor);
-  const row = await rowOrThrow(db, id);
-  if (row.ownerId !== userId) throw new LectaError("FORBIDDEN", "Only the owner can delete this curation.");
-  await db.transaction(async (tx) => {
-    await tx.delete(likes).where(and(eq(likes.targetType, "CURATION"), eq(likes.targetId, id)));
-    await tx.delete(collectionItems).where(and(eq(collectionItems.targetType, "CURATION"), eq(collectionItems.targetId, id)));
-    await tx.delete(exhibitions).where(eq(exhibitions.id, id));
-  });
-  return { id };
 }
 
 export async function addItem(id: string, input: unknown, actor: Actor, db: Db = getDb()): Promise<ExhibitionView> {

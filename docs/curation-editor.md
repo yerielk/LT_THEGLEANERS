@@ -59,5 +59,3 @@ The three templates and the editor now share one set of files instead of four in
 Each template keeps only its own layout CSS and renderer, and maps its short names (`--serif`, `--sans`, `--kr`, `--brand`, `--ease`, `--mute`, `--faint`, `--sh`) onto tokens. Visible changes are small: captions and meta use the design-system greys (warm `--color-grey`) instead of the old cool greys, covers hang with `--shadow-hang`, and the reveal uses `--duration-reveal`. `--faint` maps to `--color-grey` rather than `--color-grey-faint`, because the template uses it for readable text (bylines, numbers) and `--color-grey-faint` is below 4.5:1 on white.
 
 Asset URLs carry `?v=` so a deploy is not served stale shared files. Bump it when a shared file changes.
-
-My rooms has a Delete action per curation. The first press asks inline (no browser dialog), the second calls `DELETE /api/curations/:id`, which is owner-only and removes the curation with its works, uploaded images, curation taste signals, likes and shelf entries.
