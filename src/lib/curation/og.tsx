@@ -20,6 +20,22 @@ const FONTS: Record<string, { latin: string; latinWeight: number; hangul: string
   black: { latin: "Archivo Black", latinWeight: 400, hangul: "Black Han Sans", hangulWeight: 400 },
   mono: { latin: "IBM Plex Mono", latinWeight: 500, hangul: "IBM Plex Sans KR", hangulWeight: 500 },
 };
+/** The same faces by their template names (L.FACES), for a cover title the author styled on its own. */
+const FACES: Record<string, (typeof FONTS)[string]> = {
+  bodoni: { latin: "Bodoni Moda", latinWeight: 500, hangul: "Nanum Myeongjo", hangulWeight: 700 },
+  instrument: FONTS.template,
+  fraunces: FONTS.editorial,
+  dmserif: { latin: "DM Serif Display", latinWeight: 400, hangul: "Gowun Batang", hangulWeight: 700 },
+  anton: { latin: "Anton", latinWeight: 400, hangul: "Black Han Sans", hangulWeight: 400 },
+  archivo: { latin: "Archivo Narrow", latinWeight: 600, hangul: "IBM Plex Sans KR", hangulWeight: 600 },
+  black: FONTS.black,
+  grotesk: FONTS.grotesk,
+  mono: FONTS.mono,
+  pretendard: { latin: "IBM Plex Sans KR", latinWeight: 600, hangul: "IBM Plex Sans KR", hangulWeight: 600 },
+  myeongjo: { latin: "Nanum Myeongjo", latinWeight: 700, hangul: "Nanum Myeongjo", hangulWeight: 700 },
+  gowun: { latin: "Gowun Batang", latinWeight: 700, hangul: "Gowun Batang", hangulWeight: 700 },
+  notoserif: { latin: "Noto Serif KR", latinWeight: 600, hangul: "Noto Serif KR", hangulWeight: 600 },
+};
 
 type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700; style: "normal" };
 
@@ -95,8 +111,9 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
   // the picture: an uploaded cover first, else the first work's catalog artwork (never an address typed into the document)
   const picture = (cover?.image?.src ? await uploadedImage(cover.image.src, ex.id) : null) ?? (hero?.artwork?.url ? await remoteImage(hero.artwork.url) : null);
 
-  const f = FONTS[doc.typography?.title ?? "template"] ?? FONTS.template;
-  const text = `${title}${doc.subtitle}${meta}Lecta`;
+  const own = doc.typography?.roles?.coverTitle?.font;
+  const f = (own && FACES[own]) || FONTS[doc.typography?.title ?? "template"] || FONTS.template;
+  const text = `${title}${doc.subtitle}${meta}Lecta Curation works 0123456789`;
   const fonts = (await Promise.all([
     googleFont(f.latin, f.latinWeight, text), googleFont(f.hangul, f.hangulWeight, text), googleFont("IBM Plex Sans KR", 500, text),
   ])).filter((x): x is Font => !!x);
@@ -109,7 +126,24 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
   const wordmark = <div style={{ display: "flex", fontFamily: titleFamily, fontSize: 34 }}>Lecta</div>;
 
   let body: React.ReactElement;
-  if (style === "photo" && picture) {
+  if (style === "magazine") {
+    const fg = picture ? "#fff" : onField;
+    body = (
+      <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", background: picture ? deep : field, color: fg }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {picture ? <img src={picture} alt="" width={1200} height={630} style={{ position: "absolute", inset: 0, width: 1200, height: 630, objectFit: "cover" }} /> : null}
+        {picture ? <div style={{ position: "absolute", inset: 0, background: "rgba(8,10,14,.3)", display: "flex" }} /> : null}
+        <div style={{ position: "relative", display: "flex", flexDirection: "column", padding: "44px 56px", width: "100%", height: "100%" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", borderBottom: `3px solid ${fg}`, paddingBottom: 10 }}><div style={small}>Lecta Curation</div><div style={small}>{`${n} ${n === 1 ? "work" : "works"}`}</div></div>
+          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size * 1.12, lineHeight: 0.9, letterSpacing: -2, wordBreak: "keep-all", marginTop: 14 }}>{title}</div>
+          <div style={{ display: "flex", flex: 1, alignItems: "flex-end", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", fontSize: 24, maxWidth: 640, fontFamily: smallFamily }}>{doc.subtitle}</div>
+            <div style={small}>{doc.curator ? `Curated by ${doc.curator}` : ""}</div>
+          </div>
+        </div>
+      </div>
+    );
+  } else if (style === "photo" && picture) {
     body = (
       <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", background: deep, color: "#fff" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

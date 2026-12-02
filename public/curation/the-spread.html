@@ -135,6 +135,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-plate .pl-f{grid-column:1/13;margin-top:clamp(56px,10svh,120px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
 .k-plate .pl-f .tx{grid-column:1/10}.k-plate .pl-f .tx.one{grid-column:1/7}.k-plate .pl-f .meta{grid-column:10/13}
 .k-plate.over .pl-t{min-height:0}
+.k-plate .pl-f.art{border-top:3px solid var(--ink);padding-top:22px;row-gap:28px}
+.k-plate .pl-f.art .pl-m{grid-column:1/4}
+.k-plate .pl-f.art .pl-b{grid-column:4/13}
+.k-plate .pl-k{font:600 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;margin-bottom:22px}
+.k-plate .pl-f.art .meta{grid-column:auto}
+.k-plate .pl-b .dc{font-family:var(--serif);font-size:clamp(22px,2.1vw,32px);line-height:1.4;letter-spacing:-.01em;color:var(--ink);max-width:44rem;text-wrap:pretty}
+.k-plate .pl-b .dc.hk{font-family:var(--kr);font-size:clamp(19px,1.7vw,26px);line-height:1.7;letter-spacing:-.02em}
+.k-plate .pl-b .dc::first-letter{float:left;font-family:var(--serif);font-size:3.3em;line-height:.8;padding:.07em .1em 0 0;color:var(--field)}
+.k-plate .pl-b .tx{margin-top:2em}
+.k-plate .pl-b .dc.sm{font-family:var(--kr);font-size:clamp(15px,1.15vw,17px);line-height:1.9;letter-spacing:0;max-width:40rem}
+.k-plate .pl-b .dc.sm::first-letter{font-size:3.9em;line-height:.78}
 
 /* quote: the line is the page */
 .k-quote{background:var(--field);color:var(--on-field)}
@@ -184,6 +195,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .k-full .ft .ti,.k-full .ft .by,.k-full .ft .tx,.k-full .ft .lede{grid-column:1/13}.k-full .ft .by{justify-self:start;text-align:left}
   .k-plate{display:flex;flex-direction:column;gap:30px}.k-plate .pl-t{min-height:0}
   .k-plate .pl-f{display:block;margin-top:12px}.k-plate .pl-f .meta{margin-top:28px}
+  .k-plate .pl-f.art .meta{margin-top:0}.k-plate .pl-f.art .pl-m{margin-bottom:28px}
   .k-quote blockquote,.k-quote .qc,.k-quote .qtx{grid-column:1/13}.k-quote .qm{grid-column:1/13;justify-self:start}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
@@ -994,22 +1006,54 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     return '<figure class="cv ' + (o.cls || '') + '" style="' + st + '"><img referrerpolicy="no-referrer" src="' + L.esc(sc.src) + '" alt="' + L.esc(sc.caption || alt || '') + '" decoding="async" draggable="false"></figure>';
   };
   /* ---------- typography ----------
-     Free (SIL Open Font License) faces only. A title preset pairs one Latin and one Hangul face and is used for
-     titles and quotes; the body preset changes the reading text. Sizes scale the blocks, not the layout grid. */
+     Free (SIL Open Font License) faces only. Each face pairs a Latin and a Hangul font so Korean never falls back
+     to a system face. The author styles seven text roles one by one (cover title, cover subtitle, editor's note,
+     work titles, reading text, quotes, labels): face, size, weight, tracking, case, alignment and italic.
+     The older two-preset form (title, body, titleSize, bodySize) still works and is read as role defaults. */
   var GF = 'https://fonts.googleapis.com/css2?display=swap&';
   var PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
-  L.TYPE = {
-    title: {
-      editorial: { stack: "'Fraunces','Nanum Myeongjo',serif", w: 400, ls: '-.02em', css: [GF + 'family=Fraunces:opsz,wght@9..144,300..700&family=Nanum+Myeongjo:wght@400;700;800'] },
-      grotesk: { stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", w: 600, ls: '-.035em', css: [GF + 'family=Space+Grotesk:wght@400..700', PRETENDARD] },
-      black: { stack: "'Archivo Black','Black Han Sans',sans-serif", w: 400, ls: '-.02em', css: [GF + 'family=Archivo+Black&family=Black+Han+Sans'] },
-      mono: { stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", w: 500, ls: '-.03em', css: [GF + 'family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600'] }
-    },
-    body: {
-      sans: { stack: "'Pretendard Variable','Pretendard','SUIT Variable',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
-      myeongjo: { stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + 'family=Nanum+Myeongjo:wght@400;700'] }
-    },
-    sizes: { sm: 0.9, md: 1, lg: 1.14 }
+  var MYEONGJO = 'family=Nanum+Myeongjo:wght@400;700;800';
+  L.FACES = {
+    bodoni: { name: 'Bodoni Moda', stack: "'Bodoni Moda','Nanum Myeongjo',serif", css: [GF + 'family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&' + MYEONGJO] },
+    instrument: { name: 'Instrument', stack: "'Instrument Serif','Nanum Myeongjo',serif", w: 400, css: [GF + 'family=Instrument+Serif:ital@0;1&' + MYEONGJO] },
+    fraunces: { name: 'Fraunces', stack: "'Fraunces','Nanum Myeongjo',serif", css: [GF + 'family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&' + MYEONGJO] },
+    dmserif: { name: 'DM Serif', stack: "'DM Serif Display','Gowun Batang',serif", w: 400, css: [GF + 'family=DM+Serif+Display:ital@0;1&family=Gowun+Batang:wght@400;700'] },
+    anton: { name: 'Anton', stack: "'Anton','Black Han Sans',sans-serif", w: 400, css: [GF + 'family=Anton&family=Black+Han+Sans'] },
+    archivo: { name: 'Archivo Cond.', stack: "'Archivo','Pretendard Variable','Pretendard',sans-serif", stretch: '68%', css: [GF + 'family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900', PRETENDARD] },
+    black: { name: 'Archivo Black', stack: "'Archivo Black','Black Han Sans',sans-serif", w: 400, css: [GF + 'family=Archivo+Black&family=Black+Han+Sans'] },
+    grotesk: { name: 'Space Grotesk', stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Space+Grotesk:wght@300..700', PRETENDARD] },
+    mono: { name: 'Plex Mono', stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", css: [GF + 'family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=IBM+Plex+Sans+KR:wght@300;400;500;700'] },
+    pretendard: { name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
+    myeongjo: { name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + MYEONGJO] },
+    gowun: { name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif", css: [GF + 'family=Gowun+Batang:wght@400;700'] },
+    notoserif: { name: '본명조', stack: "'Noto Serif KR',serif", css: [GF + 'family=Noto+Serif+KR:wght@200..900'] }
+  };
+  /* what each role styles, across all three templates */
+  L.ROLES = {
+    coverTitle: '#app :is(.lc-t,h1)',
+    coverSub: '#app :is(.lc-sub,.o-sub,.deck)',
+    note: '#app :is(.en-tx,.en-lede,.nt,.o-in)',
+    heading: '#app :is(h2.ti,.ct .t,.at,.qc b,.cover-lines .t,.idx .t)',
+    body: '#app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.qtx,.pl-b .dc):not(.o-in)',
+    quote: '#app :is(blockquote,.pull)',
+    label: '#app :is(.lbl,.oval,.meta,.o-eb,.o-by,.o-foot,.eb,.med,.lc-top,.lc-meta,.lc-by,.en-k,.en-meta,.pl-k,.rl,.rr,.pn,.cover-foot)'
+  };
+  L.TSIZE = { xs: 0.8, sm: 0.9, md: 1, lg: 1.16, xl: 1.36 };
+  L.TWEIGHT = { light: 300, regular: 400, bold: 700, black: 900 };
+  L.TTRACK = { tight: '-.045em', normal: '0', wide: '.06em', wider: '.16em' };
+  var LEGACY_T = { editorial: 'fraunces', grotesk: 'grotesk', black: 'black', mono: 'mono' };
+  var LEGACY_B = { sans: 'pretendard', myeongjo: 'myeongjo' };
+  L.typeRoles = function (ty) {
+    ty = ty || {};
+    var r = {}, set = function (keys, k, v) { keys.forEach(function (x) { (r[x] = r[x] || {})[k] = v; }); };
+    var T = ['coverTitle', 'heading', 'quote'], B = ['body', 'note', 'coverSub'];
+    if (LEGACY_T[ty.title]) set(T, 'font', LEGACY_T[ty.title]);
+    if (LEGACY_B[ty.body]) set(B, 'font', LEGACY_B[ty.body]);
+    if (ty.titleSize && ty.titleSize !== 'md') set(['coverTitle', 'heading'], 'size', ty.titleSize);
+    if (ty.bodySize && ty.bodySize !== 'md') set(B, 'size', ty.bodySize);
+    var own = ty.roles || {};
+    Object.keys(L.ROLES).forEach(function (k) { var o = own[k]; if (o) for (var p in o) if (o[p] != null) (r[k] = r[k] || {})[p] = o[p]; });
+    return r;
   };
   L.loadFonts = function (urls) {
     (urls || []).forEach(function (u) {
@@ -1018,20 +1062,54 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     });
   };
   L.applyType = function (ty) {
-    ty = ty || {};
-    var de = document.documentElement, t = L.TYPE.title[ty.title], b = L.TYPE.body[ty.body];
-    if (t) { L.loadFonts(t.css); de.setAttribute('data-tf', ty.title); de.style.setProperty('--tfont', t.stack); de.style.setProperty('--tw', t.w); de.style.setProperty('--tls', t.ls); }
-    else { de.removeAttribute('data-tf'); }
-    if (b) { L.loadFonts(b.css); de.setAttribute('data-bf', ty.body); de.style.setProperty('--bfont', b.stack); }
-    else { de.removeAttribute('data-bf'); }
-    de.style.setProperty('--tz', L.TYPE.sizes[ty.titleSize] || 1);
-    de.style.setProperty('--bz', L.TYPE.sizes[ty.bodySize] || 1);
+    var roles = L.typeRoles(ty), css = [];
+    Object.keys(L.ROLES).forEach(function (k) {
+      var o = roles[k]; if (!o) return;
+      var d = [], f = L.FACES[o.font];
+      if (f) {
+        L.loadFonts(f.css);
+        d.push('font-family:' + f.stack, 'font-stretch:' + (f.stretch || 'normal'));
+        if (!o.weight && f.w) d.push('font-weight:' + f.w);
+      }
+      if (L.TWEIGHT[o.weight]) d.push('font-weight:' + L.TWEIGHT[o.weight]);
+      if (L.TTRACK[o.tracking]) d.push('letter-spacing:' + L.TTRACK[o.tracking]);
+      if (o.case === 'upper') d.push('text-transform:uppercase'); else if (o.case === 'none') d.push('text-transform:none');
+      if (o.italic != null) d.push('font-style:' + (o.italic ? 'italic' : 'normal')); else if (f) d.push('font-style:normal');
+      if (o.align === 'left' || o.align === 'center' || o.align === 'right') d.push('text-align:' + o.align);
+      if (L.TSIZE[o.size] && o.size !== 'md') d.push('zoom:' + L.TSIZE[o.size]);
+      if (d.length) css.push(L.ROLES[k] + '{' + d.map(function (x) { return x + '!important'; }).join(';') + '}');
+    });
+    var st = document.getElementById('lecta-type');
+    if (!st) { st = document.createElement('style'); st.id = 'lecta-type'; document.head.appendChild(st); }
+    st.textContent = css.join('\n');
+    L.typeUsed = roles;
+  };
+
+  /* ---------- editor's note ----------
+     Set like a magazine's letter from the editor: a kicker over a heavy rule, a narrow colophon column (curator,
+     works, colours, and the faces in use, each named in its own face) and the letter with a drop cap. */
+  L.editorsNote = function (ex) {
+    if (!ex.intro || !ex.intro.length) return '';
+    var E = L.esc, paras = ex.intro, first = paras[0], rest = paras.slice(1), n = ex.items.length;
+    var long = paras.join('').length > 520;
+    var faces = [], seen = {}, used = L.typeUsed || {};
+    ['coverTitle', 'note', 'body', 'heading'].forEach(function (k) { var f = used[k] && L.FACES[used[k].font]; if (f && !seen[f.name]) { seen[f.name] = 1; faces.push(f); } });
+    var chips = (ex.theme.chips || []).slice(0, 4).map(function (c) { return '<i style="background:' + c.hex + '" title="' + E(c.name) + '"></i>'; }).join('');
+    var meta = '<dl class="en-meta">' + (ex.curator ? '<dt>Curator</dt><dd>' + E(ex.curator) + '</dd>' : '') +
+      '<dt>Works</dt><dd>' + n + '</dd>' + (chips ? '<dt>Colours</dt><dd class="en-ch">' + chips + '</dd>' : '') +
+      (faces.length ? '<dt>Type</dt><dd>' + faces.map(function (f) { return '<span style="font-family:' + E(f.stack) + (f.stretch ? ';font-stretch:' + f.stretch : '') + '">' + E(f.name) + '</span>'; }).join('<br>') + '</dd>' : '') + '</dl>';
+    return '<section class="en sp' + (long ? ' long' : '') + '" data-spread="note">' +
+      '<div class="en-head" data-r="up"><span class="en-k">Editor\'s note</span><span class="en-k">' + E(ex.title) + '</span></div>' +
+      '<aside class="en-side" data-r="up" data-d="80ms">' + meta + '</aside>' +
+      '<div class="en-body" data-r="up" data-d="140ms"><p class="en-lede ' + L.hk(first) + '">' + L.rich(first) + '</p>' +
+      (rest.length ? '<div class="en-tx">' + rest.map(function (p) { return '<p>' + L.rich(p) + '</p>'; }).join('') + '</div>' : '') +
+      (ex.curator ? '<p class="en-sig"><span>Curated by</span><b class="' + L.hk(ex.curator) + '">' + E(ex.curator) + '</b></p>' : '') + '</div></section>';
   };
 
   /* ---------- curation cover page ----------
      Four flat compositions that sit in front of the template's own opening, like a book's jacket before its
      contents page. Colour comes from the uploaded cover image when there is one, else from the curation. */
-  L.COVER_STYLES = ['poster', 'field', 'vertical', 'photo'];
+  L.COVER_STYLES = ['magazine', 'poster', 'field', 'vertical', 'photo'];
   L.coverPage = function (ex) {
     var cp = ex.coverPage; if (!cp) return '';
     var t = cp.theme || ex.theme.primary, hero = ex.hero, E = L.esc;
@@ -1057,6 +1135,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       return open + '<div class="lc-vt" data-r="up">' + title + '</div><div class="lc-col">' +
         '<div class="lc-im" data-r="scale" data-d="120ms">' + img + '</div>' +
         '<div class="lc-foot" data-r="up" data-d="200ms">' + (sub || '<span></span>') + '<p class="lc-by">' + by + '<br>' + count + '</p></div></div></section>';
+    }
+    if (cp.style === 'magazine') {
+      /* a magazine front: masthead rule, the title set huge across the picture, cover lines naming the first works */
+      var lines = ex.items.slice(0, 3).map(function (it) { return '<li><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b>' + (it.creator ? '<span>' + E(it.creator) + '</span>' : '') + '</li>'; }).join('');
+      return open + (img ? '<div class="lc-bg">' + img + '</div>' : '') +
+        '<div class="lc-mh lc-top" data-r="up"><span>Lecta Curation</span><span>' + count + '</span></div>' + title +
+        '<div class="lc-lines" data-r="up" data-d="200ms"><div class="lc-cl">' + sub + (lines ? '<ol>' + lines + '</ol>' : '') + '</div>' +
+        (ex.curator ? '<p class="lc-by">' + by + '</p>' : '<span></span>') + '</div></section>';
     }
     /* photo */
     return open + '<div class="lc-bg">' + img + '</div><div class="lc-ov"><p class="lc-by" data-r="up">' + by + ', ' + count + '</p>' + title + sub + '</div></section>';
@@ -1306,10 +1392,30 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '[data-r=up]{transform:translateY(34px)}[data-r=left]{transform:translateX(-46px)}[data-r=right]{transform:translateX(46px)}[data-r=scale]{transform:scale(.94)}',
     '[data-r].in{opacity:1;transform:none}',
     /* typography presets (see L.TYPE) */
-    'html[data-tf] #app :is(h1,h2.ti,blockquote,.ct .t,.at,.qc b){font-family:var(--tfont)!important;font-weight:var(--tw)!important;letter-spacing:var(--tls)!important;font-style:normal}',
-    'html[data-bf] #app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.deck,.o-sub,.nt,.qtx,.lc-sub,.o-in){font-family:var(--bfont)!important}',
-    '#app :is(h1,h2.ti){zoom:var(--tz,1)}',
-    '#app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.deck,.o-sub,.nt,.qtx,.lc-sub,.o-in){zoom:var(--bz,1)}',
+    /* editor's note (L.editorsNote) */
+    '.en{padding:clamp(96px,16svh,180px) var(--pad,48px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:clamp(28px,5svh,56px);--en-m:color-mix(in srgb,currentColor 56%,transparent)}',
+    '.en-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding-bottom:14px;border-bottom:3px solid currentColor}',
+    '.en-k{font:600 11px/1.4 var(--sans,system-ui);letter-spacing:.16em;text-transform:uppercase}',
+    '.en-k+.en-k{color:var(--en-m);text-align:right;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.en-side{grid-column:1/4}',
+    '.en-meta{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;font:400 13px/1.45 var(--sans,system-ui)}',
+    '.en-meta dt{color:var(--en-m);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;padding-top:2px}',
+    '.en-meta dd{margin:0}.en-meta dd span{font-size:18px;line-height:1.35}',
+    '.en-ch{display:flex;gap:5px}.en-ch i{width:14px;height:14px;border-radius:50%;display:block}',
+    '.en-body{grid-column:4/12;max-width:46rem}',
+    '.en.long .en-body{grid-column:4/13;max-width:none}',
+    '.en-lede{font-family:var(--serif,Georgia,serif);font-size:clamp(24px,2.4vw,38px);line-height:1.36;letter-spacing:-.012em;text-wrap:pretty}',
+    '.en-lede.hk{font-family:var(--kr,var(--serif,serif));font-size:clamp(21px,2vw,31px);line-height:1.62;letter-spacing:-.02em}',
+    '.en.long .en-lede{max-width:46rem}',
+    '.en-lede::first-letter{float:left;font-family:var(--serif,Georgia,serif);font-size:3.4em;line-height:.8;padding:.07em .1em 0 0}',
+    '.en-tx{margin-top:1.9em;font-family:var(--kr,serif);font-size:clamp(15px,1.12vw,17px);line-height:1.9}',
+    '.en.long .en-tx{column-width:19rem;column-gap:44px}',
+    '.en-tx p{break-inside:avoid-column}.en-tx p+p{margin-top:.9em}',
+    '.en-sig{margin-top:2.6em;display:flex;flex-direction:column;gap:8px}',
+    '.en-sig span{font:600 10.5px/1 var(--sans,system-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--en-m)}',
+    '.en-sig b{font-family:var(--serif,Georgia,serif);font-style:italic;font-weight:400;font-size:clamp(26px,2.4vw,38px);line-height:1.1}',
+    '.en-sig b.hk{font-family:var(--kr,serif);font-style:normal;letter-spacing:-.03em}',
+    '@media (max-width:760px){.en{display:block}.en-head{margin-bottom:28px}.en-side{margin-bottom:34px}.en.long .en-tx{column-width:auto}}',
     /* curation cover page. Flat colour fields only: no gradient, glow or grain */
     '.lc{position:relative;min-height:100svh;overflow:hidden;background:var(--field);color:var(--on-field);padding:clamp(72px,10svh,104px) var(--pad,clamp(20px,4.2vw,72px)) clamp(28px,5vw,64px);display:grid;font-family:var(--sans,system-ui)}',
     '.lc .lc-top,.lc .lc-meta,.lc .lc-by{font:600 11px/1.6 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase}',
@@ -1345,6 +1451,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '.lc-vertical .lc-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;padding-top:14px;border-top:1px solid currentColor}',
     '.lc-vertical .lc-by{text-align:right}',
     /* photo: the uploaded picture fills the page */
+    '.lc-magazine{padding:0;color:#fff;background:var(--deep);grid-template-rows:auto auto 1fr auto}',
+    '.lc-magazine.no-im{background:var(--field);color:var(--on-field)}',
+    '.lc-magazine .lc-bg{position:absolute;inset:0}.lc-magazine .lc-bg img{display:block;width:100%;height:100%;object-fit:cover}',
+    '.lc-magazine .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(8,10,14,.24)}',
+    '.lc-magazine>:not(.lc-bg){position:relative;z-index:1}',
+    '.lc-magazine .lc-mh{display:flex;justify-content:space-between;gap:24px;margin:clamp(72px,10svh,100px) var(--pad,48px) 0;padding-bottom:10px;border-bottom:2px solid currentColor}',
+    '.lc-magazine .lc-t{padding:0 var(--pad,48px);margin-top:.06em;line-height:.84;letter-spacing:-.045em;font-weight:400}',
+    '.lc-magazine .lc-t.t1{font-size:clamp(84px,21vw,420px)}.lc-magazine .lc-t.t2{font-size:clamp(70px,15.5vw,300px)}.lc-magazine .lc-t.t3{font-size:clamp(56px,11.5vw,220px)}.lc-magazine .lc-t.t4{font-size:clamp(44px,8.4vw,160px)}.lc-magazine .lc-t.t5{font-size:clamp(36px,6.2vw,118px)}',
+    '.lc-magazine .lc-t.hk{line-height:1.02;letter-spacing:-.06em}',
+    '.lc-magazine .lc-lines{grid-row:4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end;padding:clamp(28px,5svh,48px) var(--pad,48px) clamp(28px,5vw,60px)}',
+    '.lc-magazine .lc-cl{display:grid;gap:20px;max-width:26rem}',
+    '.lc-magazine .lc-cl ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}',
+    '.lc-magazine .lc-cl b{display:block;font:400 clamp(19px,1.6vw,26px)/1.12 var(--serif,Georgia,serif);letter-spacing:-.01em}',
+    '.lc-magazine .lc-cl b.hk{font-family:var(--kr,var(--serif,serif));letter-spacing:-.03em}',
+    '.lc-magazine .lc-cl span{display:block;margin-top:4px;font:600 10.5px/1.4 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase;opacity:.82}',
+    '.lc-magazine .lc-by{text-align:right}',
+    '@media (max-width:760px){.lc-magazine .lc-lines{grid-template-columns:1fr}.lc-magazine .lc-by{text-align:left}.lc-magazine .lc-t.t1{font-size:24vw}.lc-magazine .lc-t.t2{font-size:18vw}.lc-magazine .lc-t.t3{font-size:14vw}.lc-magazine .lc-t.t4{font-size:11vw}.lc-magazine .lc-t.t5{font-size:8.6vw}}',
     '.lc-photo{padding:0;color:#fff;background:var(--deep)}',
     '.lc-photo .lc-bg{position:absolute;inset:0}.lc-photo .lc-bg img{display:block;width:100%;height:100%;object-fit:cover}',
     '.lc-photo .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(8,10,14,.3)}',
@@ -1459,13 +1582,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     },
     plate: function (it, i, pl, ex) {
       /* a plate holds a line or two; longer writing keeps the plate and continues below it in columns */
-      var p = parts(it), big = !pl.over && it.bucket !== 'medium' && it.bucket !== 'long';
-      var flow = p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
+      var p = parts(it), art = pl.over || it.bucket === 'medium' || it.bucket === 'long', big = !art;
+      /* long writing is set as an article under the plate: kicker and colophon in a narrow column, a drop-cap lede,
+         then the text in columns (Typographica's review page is the model) */
+      var flow = art && p.lede ? '<div class="pl-f art" data-r="up" data-d="200ms"><aside class="pl-m"><p class="pl-k">' + pad(i + 1) + ' / ' + E(L.mediumLabel(it)) + '</p>' + meta(it) + '</aside>' +
+          '<div class="pl-b"><p class="dc ' + L.hk(p.lede) + (p.lede.length > 260 ? ' sm' : '') + '">' + L.rich(p.lede) + '</p>' + (p.rest.length ? '<div class="tx' + (p.rest.join('').length < 420 ? ' one' : '') + '">' + ptag(p.rest) + '</div>' : '') + '</div></div>' :
+        p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
       var m = L.media(it)[0], vis = m.isCover ? '<a class="cvw" data-lb="' + i + ':0">' + L.cover(it, {}) + '</a>' :
         '<a class="im pl" style="--a:' + (m.ar < 0.95 ? m.ar : Math.min(2.2, Math.max(1.2, m.ar))).toFixed(3) + '" data-lb="' + i + ':0"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async"></a>';
       return frame(it, i, pl, ex, 'k-plate',
         '<div class="pl-t" data-r="right">' + '<div>' + oval(it) + '<div style="height:28px"></div>' + title(it) + (it.creator ? '<p style="margin-top:16px;font:400 15px/1.45 var(--sans);color:var(--mute)">' + E(it.creator) + '</p>' : '') + '</div>' +
-        (p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : meta(it)) + '</div>' +
+        (art ? '<span></span>' : p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : meta(it)) + '</div>' +
         '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>' + flow);
     },
     quote: function (it, i, pl, ex) {
@@ -1488,7 +1615,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     return '<section class="open" id="top" data-spread="opening" style="' + P.cssVars(tp) + '">' +
       '<div class="o-l"><p class="o-eb" data-r="up">Curation</p><h1 class="o-t ' + L.tcls(ex.title) + ' ' + L.hk(ex.title) + '" data-r="up" data-d="80ms">' + E(ex.title) + '</h1>' +
       (ex.subtitle ? '<p class="o-sub" data-r="up" data-d="180ms">' + L.rich(ex.subtitle) + '</p>' : '') +
-      (ex.intro.length ? '<div class="tx one o-in" data-r="up" data-d="240ms">' + ptag(ex.intro) + '</div>' : '') +
       '<p class="o-by" data-r="up" data-d="300ms">' + (ex.curator ? 'Curated by ' + E(ex.curator) + ', ' : '') + items.length + (items.length === 1 ? ' work' : ' works') + '</p></div>' +
       '<div class="o-pv" data-r="scale" data-d="160ms">' + pv + '</div>' +
       '<nav class="o-ct ct" data-r="up" data-d="220ms">' + rows + '</nav></section>';
@@ -1513,7 +1639,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       if (!items.length) { app.innerHTML = '<section class="open"><div class="o-l"><p class="o-eb">Curation</p><h1 class="o-t t3">' + E(ex.title) + '</h1><p class="o-sub">Add a work to start.</p></div></section>'; return; }
       var plan = L.plan(items, TYPES);
       app.innerHTML = '<header class="top"><a class="brand" href="#top">Lecta</a><div class="topr"><span id="cnt"></span><button type="button" data-index>Index</button></div></header>' +
-        openingHTML(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i], ex); }).join('') + afterHTML(ex) +
+        openingHTML(ex) + L.editorsNote(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i], ex); }).join('') + afterHTML(ex) +
         '<div class="lb" id="lb" aria-hidden="true"><img referrerpolicy="no-referrer" alt=""><div class="lc"></div><button class="x" type="button" data-lbx>Close</button><button class="p" type="button" data-lbp>Previous</button><button class="nx" type="button" data-lbn>Next</button></div>';
 
       var cnt = document.getElementById('cnt');
