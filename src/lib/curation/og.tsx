@@ -143,6 +143,20 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
         </div>
       </div>
     );
+  } else if (style === "split") {
+    body = (
+      <div style={{ display: "flex", width: "100%", height: "100%" }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 660, height: "100%", background: field, color: onField, padding: "48px 56px" }}>
+          <div style={small}>Lecta Curation</div>
+          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: Math.min(size, 104), lineHeight: 0.92, letterSpacing: -2, wordBreak: "keep-all" }}>{title}</div>
+          <div style={small}>{meta}</div>
+        </div>
+        <div style={{ display: "flex", width: 540, height: "100%", background: deep, overflow: "hidden" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {picture ? <img src={picture} alt="" width={540} height={630} style={{ width: 540, height: 630, objectFit: "cover" }} /> : null}
+        </div>
+      </div>
+    );
   } else if (style === "photo" && picture) {
     body = (
       <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", background: deep, color: "#fff" }}>

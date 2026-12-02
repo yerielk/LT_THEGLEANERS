@@ -127,11 +127,11 @@ describe("service curation editor", () => {
   it("keeps per-role typography and the magazine cover, and rejects unknown faces or roles", async () => {
     const d = await document();
     const ex = await createCuration({ document: d, requestId: "editor_type_roles" }, demo, db);
-    d.coverPage = { style: "magazine", image: null, palette: null };
+    d.coverPage = { style: "bleed", image: null, palette: null };
     d.typography = { title: "template", body: "template", titleSize: "md", bodySize: "md", roles: { coverTitle: { font: "anton", case: "upper", tracking: "tight" }, note: { font: "bodoni", size: "xl", italic: true } } };
     await saveCuration(ex.id, { document: d, expectedVersion: 1 }, demo, db);
     const view = curationView(await getExhibition(ex.id, demo, db));
-    expect(view.coverPage?.style).toBe("magazine");
+    expect(view.coverPage?.style).toBe("bleed");
     expect(view.typography?.roles).toEqual(d.typography.roles);
     const bad = structuredClone(d) as unknown as { typography: { roles: Record<string, unknown> } };
     bad.typography.roles = { coverTitle: { font: "comic-sans" } };

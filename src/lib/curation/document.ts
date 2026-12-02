@@ -16,7 +16,7 @@ export const curationItemSchema = z.object({
   scenes: z.array(image.extend({ caption: text(120), ar: z.number().positive().max(100).nullable().optional() })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "magazine", "poster", "field", "vertical", "photo"] as const;
+export const COVER_STYLES = ["template", "bleed", "split", "magazine", "poster", "field", "vertical", "photo"] as const;
 /** The curation's own cover page. "template" keeps the template's opening with no extra page. */
 export const coverPageSchema = z.object({
   style: z.enum(COVER_STYLES).default("template"),

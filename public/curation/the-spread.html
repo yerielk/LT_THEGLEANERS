@@ -1109,7 +1109,34 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   /* ---------- curation cover page ----------
      Four flat compositions that sit in front of the template's own opening, like a book's jacket before its
      contents page. Colour comes from the uploaded cover image when there is one, else from the curation. */
-  L.COVER_STYLES = ['magazine', 'poster', 'field', 'vertical', 'photo'];
+  L.COVER_STYLES = ['bleed', 'split', 'magazine', 'poster', 'field', 'vertical', 'photo'];
+  /* Break a title into at most four lines of whole words, balanced by visual length, and size it so the widest
+     line fills the given width (vw) and all lines fit the given height (svh). Returns lines and a CSS size. */
+  L.titleLines = function (tt, wv, hv) {
+    var ws = String(tt).trim().split(/\s+/).filter(Boolean), em = function (w) {
+      var u = 0; for (var i = 0; i < w.length; i++) { var c = w.charAt(i); u += /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/.test(c) ? 0.96 : /[A-Z0-9]/.test(c) ? 0.66 : /[il.,'!|]/.test(c) ? 0.28 : 0.52; } return u;
+    };
+    var total = ws.reduce(function (a, w) { return a + em(w) + 0.25; }, 0), n = Math.max(1, Math.min(4, ws.length, Math.ceil(total / 5.2))), lines = [], cur = [], run = 0;
+    ws.forEach(function (w, k) {
+      cur.push(w); run += em(w) + 0.25;
+      var left = ws.length - k - 1, need = n - lines.length - 1;
+      if (need > 0 && (run >= total / n * 0.92 || left === need)) { lines.push(cur.join(' ')); cur = []; run = 0; }
+    });
+    if (cur.length) lines.push(cur.join(' '));
+    var widest = Math.max.apply(null, lines.map(function (l) { return l.split(' ').reduce(function (a, w) { return a + em(w) + 0.25; }, -0.25); }).concat([1]));
+    return { lines: lines, size: 'min(' + (wv / widest).toFixed(2) + 'vw,' + (hv / (lines.length * 0.88)).toFixed(2) + 'svh)' };
+  };
+  function hexInk(hex) {
+    var h = String(hex || '#000').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6 ? '#14171C' : '#fff';
+  }
+  /* the curation's other colours, for the split blocks and the sticker */
+  function otherThemes(ex, t) {
+    var out = [t], seen = {}; seen[t.field] = 1;
+    ex.items.forEach(function (it) { var th = it.theme; if (th && !th.mono && !seen[th.field]) { seen[th.field] = 1; out.push(th); } });
+    return out;
+  }
   L.coverPage = function (ex) {
     var cp = ex.coverPage; if (!cp) return '';
     var t = cp.theme || ex.theme.primary, hero = ex.hero, E = L.esc;
@@ -1122,9 +1149,32 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var n = ex.items.length, by = ex.curator ? 'Curated by ' + E(ex.curator) : 'Curation';
     var count = n + (n === 1 ? ' work' : ' works');
     var open = '<section class="lc lc-' + cp.style + (img ? '' : ' no-im') + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="' + P.cssVars(t) + '--iar:' + ar.toFixed(4) + '">';
+    var themes = otherThemes(ex, t), alt = themes[1] || t;
+    var works = function (k) { return ex.items.slice(0, k).map(function (it, i) { return '<li><i>' + (i < 9 ? '0' : '') + (i + 1) + '</i><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b>' + (it.creator ? '<span>' + E(it.creator) + '</span>' : '') + '</li>'; }).join(''); };
+    var lined = function (fit, cls) {
+      return '<h1 class="lc-t ' + hk + ' ' + (cls || '') + '" style="--fit:' + fit.size + ';font-size:var(--fit)" data-r="up" data-d="80ms">' + fit.lines.map(function (l) { return '<span class="lc-w">' + E(l) + '</span>'; }).join('') + '</h1>';
+    };
+    var sticker = '<div class="lc-badge" style="background:' + alt.field + ';color:' + hexInk(alt.field) + '" data-r="scale" data-d="320ms"><span><b>' + n + '</b>' + (n === 1 ? 'work' : 'works') + '</span></div>';
+    if (cp.style === 'bleed') {
+      /* Readymag-style: the title set as big as the page allows, a cut-out picture between its lines, a sticker */
+      return open + lined(L.titleLines(tt, 96, 84)) + (img ? '<div class="lc-cut" data-r="scale" data-d="140ms">' + img + '</div>' : '') +
+        '<p class="lc-c lc-tl lc-top">Lecta Curation</p><p class="lc-c lc-tr lc-top">' + (ex.curator ? by : count) + '</p>' +
+        '<div class="lc-c lc-bl" data-r="up" data-d="220ms">' + sub + '</div>' + sticker + '</section>';
+    }
+    if (cp.style === 'split') {
+      /* four flat colour blocks taken from the works: title, picture, cover lines, the count */
+      var q = function (th, cls, html) { return '<div class="lc-q ' + cls + '" style="' + P.cssVars(th) + '">' + html + '</div>'; };
+      var c3 = themes[2] || P.buildWorkTheme([], 'ink' + tt), paper = { field: t.paper, onField: t.ink };
+      return open + q(t, 'lc-qa', '<p class="lc-top">Lecta Curation</p>' + lined(L.titleLines(tt, 50, 40))) +
+        q(alt, 'lc-qb', img ? '<div class="lc-im">' + img + '</div>' : '<p class="lc-top">' + count + '</p>') +
+        '<div class="lc-q lc-qc" style="--field:' + t.paper + ';--on-field:' + t.ink + '">' + sub + '<ol class="lc-wl">' + works(3) + '</ol></div>' +
+        q(c3, 'lc-qd', '<p class="lc-by">' + (n === 1 ? 'Work' : 'Works') + (ex.curator ? '<br>' + by : '') + '</p><p class="lc-n">' + n + '</p>') + '</section>';
+    }
     if (cp.style === 'poster') {
-      return open + '<div class="lc-top" data-r="up"><span>' + by + '</span><span>' + count + '</span></div>' + title +
-        '<div class="lc-foot" data-r="up" data-d="200ms">' + (sub || '<span></span>') + (img ? '<div class="lc-im">' + img + '</div>' : '') + '</div></section>';
+      /* a type poster on paper: the title in ink, one colour tile holding the picture, information in a grid */
+      return open + '<div class="lc-top" data-r="up"><span>Lecta Curation</span><span>' + count + '</span></div>' + lined(L.titleLines(tt, 64, 58)) +
+        '<figure class="lc-tile" data-r="scale" data-d="140ms">' + (img ? '<div class="lc-im">' + img + '</div>' : '') + '<figcaption class="lc-cap">' + E(hero ? hero.title : tt) + '</figcaption></figure>' +
+        '<div class="lc-info" data-r="up" data-d="220ms"><div>' + (sub || '') + '</div><ol class="lc-wl">' + works(3) + '</ol><p class="lc-by">' + by + '</p></div></section>';
     }
     if (cp.style === 'field') {
       return open + '<div class="lc-meta" data-r="up"><span>Curation</span><span>' + count + '</span></div>' +
@@ -1142,7 +1192,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       return open + (img ? '<div class="lc-bg">' + img + '</div>' : '') +
         '<div class="lc-mh lc-top" data-r="up"><span>Lecta Curation</span><span>' + count + '</span></div>' + title +
         '<div class="lc-lines" data-r="up" data-d="200ms"><div class="lc-cl">' + sub + (lines ? '<ol>' + lines + '</ol>' : '') + '</div>' +
-        (ex.curator ? '<p class="lc-by">' + by + '</p>' : '<span></span>') + '</div></section>';
+        (ex.curator ? '<p class="lc-by">' + by + '</p>' : '<span></span>') + '</div>' + sticker + '</section>';
     }
     /* photo */
     return open + '<div class="lc-bg">' + img + '</div><div class="lc-ov"><p class="lc-by" data-r="up">' + by + ', ' + count + '</p>' + title + sub + '</div></section>';
@@ -1424,12 +1474,45 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '.lc .lc-sub{margin:0;font:400 clamp(15px,1.35vw,19px)/1.6 var(--kr,var(--serif,serif));max-width:28rem}',
     '.lc .lc-im img{display:block;width:100%;height:100%;object-fit:cover}',
     /* poster: the title is the picture */
-    '.lc-poster{grid-template-rows:auto 1fr auto}',
-    '.lc-poster .lc-top{display:flex;justify-content:space-between;gap:24px}',
-    '.lc-poster .lc-t{align-self:end;font-size:clamp(64px,19vw,340px)}',
-    '.lc-poster .lc-t.t2{font-size:clamp(56px,14vw,260px)}.lc-poster .lc-t.t3{font-size:clamp(48px,10.5vw,200px)}.lc-poster .lc-t.t4{font-size:clamp(42px,7.6vw,150px)}.lc-poster .lc-t.t5{font-size:clamp(36px,5.6vw,110px)}',
-    '.lc-poster .lc-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;margin-top:clamp(20px,4svh,44px);padding-top:16px;border-top:1px solid currentColor}',
-    '.lc-poster .lc-im{flex:none;width:clamp(72px,9vw,132px);aspect-ratio:var(--iar)}',
+    /* shared bits: lined titles, work lists, the sticker */
+    '.lc .lc-w{display:block;white-space:nowrap}',
+    '.lc .lc-wl{list-style:none;margin:0;padding:0;display:grid;gap:10px}',
+    '.lc .lc-wl li{display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:6px;align-items:baseline}',
+    '.lc .lc-wl i{grid-row:1/3;font:600 10.5px/1 var(--sans,system-ui);font-style:normal;letter-spacing:.08em;opacity:.7}',
+    '.lc .lc-wl b{font:400 clamp(17px,1.4vw,22px)/1.15 var(--serif,Georgia,serif);letter-spacing:-.01em}',
+    '.lc .lc-wl b.hk{font-family:var(--kr,var(--serif,serif));letter-spacing:-.03em}',
+    '.lc .lc-wl span{grid-column:2;font:600 10px/1.5 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase;opacity:.75}',
+    '.lc-badge{position:absolute;z-index:5;right:var(--pad,48px);top:clamp(116px,17svh,170px);width:clamp(92px,9.5vw,148px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;transform:rotate(-12deg);font:600 10.5px/1.1 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase}',
+    '.lc-badge b{display:block;font:400 clamp(34px,3.6vw,56px)/.9 var(--serif,Georgia,serif);letter-spacing:-.03em;text-transform:none;margin-bottom:4px}',
+    /* bleed */
+    '.lc-bleed{display:block;padding:0}',
+    '.lc-bleed .lc-t{position:absolute;inset:clamp(56px,8svh,88px) 0 clamp(40px,7svh,80px);display:flex;flex-direction:column;justify-content:center;padding:0 1.6vw;line-height:.86;letter-spacing:-.045em}',
+    '.lc-bleed .lc-t.hk{line-height:1;letter-spacing:-.07em}',
+    '.lc-bleed .lc-w{position:relative;z-index:1}.lc-bleed .lc-w:nth-child(even){align-self:flex-end;z-index:3}',
+    '.lc-bleed .lc-cut{position:absolute;z-index:2;left:50%;top:52%;transform:translate(-50%,-50%);height:min(58svh,640px);aspect-ratio:var(--iar);max-width:44vw}',
+    '.lc-bleed .lc-cut img{display:block;width:100%;height:100%;object-fit:cover}',
+    '.lc-bleed .lc-c{position:absolute;z-index:4;margin:0}',
+    '.lc-bleed .lc-badge{top:auto;bottom:clamp(24px,4.5vw,56px)}',
+    '.lc-bleed .lc-tl{top:clamp(72px,10svh,100px);left:var(--pad,48px)}.lc-bleed .lc-tr{top:clamp(72px,10svh,100px);right:var(--pad,48px)}',
+    '.lc-bleed .lc-bl{left:var(--pad,48px);bottom:clamp(24px,4.5vw,56px);max-width:24rem}',
+    /* split */
+    '.lc-split{padding:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(0,1.2fr) minmax(0,1fr)}',
+    '.lc-split .lc-q{position:relative;overflow:hidden;background:var(--field);color:var(--on-field);padding:clamp(20px,2.6vw,40px);display:flex;flex-direction:column;justify-content:space-between;gap:24px;min-height:0}',
+    '.lc-split .lc-qa{padding-top:clamp(72px,10svh,100px)}',
+    '.lc-split .lc-qa .lc-t{line-height:.86;letter-spacing:-.045em}.lc-split .lc-qa .lc-t.hk{line-height:1.02;letter-spacing:-.07em}',
+    '.lc-split .lc-qb{padding:0}.lc-split .lc-qb .lc-im{position:absolute;inset:0}.lc-split .lc-qb .lc-top{padding:clamp(72px,10svh,100px) clamp(20px,2.6vw,40px) 0}',
+    '.lc-split .lc-qc{justify-content:flex-end}.lc-split .lc-qc .lc-sub{margin-bottom:auto}',
+    '.lc-split .lc-qd{justify-content:space-between}',
+    '.lc .lc-cap{font:600 10.5px/1.4 var(--sans,system-ui);letter-spacing:.14em;text-transform:uppercase}',
+    '.lc-split .lc-n{align-self:flex-end;font:400 clamp(110px,26svh,320px)/.78 var(--serif,Georgia,serif);letter-spacing:-.06em}',
+    /* poster */
+    '.lc-poster{background:var(--paper);color:var(--ink);grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto 1fr auto;column-gap:24px;row-gap:clamp(20px,3svh,36px)}',
+    '.lc-poster .lc-top{grid-column:1/-1;display:flex;justify-content:space-between;gap:24px;padding-bottom:10px;border-bottom:2px solid currentColor}',
+    '.lc-poster .lc-t{grid-column:1/9;grid-row:2;align-self:center;line-height:.86;letter-spacing:-.045em}.lc-poster .lc-t.hk{line-height:1.02;letter-spacing:-.07em}',
+    '.lc-poster .lc-tile{grid-column:9/13;grid-row:2;align-self:center;margin:0;background:var(--field);color:var(--on-field);padding:clamp(14px,1.5vw,22px);display:grid;gap:12px}',
+    '.lc-poster .lc-tile .lc-im{width:100%;aspect-ratio:var(--iar);max-height:50svh}.lc-poster .lc-tile .lc-im img{object-fit:contain}',
+    '.lc-poster .lc-info{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start;padding-top:14px;border-top:1px solid currentColor}',
+    '.lc-poster .lc-info .lc-by{justify-self:end}',
     /* field: one oval cut into the colour, the cover held inside it */
     '.lc-field{grid-template-rows:1fr auto}',
     '.lc-field .lc-meta{position:absolute;top:clamp(72px,10svh,104px);right:var(--pad,48px);display:flex;flex-direction:column;align-items:flex-end;gap:2px}',
@@ -1455,7 +1538,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '.lc-magazine.no-im{background:var(--field);color:var(--on-field)}',
     '.lc-magazine .lc-bg{position:absolute;inset:0}.lc-magazine .lc-bg img{display:block;width:100%;height:100%;object-fit:cover}',
     '.lc-magazine .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(8,10,14,.24)}',
-    '.lc-magazine>:not(.lc-bg){position:relative;z-index:1}',
+    '.lc-magazine>:not(.lc-bg):not(.lc-badge){position:relative;z-index:1}',
     '.lc-magazine .lc-mh{display:flex;justify-content:space-between;gap:24px;margin:clamp(72px,10svh,100px) var(--pad,48px) 0;padding-bottom:10px;border-bottom:2px solid currentColor}',
     '.lc-magazine .lc-t{padding:0 var(--pad,48px);margin-top:.06em;line-height:.84;letter-spacing:-.045em;font-weight:400}',
     '.lc-magazine .lc-t.t1{font-size:clamp(84px,21vw,420px)}.lc-magazine .lc-t.t2{font-size:clamp(70px,15.5vw,300px)}.lc-magazine .lc-t.t3{font-size:clamp(56px,11.5vw,220px)}.lc-magazine .lc-t.t4{font-size:clamp(44px,8.4vw,160px)}.lc-magazine .lc-t.t5{font-size:clamp(36px,6.2vw,118px)}',
@@ -1473,6 +1556,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '.lc-photo .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(8,10,14,.3)}',
     '.lc-photo .lc-ov{position:relative;z-index:1;align-self:end;display:grid;gap:18px;padding:clamp(28px,5vw,64px) var(--pad,48px);max-width:1200px}',
     '.lc-photo .lc-t{font-size:clamp(56px,9vw,170px)}',
+    '@media (max-width:760px){.lc-bleed .lc-cut{max-width:70vw;height:min(44svh,120vw)}.lc-badge,.lc-bleed .lc-badge{top:clamp(124px,17svh,160px);bottom:auto;right:20px}.lc-split .lc-qa{min-height:0}.lc-split{grid-template-columns:1fr;grid-template-rows:auto}.lc-split .lc-q{min-height:46svh}.lc-split .lc-qa .lc-t{font-size:calc(var(--fit) * 2.1)!important}.lc-split .lc-qb{min-height:60svh}.lc-poster{display:flex;flex-direction:column}.lc-poster .lc-info{grid-template-columns:1fr}.lc-poster .lc-info .lc-by{justify-self:start}.lc-poster .lc-tile{width:72%}}',
     '@media (max-width:760px){.lc-field .lc-shape{height:min(46svh,104vw)}.lc-field .lc-bot{grid-template-columns:1fr}.lc-field .lc-side{justify-self:start;text-align:left;justify-items:start}.lc-vertical .lc-t{font-size:clamp(48px,9svh,96px)}.lc-poster .lc-foot{flex-direction:column;align-items:flex-start}.lc-poster .lc-t{font-size:22vw}.lc-poster .lc-t.t2{font-size:17vw}.lc-poster .lc-t.t3{font-size:14vw}.lc-poster .lc-t.t4{font-size:12vw}.lc-poster .lc-t.t5{font-size:9.5vw}.lc-vertical .lc-foot{flex-direction:column;align-items:flex-start;gap:12px}.lc-vertical .lc-by{text-align:left}}',
     '#app{transition:opacity .5s ease}#app.is-loading{opacity:0}',
     'body.show-labels [data-spread]{position:relative}',
