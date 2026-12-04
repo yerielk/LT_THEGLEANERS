@@ -1246,6 +1246,27 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (reb) reb.addEventListener('mouseleave', function () { c.classList.remove('hov'); if (rest != null) show(rest); else show(-1); });
   };
 
+  /* after a cover, each work page carries a magazine's furniture: a running head with the curation's name, the
+     work's section and its folio; a numbered caption under the first picture; and the writing set in justified,
+     hyphenated columns. It is added to whatever layout the template chose, so all three read as one magazine. */
+  L.magazine = function (app, ex) {
+    if (!app.querySelector('#lc-cover')) return;
+    var E = L.esc, n = ex.items.length, tt = String(ex.title || 'Untitled');
+    [].forEach.call(app.querySelectorAll('section[id^="s-"]'), function (sec) {
+      var i = +sec.getAttribute('data-i'), it = ex.items[i]; if (!it || sec.querySelector('.mg-run')) return;
+      var no = (i < 9 ? '0' : '') + (i + 1), tot = (n < 10 ? '0' : '') + n, med = L.mediumLabel(it);
+      sec.classList.add('mg');
+      sec.insertAdjacentHTML('afterbegin', '<div class="mg-run" aria-hidden="true"><span class="' + L.hk(tt) + '">Lecta, ' + E(tt) + '</span><span>' + E(med) + '</span><span>' + no + ' / ' + tot + '</span></div>');
+      sec.insertAdjacentHTML('beforeend', '<div class="mg-folio" aria-hidden="true"><b>' + no + '</b><span class="' + L.hk(it.title) + '">' + E(it.title) + '</span></div>');
+      var vis = sec.querySelector('a.cvw,a.im,.cv');
+      if (vis && vis.closest('a')) vis = vis.closest('a');
+      if (vis && !sec.querySelector('.mg-cap')) {
+        var line = [it.title, it.creator, it.year].filter(Boolean).map(function (x) { return E(x); }).join(', ');
+        vis.insertAdjacentHTML('afterend', '<p class="mg-cap"><b>Fig. ' + no + '</b> ' + line + '</p>');
+      }
+    });
+  };
+
   /* every image the work brings to a page: its scenes, or the cover alone */
   L.media = function (it) {
     return it.scenes && it.scenes.length ? it.scenes : [{ src: it.cover.src, ar: it.cover.ar, caption: '', isCover: true }];
@@ -1379,6 +1400,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         opts.render(ex, app);
         if (ex.coverPage) app.insertAdjacentHTML('afterbegin', L.coverPage(ex));
         L.coverWire(app);
+        L.magazine(app, ex);
         document.body.classList.toggle('show-labels', !!state.labels);
         if (!L.feed) preview(ex);
         L.last = ex;
@@ -1600,6 +1622,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '#lc-cover~* :is(.meta,.oval,.pl-k,.lbl,.lbl2,.eb,.med,.en-k,.en-meta,.chip,.pill,.colors,.wm){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.02em}',
     '#lc-cover~* .oval{border:0;border-radius:0;padding:0;text-align:left;justify-content:flex-start;text-transform:uppercase;font-size:11px}',
     '#lc-cover~* .chip i{border-radius:0;box-shadow:none}',
+    /* the magazine furniture */
+    '#app section.mg{position:relative}#app section.mg:not(.sp){padding-top:clamp(124px,16svh,156px)}',
+    '#app .mg .lede{font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:500;letter-spacing:-.02em}',
+    '#app .mg>.rl,#app .mg>.rr,#app .mg>.pn,#app .mg>.wm,#lc-cover~.pill{display:none}',
+    '.mg-run{position:absolute;z-index:6;left:var(--pad,48px);right:var(--pad,48px);top:clamp(74px,9.5svh,92px);display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.3 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding-bottom:8px;box-shadow:0 1px 0 currentColor;pointer-events:none}',
+    '.mg-run span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg-run span:nth-child(2){flex:1;text-align:center}',
+    '.mg-folio{position:absolute;z-index:6;left:var(--pad,48px);bottom:clamp(16px,2.6svh,26px);display:flex;align-items:baseline;gap:12px;font:500 10.5px/1 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;pointer-events:none}',
+    '.mg-folio b{font:800 clamp(28px,3vw,44px)/1 "Archivo",sans-serif;font-stretch:70%;letter-spacing:-.02em}',
+    '.mg:nth-of-type(even) .mg-folio{left:auto;right:var(--pad,48px);flex-direction:row-reverse}',
+    '.mg-cap{margin:10px 0 0;font:400 10.5px/1.45 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.02em;max-width:34rem;text-align:left}',
+    '.mg-cap b{font-weight:500;margin-right:.6em}',
+    '#app .mg .tx p{text-align:justify;hyphens:auto;-webkit-hyphens:auto}',
+    '#app .mg .tx p.hk,#app .mg .tx:lang(ko) p{word-break:keep-all}',
+    '@media (max-width:760px){.mg-run span:nth-child(2){display:none}.mg-folio{display:none}}',
+    /* work titles in the cover's grotesk; a face chosen in the editor still wins (its rules are !important) */
+    '#lc-cover~* :is(h2.ti,.at,.qc b){font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:700;font-stretch:70%;font-style:normal;letter-spacing:-.03em;line-height:.92}',
+    '#lc-cover~* :is(h2.ti,.at,.qc b).hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-weight:800;letter-spacing:-.05em}',
+    '#lc-cover~* :is(.pn,.rl,.rr,.wm,.meta dt,.meta dd){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace}',
     '#lc-cover~* .pill{border-radius:0;box-shadow:none}',
     /* covers and pictures answer the pointer: they lift a little, the way the cover's titles do */
     '#lc-cover~section:not(.lc) :is(a.cvw,a.im,.cv){transition:transform .7s cubic-bezier(.2,.7,.2,1)}',
