@@ -1101,7 +1101,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         var m = (lo + hi) / 2; run.style.fontSize = m + 'px';
         if (run.scrollHeight <= H && run.scrollWidth <= W + 1) lo = m; else hi = m;
       }
-      run.style.fontSize = lo.toFixed(1) + 'px';
+      run.style.fontSize = (lo * 0.97).toFixed(1) + 'px'; /* a little under the edge, where wrapping flips back and forth */
     });
   };
   var COVER_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=IBM+Plex+Mono:wght@400;500';
@@ -1128,7 +1128,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
          the edges, the curation's own title first at full strength. Hovering a title brings it up and shows that
          work: its cover floats in the corner on paper, or becomes the whole background on the photo version. */
       var list = ex.items.slice(0, 24), rows = [];
-      rows.push('<h1 class="lc-fi lc-me ' + hk + '">' + E(tt) + '</h1>');
       list.forEach(function (it, i) {
         rows.push('<a class="lc-fi ' + L.hk(it.title) + '" href="#s-' + i + '" data-ri="' + i + '"><span class="lc-rt">' + E(it.title) + '</span><sup>' + (i < 9 ? '0' : '') + (i + 1) + '</sup></a>');
       });
@@ -1140,7 +1139,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         return '<figure class="lc-fl" data-fi="' + i + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">' +
           '<figcaption><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b><span>' + E([it.creator, it.year].filter(Boolean).join(', ')) + '</span></figcaption></figure>';
       }).join('') + '</div>';
-      return open + layers + tags + '<nav class="lc-fill" data-r="up" data-d="120ms"><div class="lc-run">' + rows.join(' ') + '</div></nav>' + sub + flt + '</section>';
+      var head = '<header class="lc-ih" data-r="up"><h1 class="lc-iht ' + hk + '">' + E(tt) + '</h1>' + sub.replace(' data-r="up" data-d="160ms"', '') + '</header>';
+      return open + layers + tags + head + '<nav class="lc-fill" data-r="up" data-d="120ms" aria-label="Works"><div class="lc-run">' + rows.join(' ') + '</div></nav>' + flt + '</section>';
     }
     var shown = ex.items.slice(0, 14);
     var rebus = shown.map(function (it, i) {
@@ -1170,6 +1170,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     setTimeout(fit, 600); setTimeout(fit, 1600);
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
+    var fb = c.querySelector('.lc-fill');
+    if (fb && root.ResizeObserver) {
+      /* refit whenever the box or the run changes size (a late font, the window), unless it already fits snugly */
+      var ro = new ResizeObserver(function () {
+        var run = fb.firstElementChild, H = fb.clientHeight; if (!run || !H) return;
+        if (run.scrollHeight > H || run.scrollHeight < H * 0.86) L.fitFill(c);
+      });
+      ro.observe(fb); if (fb.firstElementChild) ro.observe(fb.firstElementChild);
+    }
     if (!L._fitBound) { L._fitBound = true; var tm; root.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { L.fit(document); L.fitFill(document); }, 120); }); }
     var fl = c.querySelector('.lc-float,.lc-bgs'); if (!fl) return;
     var show = function (i) { [].forEach.call(fl.children, function (f) { f.classList.toggle('on', f.getAttribute('data-fi') === String(i)); }); };
@@ -1497,16 +1506,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '.lc-wtrack img{display:block;width:100%;height:auto;flex:none}',
     '@keyframes lc-wall{from{transform:translateY(0)}to{transform:translateY(-50%)}}',
     /* index: the works' titles fill the page */
-    '.lc-index,.lc-photoindex{--wall:0px;display:flex;flex-direction:column;gap:clamp(12px,2svh,22px);padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(64px,9svh,92px)}',
+    '.lc-index,.lc-photoindex{--wall:0px;height:100svh;min-height:520px;display:flex;flex-direction:column;gap:clamp(12px,2svh,22px);padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(24px,4svh,44px)}',
+    '.lc-ih{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 48px;flex-wrap:wrap;padding-bottom:clamp(12px,2svh,20px);box-shadow:0 1px 0 currentColor}',
+    '.lc-iht{margin:0;font:800 clamp(40px,10svh,132px)/.86 "Archivo","Pretendard Variable","Pretendard",sans-serif;font-stretch:64%;letter-spacing:-.025em;max-width:100%;overflow-wrap:anywhere}',
+    '.lc-iht.hk{font-family:"Pretendard Variable","Pretendard",sans-serif;letter-spacing:-.05em}',
+    '.lc-ih .lc-sub{flex:0 1 26rem;text-align:right;padding-bottom:.3em}',
     '.lc-fill{flex:1;min-height:0;overflow:hidden}',
-    '.lc-run{font:500 64px/.9 "Archivo","Pretendard Variable","Pretendard",sans-serif;font-stretch:92%;letter-spacing:-.04em;overflow-wrap:anywhere}',
+    '.lc-run{font:400 64px/.9 "Archivo","Pretendard Variable","Pretendard",sans-serif;font-stretch:92%;letter-spacing:-.04em;overflow-wrap:anywhere}',
     '.lc-fi{display:inline;color:#BDBDBA;text-decoration:none;transition:color .35s ease}',
     '.lc-fi.hk{letter-spacing:-.07em}',
     '.lc-fi sup{font:500 max(10px,.16em)/1 "IBM Plex Mono",ui-monospace,monospace;vertical-align:.55em;margin-left:.12em;letter-spacing:0;opacity:.55;transition:opacity .3s ease}',
-    '.lc-fi.lc-me{display:inline;margin:0;font-size:inherit;line-height:inherit;color:#111;font-weight:800;font-stretch:70%;letter-spacing:-.03em}',
-    '.lc-index.hov .lc-fi.lc-me{color:#BDBDBA}.lc-photoindex.hov .lc-fi.lc-me{color:rgba(255,255,255,.5)}',
-    'a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.lc-fi:focus-visible sup{opacity:1}',
-    '.lc-index .lc-sub,.lc-photoindex .lc-sub{position:absolute;left:var(--pad,48px);bottom:clamp(22px,3.4svh,40px);z-index:2;max-width:30rem}',
+        'a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.lc-fi:focus-visible sup{opacity:1}',
     '.lc-index .lc-float{right:var(--pad,48px)}',
     '.lc-index .lc-fl{clip-path:inset(100% 0 0 0)}.lc-index .lc-fl.on{clip-path:inset(0 0 0 0)}',
     '.lc-photoindex{color:#fff;background:#111}',
@@ -1514,8 +1524,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     '.lc-bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .7s ease,transform 1.6s cubic-bezier(.2,.7,.2,1)}',
     '.lc-bgs img.on{opacity:1;transform:scale(1)}',
     '.lc-bgs::after{content:"";position:absolute;inset:0;background:rgba(10,10,10,.34)}',
-    '.lc-photoindex>:not(.lc-bgs):not(.lc-sub){position:relative;z-index:1}',
-    '.lc-photoindex .lc-fi{color:rgba(255,255,255,.5)}.lc-photoindex .lc-fi.lc-me,.lc-photoindex a.lc-fi:hover,.lc-photoindex a.lc-fi:focus-visible{color:#fff}',
+    '.lc-photoindex>:not(.lc-bgs){position:relative;z-index:1}',
+    '.lc-photoindex .lc-fi{color:rgba(255,255,255,.5)}.lc-photoindex a.lc-fi:hover,.lc-photoindex a.lc-fi:focus-visible{color:#fff}',
     '.lc-photoindex .lc-sub{color:#fff}',
     '@media (max-width:760px){.lc-index .lc-float{display:none}}',
     /* photo: the author's own picture */
