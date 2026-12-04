@@ -878,6 +878,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   var COVER_STYLES = [
     { id: 'type', name: 'Type', desc: '제목과 작품 이름으로 짠 타이포그래피 표지예요. 작품에 마우스를 올리면 오른쪽 아래에 표지가 떠요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 6h4M13 6h4M21 6h4"/><rect class="f" x="5" y="11" width="20" height="9"/><path d="M5 26h12M5 30h16M5 34h10"/></svg>' },
+    { id: 'index', name: 'Index', desc: '작품 제목으로 화면을 가득 채워요. 제목에 마우스를 올리면 그 작품 표지가 오른쪽 아래에 떠요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
+    { id: 'photoindex', name: 'Photo Index', desc: '사진 위를 작품 제목으로 채워요. 제목에 마우스를 올리면 바탕 사진이 그 작품으로 바뀌어요. 사진을 안 올리면 첫 작품의 이미지를 써요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
     { id: 'photo', name: 'Photo', desc: '직접 올린 사진이 표지가 돼요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="5" y="27" width="20" height="6"/></svg>' },
     { id: 'template', name: 'None', desc: '표지 없이 템플릿의 첫 페이지로 시작해요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 26h14M5 30h10"/></svg>' }
   ];
@@ -969,7 +971,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   /* null or an older style reads as the cover the templates will show: the photo when there is one, else type */
   function coverStyle() {
     var cp = S.coverPage; if (!cp) return 'type';
-    if (cp.style === 'template' || cp.style === 'type' || cp.style === 'photo') return cp.style;
+    if (['template', 'type', 'index', 'photoindex', 'photo'].indexOf(cp.style) > -1) return cp.style;
     return cp.image ? 'photo' : 'type';
   }
   function coverRows() {
@@ -1008,7 +1010,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'photo' ? coverImageTile() : '') + '</section>' + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'photo' || coverStyle() === 'photoindex' ? coverImageTile() : '') + '</section>' + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }

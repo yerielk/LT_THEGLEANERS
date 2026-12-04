@@ -89,7 +89,7 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
   const doc = curationView(ex);
   const cover = doc.coverPage;
   // the same choice the templates make: the author's photo when there is one, otherwise the typographic cover
-  const uploaded = cover?.style !== "type" && cover?.image?.src ? await uploadedImage(cover.image.src, ex.id) : null;
+  const uploaded = cover?.style !== "type" && cover?.style !== "index" && cover?.image?.src ? await uploadedImage(cover.image.src, ex.id) : null;
   const hero = ex.items[0]?.work;
   const title = doc.title || "Untitled";
   const n = doc.items.length;
@@ -109,11 +109,11 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
   const mono = `"IBM Plex Mono", "IBM Plex Sans KR"`;
   const len = [...title].reduce((s, c) => s + (/[ㄱ-힣]/.test(c) ? 1.7 : 1), 0);
   const size = len <= 10 ? 190 : len <= 20 ? 140 : len <= 34 ? 100 : len <= 56 ? 74 : 56;
-  const tag = (bg: string, fg: string) => ({ display: "flex", fontFamily: mono, fontSize: 19, letterSpacing: 0.5, textTransform: "uppercase" as const, background: bg, color: fg, padding: "5px 9px 4px" });
-  const tags = (bg: string, fg: string) => (
+  const tag = (fg: string) => ({ display: "flex", fontFamily: mono, fontSize: 19, letterSpacing: 0.5, textTransform: "uppercase" as const, color: fg });
+  const tags = (fg: string) => (
     <div style={{ display: "flex", justifyContent: "space-between" }}>
-      <div style={tag(bg, fg)}>Lecta</div><div style={tag(bg, fg)}>Curation</div><div style={tag(bg, fg)}>{count}</div>
-      {doc.curator ? <div style={tag(bg, fg)}>{`Curated by ${doc.curator}`}</div> : null}
+      <div style={tag(fg)}>Lecta</div><div style={tag(fg)}>Curation</div><div style={tag(fg)}>{count}</div>
+      {doc.curator ? <div style={tag(fg)}>{`Curated by ${doc.curator}`}</div> : null}
     </div>
   );
 
@@ -123,13 +123,13 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
       <img src={uploaded} alt="" width={1200} height={630} style={{ position: "absolute", inset: 0, width: 1200, height: 630, objectFit: "cover" }} />
       <div style={{ position: "absolute", inset: 0, background: "rgba(10,10,10,.24)", display: "flex" }} />
       <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "44px 56px", width: "100%" }}>
-        {tags("rgba(255,255,255,.9)", "#111")}
+        {tags("#fff")}
         <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size * 0.85, lineHeight: 0.88, letterSpacing: -2, wordBreak: "keep-all" }}>{title}</div>
       </div>
     </div>
   ) : (
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", background: "#EDEDEB", color: "#111", padding: "44px 56px" }}>
-      {tags("#D8D8D5", "#111")}
+      {tags("#111")}
       <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size, lineHeight: 0.86, letterSpacing: -2, wordBreak: "keep-all" }}>{title}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
         <div style={{ display: "flex", fontFamily: mono, fontSize: 21, maxWidth: 760 }}>{doc.subtitle}</div>
