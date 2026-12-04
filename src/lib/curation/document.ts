@@ -16,8 +16,11 @@ export const curationItemSchema = z.object({
   scenes: z.array(image.extend({ caption: text(120), ar: z.number().positive().max(100).nullable().optional() })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "bleed", "split", "magazine", "poster", "field", "vertical", "photo"] as const;
-/** The curation's own cover page. "template" keeps the template's opening with no extra page. */
+export const COVER_STYLES = ["template", "type", "photo", "poster", "field", "vertical"] as const;
+/**
+ * The curation's own cover page. With no setting the cover is typographic, or the uploaded photo when there is one.
+ * "template" keeps the template's opening with no extra page. poster/field/vertical are older styles, shown as type or photo.
+ */
 export const coverPageSchema = z.object({
   style: z.enum(COVER_STYLES).default("template"),
   image: image.nullable().default(null),
@@ -27,7 +30,7 @@ export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"]
 export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
 /** Faces the templates can load (all SIL Open Font License); each pairs a Latin and a Hangul font. Keep in step with L.FACES. */
-export const TYPE_FACES = ["bodoni", "instrument", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
+export const TYPE_FACES = ["bodoni", "instrument", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
 /** Text roles the author can style one by one. Keep in step with L.ROLES. */
 export const TYPE_ROLES = ["coverTitle", "coverSub", "note", "heading", "body", "quote", "label"] as const;
 export const roleStyleSchema = z.object({

@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { getDb } from "../db";
 import { curationAssets } from "../schema";
-import { wallFor } from "../design";
 import { curationView } from "./view";
 import type { ExhibitionView } from "../services/exhibitions";
 
@@ -21,6 +20,8 @@ const FONTS: Record<string, { latin: string; latinWeight: number; hangul: string
   mono: { latin: "IBM Plex Mono", latinWeight: 500, hangul: "IBM Plex Sans KR", hangulWeight: 500 },
 };
 /** The same faces by their template names (L.FACES), for a cover title the author styled on its own. */
+/** The typographic cover's own title face when the author picked none (Archivo, narrow, as in the templates). */
+const TYPE_COVER = { latin: "Archivo Narrow", latinWeight: 700, hangul: "IBM Plex Sans KR", hangulWeight: 700 };
 const FACES: Record<string, (typeof FONTS)[string]> = {
   bodoni: { latin: "Bodoni Moda", latinWeight: 500, hangul: "Nanum Myeongjo", hangulWeight: 700 },
   instrument: FONTS.template,
@@ -31,6 +32,7 @@ const FACES: Record<string, (typeof FONTS)[string]> = {
   black: FONTS.black,
   grotesk: FONTS.grotesk,
   mono: FONTS.mono,
+  puddles: { latin: "Rubik Puddles", latinWeight: 400, hangul: "Black Han Sans", hangulWeight: 400 },
   pretendard: { latin: "IBM Plex Sans KR", latinWeight: 600, hangul: "IBM Plex Sans KR", hangulWeight: 600 },
   myeongjo: { latin: "Nanum Myeongjo", latinWeight: 700, hangul: "Nanum Myeongjo", hangulWeight: 700 },
   gowun: { latin: "Gowun Batang", latinWeight: 700, hangul: "Gowun Batang", hangulWeight: 700 },
@@ -83,130 +85,59 @@ async function uploadedImage(src: string, exhibitionId: string): Promise<string 
   return pngDataUri(Buffer.from(asset.data, "base64"), 1200);
 }
 
-function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-function shade(hex: string, k: number) {
-  return "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
-}
-/** The most present colour that is not near-white or near-black, like the templates' wall colour. */
-function fieldColour(palette: { hex: string; weight: number }[] | null | undefined, fallback: string) {
-  const usable = (palette ?? []).filter((p) => { const l = luminance(p.hex); return l > 0.03 && l < 0.8; });
-  return (usable[0] ?? palette?.[0])?.hex ?? fallback;
-}
-
 export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse> {
   const doc = curationView(ex);
   const cover = doc.coverPage;
-  const style = cover?.style && cover.style !== "template" ? cover.style : "poster";
+  // the same choice the templates make: the author's photo when there is one, otherwise the typographic cover
+  const uploaded = cover?.style !== "type" && cover?.image?.src ? await uploadedImage(cover.image.src, ex.id) : null;
   const hero = ex.items[0]?.work;
-  const field = fieldColour(cover?.palette ?? doc.items[0]?.palette, wallFor(ex.number).hex);
-  const onField = luminance(field) > 0.45 ? "#14171C" : "#ffffff";
-  const deep = shade(field, 0.32);
   const title = doc.title || "Untitled";
   const n = doc.items.length;
-  const meta = `${doc.curator ? `Curated by ${doc.curator}` : "Curation"}, ${n} ${n === 1 ? "work" : "works"}`;
-
-  // the picture: an uploaded cover first, else the first work's catalog artwork (never an address typed into the document)
-  const picture = (cover?.image?.src ? await uploadedImage(cover.image.src, ex.id) : null) ?? (hero?.artwork?.url ? await remoteImage(hero.artwork.url) : null);
+  const count = `${n} ${n === 1 ? "work" : "works"}`;
+  // a small picture of the first work for the typographic card (never an address typed into the document)
+  const thumb = uploaded ? null : hero?.artwork?.url ? await remoteImage(hero.artwork.url) : null;
 
   const own = doc.typography?.roles?.coverTitle?.font;
-  const f = (own && FACES[own]) || FONTS[doc.typography?.title ?? "template"] || FONTS.template;
-  const text = `${title}${doc.subtitle}${meta}Lecta Curation works 0123456789`;
+  const preset = doc.typography?.title && doc.typography.title !== "template" ? FONTS[doc.typography.title] : null;
+  const f = (own && FACES[own]) || preset || TYPE_COVER;
+  const base = `${title}${doc.subtitle}${doc.curator}Lecta Curation Curated by works 0123456789`;
+  const text = base + base.toUpperCase();
   const fonts = (await Promise.all([
-    googleFont(f.latin, f.latinWeight, text), googleFont(f.hangul, f.hangulWeight, text), googleFont("IBM Plex Sans KR", 500, text),
+    googleFont(f.latin, f.latinWeight, text), googleFont(f.hangul, f.hangulWeight, text), googleFont("IBM Plex Mono", 500, text), googleFont("IBM Plex Sans KR", 500, text),
   ])).filter((x): x is Font => !!x);
   const titleFamily = `"${f.latin}", "${f.hangul}"`;
-  const smallFamily = `"IBM Plex Sans KR"`;
+  const mono = `"IBM Plex Mono", "IBM Plex Sans KR"`;
   const len = [...title].reduce((s, c) => s + (/[ㄱ-힣]/.test(c) ? 1.7 : 1), 0);
-  const size = len <= 10 ? 150 : len <= 20 ? 116 : len <= 34 ? 88 : len <= 56 ? 66 : 50;
+  const size = len <= 10 ? 190 : len <= 20 ? 140 : len <= 34 ? 100 : len <= 56 ? 74 : 56;
+  const tag = (bg: string, fg: string) => ({ display: "flex", fontFamily: mono, fontSize: 19, letterSpacing: 0.5, textTransform: "uppercase" as const, background: bg, color: fg, padding: "5px 9px 4px" });
+  const tags = (bg: string, fg: string) => (
+    <div style={{ display: "flex", justifyContent: "space-between" }}>
+      <div style={tag(bg, fg)}>Lecta</div><div style={tag(bg, fg)}>Curation</div><div style={tag(bg, fg)}>{count}</div>
+      {doc.curator ? <div style={tag(bg, fg)}>{`Curated by ${doc.curator}`}</div> : null}
+    </div>
+  );
 
-  const small = { fontFamily: smallFamily, fontSize: 20, letterSpacing: 2, textTransform: "uppercase" as const };
-  const wordmark = <div style={{ display: "flex", fontFamily: titleFamily, fontSize: 34 }}>Lecta</div>;
-
-  let body: React.ReactElement;
-  if (style === "magazine") {
-    const fg = picture ? "#fff" : onField;
-    body = (
-      <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", background: picture ? deep : field, color: fg }}>
+  const body = uploaded ? (
+    <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", background: "#111", color: "#fff" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={uploaded} alt="" width={1200} height={630} style={{ position: "absolute", inset: 0, width: 1200, height: 630, objectFit: "cover" }} />
+      <div style={{ position: "absolute", inset: 0, background: "rgba(10,10,10,.24)", display: "flex" }} />
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "44px 56px", width: "100%" }}>
+        {tags("rgba(255,255,255,.9)", "#111")}
+        <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size * 0.85, lineHeight: 0.88, letterSpacing: -2, wordBreak: "keep-all" }}>{title}</div>
+      </div>
+    </div>
+  ) : (
+    <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", background: "#EDEDEB", color: "#111", padding: "44px 56px" }}>
+      {tags("#D8D8D5", "#111")}
+      <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size, lineHeight: 0.86, letterSpacing: -2, wordBreak: "keep-all" }}>{title}</div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div style={{ display: "flex", fontFamily: mono, fontSize: 21, maxWidth: 760 }}>{doc.subtitle}</div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {picture ? <img src={picture} alt="" width={1200} height={630} style={{ position: "absolute", inset: 0, width: 1200, height: 630, objectFit: "cover" }} /> : null}
-        {picture ? <div style={{ position: "absolute", inset: 0, background: "rgba(8,10,14,.3)", display: "flex" }} /> : null}
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", padding: "44px 56px", width: "100%", height: "100%" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", borderBottom: `3px solid ${fg}`, paddingBottom: 10 }}><div style={small}>Lecta Curation</div><div style={small}>{`${n} ${n === 1 ? "work" : "works"}`}</div></div>
-          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size * 1.12, lineHeight: 0.9, letterSpacing: -2, wordBreak: "keep-all", marginTop: 14 }}>{title}</div>
-          <div style={{ display: "flex", flex: 1, alignItems: "flex-end", justifyContent: "space-between" }}>
-            <div style={{ display: "flex", fontSize: 24, maxWidth: 640, fontFamily: smallFamily }}>{doc.subtitle}</div>
-            <div style={small}>{doc.curator ? `Curated by ${doc.curator}` : ""}</div>
-          </div>
-        </div>
+        {thumb ? <img src={thumb} alt="" width={110} height={160} style={{ width: 110, height: 160, objectFit: "cover" }} /> : null}
       </div>
-    );
-  } else if (style === "split") {
-    body = (
-      <div style={{ display: "flex", width: "100%", height: "100%" }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 660, height: "100%", background: field, color: onField, padding: "48px 56px" }}>
-          <div style={small}>Lecta Curation</div>
-          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: Math.min(size, 104), lineHeight: 0.92, letterSpacing: -2, wordBreak: "keep-all" }}>{title}</div>
-          <div style={small}>{meta}</div>
-        </div>
-        <div style={{ display: "flex", width: 540, height: "100%", background: deep, overflow: "hidden" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {picture ? <img src={picture} alt="" width={540} height={630} style={{ width: 540, height: 630, objectFit: "cover" }} /> : null}
-        </div>
-      </div>
-    );
-  } else if (style === "photo" && picture) {
-    body = (
-      <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", background: deep, color: "#fff" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={picture} alt="" width={1200} height={630} style={{ position: "absolute", inset: 0, width: 1200, height: 630, objectFit: "cover" }} />
-        <div style={{ position: "absolute", inset: 0, background: "rgba(8,10,14,.36)", display: "flex" }} />
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "flex-end", padding: "56px 64px", width: "100%" }}>
-          <div style={small}>{meta}</div>
-          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size * 0.9, lineHeight: 1, wordBreak: "keep-all", marginTop: 18 }}>{title}</div>
-        </div>
-      </div>
-    );
-  } else if (style === "field") {
-    body = (
-      <div style={{ display: "flex", width: "100%", height: "100%", background: field, color: onField, padding: "56px 64px", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 680 }}>
-          <div style={small}>{meta}</div>
-          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: Math.min(size, 104), lineHeight: 1.02, wordBreak: "keep-all" }}>{title}</div>
-        </div>
-        <div style={{ display: "flex", width: 400, height: 518, borderRadius: "50%", background: deep, alignItems: "center", justifyContent: "center" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {picture ? <img src={picture} alt="" width={180} height={260} style={{ width: 180, height: 260, objectFit: "contain" }} /> : null}
-        </div>
-      </div>
-    );
-  } else if (style === "vertical") {
-    body = (
-      <div style={{ display: "flex", width: "100%", height: "100%", background: "#F6F7F9", color: "#14171C", padding: "56px 64px", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 700 }}>
-          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: Math.min(size, 120), lineHeight: 1, wordBreak: "keep-all" }}>{title}</div>
-          <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid #14171C", paddingTop: 14 }}><div style={small}>{meta}</div>{wordmark}</div>
-        </div>
-        <div style={{ display: "flex", width: 340, height: 518, background: field, overflow: "hidden" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {picture ? <img src={picture} alt="" width={340} height={518} style={{ width: 340, height: 518, objectFit: "cover" }} /> : null}
-        </div>
-      </div>
-    );
-  } else {
-    body = (
-      <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: field, color: onField, padding: "48px 64px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><div style={small}>{meta}</div>{wordmark}</div>
-        <div style={{ display: "flex", flex: 1, alignItems: "flex-end", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", fontFamily: titleFamily, fontSize: size, lineHeight: 0.95, wordBreak: "keep-all", maxWidth: picture ? 860 : 1070 }}>{title}</div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {picture ? <img src={picture} alt="" width={170} height={250} style={{ width: 170, height: 250, objectFit: "cover" }} /> : null}
-        </div>
-      </div>
-    );
-  }
+    </div>
+  );
   return new ImageResponse(body, { ...OG_SIZE, fonts: fonts.length ? fonts : undefined, headers: { "cache-control": "public, max-age=600, s-maxage=3600" } });
 }
 
