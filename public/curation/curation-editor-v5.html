@@ -193,7 +193,12 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .tf button:hover b,.tf button.on b{color:var(--ink)}
 .tf button.on{color:var(--ink);font-weight:600}
 .tf button.on span,.segs button.on{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.segs{display:flex;flex-wrap:wrap;gap:16px}
+.troles{display:flex;flex-wrap:wrap;gap:6px 16px}
+.troles button{position:relative;padding:4px 0;font-size:13px;color:var(--faint)}
+.troles button:hover{color:var(--ink)}
+.troles button.on{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.troles button i{position:absolute;top:2px;right:-7px;width:4px;height:4px;border-radius:50%;background:currentColor}
+.segs{display:flex;flex-wrap:wrap;gap:6px 14px}
 .segs button{padding:4px 0;font-size:13px;color:var(--faint)}
 .segs button:hover{color:var(--ink)}
 .segs button.on{color:var(--ink);font-weight:600}
@@ -743,8 +748,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function curation() {
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
-      typography: S.typo && (S.typo.title !== 'template' || S.typo.body !== 'template' || S.typo.titleSize !== 'md' || S.typo.bodySize !== 'md') ? { title: S.typo.title, body: S.typo.body, titleSize: S.typo.titleSize, bodySize: S.typo.bodySize } : null,
-      coverPage: S.coverPage && S.coverPage.style !== 'template' ? { style: S.coverPage.style, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
+      typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
+      coverPage: S.coverPage ? { style: S.coverPage.style, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
         return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured,
@@ -872,56 +877,103 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     }).join('');
   }
   var COVER_STYLES = [
-    { id: 'template', name: 'Template', desc: '템플릿의 첫 페이지를 그대로 써요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 26h14M5 30h10M5 34h12"/></svg>' },
-    { id: 'poster', name: 'Poster', desc: '제목을 크게, 글자가 곧 그림이 돼요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="18" width="22" height="10"/><path d="M4 33h22"/></svg>' },
-    { id: 'field', name: 'Field', desc: '색 면 위 타원 안에 표지를 놓아요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><ellipse class="f" cx="15" cy="16" rx="8" ry="10"/><path d="M4 34h14"/></svg>' },
-    { id: 'vertical', name: 'Vertical', desc: '제목이 책등처럼 세로로 흘러요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="5" width="5" height="30"/><rect x="13" y="8" width="13" height="18"/></svg>' },
-    { id: 'photo', name: 'Photo', desc: '올린 사진이 화면을 가득 채워요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38"/></svg>' }
+    { id: 'type', name: 'Type', desc: '제목과 작품 이름으로 짠 타이포그래피 표지예요. 작품에 마우스를 올리면 오른쪽 아래에 표지가 떠요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 6h4M13 6h4M21 6h4"/><rect class="f" x="5" y="11" width="20" height="9"/><path d="M5 26h12M5 30h16M5 34h10"/></svg>' },
+    { id: 'index', name: 'Index', desc: '작품 제목으로 화면을 가득 채워요. 제목에 마우스를 올리면 그 작품 표지가 오른쪽 아래에 떠요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
+    { id: 'photoindex', name: 'Photo Index', desc: '사진 위를 작품 제목으로 채워요. 제목에 마우스를 올리면 바탕 사진이 그 작품으로 바뀌어요. 사진을 안 올리면 첫 작품의 이미지를 써요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
+    { id: 'photo', name: 'Photo', desc: '직접 올린 사진이 표지가 돼요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="5" y="27" width="20" height="6"/></svg>' },
+    { id: 'template', name: 'None', desc: '표지 없이 템플릿의 첫 페이지로 시작해요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 26h14M5 30h10"/></svg>' }
   ];
-  /* typography presets: same faces as the templates' L.TYPE, all SIL Open Font License */
+  /* typography: the same faces and roles as the templates' L.FACES / L.ROLES, all SIL Open Font License */
   var GF = 'https://fonts.googleapis.com/css2?display=swap&';
   var PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
-  var TITLE_FONTS = [
-    { id: 'template', name: 'Template', stack: "'Instrument Serif','MaruBuri','Noto Serif KR',serif", w: 400 },
-    { id: 'editorial', name: 'Editorial', stack: "'Fraunces','Nanum Myeongjo',serif", w: 400, css: GF + 'family=Fraunces:opsz,wght@9..144,300..700&family=Nanum+Myeongjo:wght@400;700;800' },
-    { id: 'grotesk', name: 'Grotesk', stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", w: 600, css: GF + 'family=Space+Grotesk:wght@400..700' },
-    { id: 'black', name: 'Black', stack: "'Archivo Black','Black Han Sans',sans-serif", w: 400, css: GF + 'family=Archivo+Black&family=Black+Han+Sans' },
-    { id: 'mono', name: 'Mono', stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", w: 500, css: GF + 'family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600' }
+  var FACES = [
+    { id: 'bodoni', name: 'Bodoni Moda', stack: "'Bodoni Moda','Nanum Myeongjo',serif", gf: 'Bodoni+Moda' },
+    { id: 'instrument', name: 'Instrument', stack: "'Instrument Serif','Nanum Myeongjo',serif", gf: 'Instrument+Serif' },
+    { id: 'fraunces', name: 'Fraunces', stack: "'Fraunces','Nanum Myeongjo',serif", gf: 'Fraunces' },
+    { id: 'dmserif', name: 'DM Serif', stack: "'DM Serif Display','Gowun Batang',serif", gf: 'DM+Serif+Display' },
+    { id: 'anton', name: 'Anton', stack: "'Anton','Black Han Sans',sans-serif", gf: 'Anton' },
+    { id: 'archivo', name: 'Archivo Cond.', stack: "'Archivo','Pretendard Variable','Pretendard',sans-serif", stretch: '68%', gf: 'Archivo:wdth,wght@62..125,400..800' },
+    { id: 'black', name: 'Archivo Black', stack: "'Archivo Black','Black Han Sans',sans-serif", gf: 'Archivo+Black' },
+    { id: 'grotesk', name: 'Space Grotesk', stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", gf: 'Space+Grotesk' },
+    { id: 'mono', name: 'Plex Mono', stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", gf: 'IBM+Plex+Mono' },
+    { id: 'puddles', name: 'Rubik Puddles', stack: "'Rubik Puddles','Black Han Sans',sans-serif", gf: 'Rubik+Puddles' },
+    { id: 'pretendard', name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',sans-serif" },
+    { id: 'myeongjo', name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif" },
+    { id: 'gowun', name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif" },
+    { id: 'notoserif', name: '본명조', stack: "'Noto Serif KR',serif" }
   ];
-  var BODY_FONTS = [
-    { id: 'template', name: '마루부리', stack: "'MaruBuri','Noto Serif KR',serif" },
-    { id: 'sans', name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',sans-serif" },
-    { id: 'myeongjo', name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif" }
+  var ROLES = [
+    { id: 'coverTitle', name: '표지 제목', sample: 'Aa 가' }, { id: 'coverSub', name: '표지 부제', sample: 'Aa 가' },
+    { id: 'note', name: "Editor's note", sample: 'Aa 가' }, { id: 'heading', name: '작품 제목', sample: 'Aa 가' },
+    { id: 'body', name: '본문', sample: 'Aa 가' }, { id: 'quote', name: '인용', sample: 'Aa 가' }, { id: 'label', name: '라벨·캡션', sample: 'Aa 가' }
   ];
-  var SIZES = [{ id: 'sm', name: '작게' }, { id: 'md', name: '보통' }, { id: 'lg', name: '크게' }];
+  var PROPS = [
+    { k: 'size', name: 'Size', opts: [['xs', 'XS'], ['sm', 'S'], ['', 'M'], ['lg', 'L'], ['xl', 'XL']] },
+    { k: 'weight', name: 'Weight', opts: [['', 'Auto'], ['light', 'Light'], ['regular', 'Regular'], ['bold', 'Bold'], ['black', 'Black']] },
+    { k: 'tracking', name: 'Tracking', opts: [['', 'Auto'], ['tight', 'Tight'], ['normal', '0'], ['wide', 'Wide'], ['wider', 'Wider']] },
+    { k: 'case', name: 'Case', opts: [['', 'Auto'], ['none', 'Aa'], ['upper', 'AA']] },
+    { k: 'align', name: 'Align', opts: [['', 'Auto'], ['left', 'Left'], ['center', 'Center'], ['right', 'Right']] },
+    { k: 'italic', name: 'Italic', opts: [['', 'Auto'], ['0', 'Upright'], ['1', 'Italic']] }
+  ];
   var fontsLoaded = false;
   function loadEditorFonts() {
     if (fontsLoaded) return; fontsLoaded = true;
-    TITLE_FONTS.concat([{ css: PRETENDARD }, { css: GF + 'family=Nanum+Myeongjo:wght@400;700' }]).forEach(function (f) {
-      if (!f.css) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f.css; document.head.appendChild(l);
-    });
+    /* tile samples only need these glyphs, so the request stays small */
+    var fam = FACES.filter(function (f) { return f.gf; }).map(function (f) { return 'family=' + f.gf; }).concat(['family=Nanum+Myeongjo:wght@400;700', 'family=Gowun+Batang', 'family=Noto+Serif+KR', 'family=Black+Han+Sans', 'family=IBM+Plex+Sans+KR']);
+    [GF + fam.join('&') + '&text=' + encodeURIComponent('Aa가나'), PRETENDARD].forEach(function (u) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); });
   }
-  function typo() { return S.typo || { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md' }; }
+  /* the older two-preset form, read as role defaults (same mapping as L.typeRoles) */
+  function rolesFrom(ty) {
+    ty = ty || {};
+    var r = {}, LT = { editorial: 'fraunces', grotesk: 'grotesk', black: 'black', mono: 'mono' }, LB = { sans: 'pretendard', myeongjo: 'myeongjo' };
+    var set = function (keys, k, v) { keys.forEach(function (x) { (r[x] = r[x] || {})[k] = v; }); };
+    if (LT[ty.title]) set(['coverTitle', 'heading', 'quote'], 'font', LT[ty.title]);
+    if (LB[ty.body]) set(['body', 'note', 'coverSub'], 'font', LB[ty.body]);
+    if (ty.titleSize && ty.titleSize !== 'md') set(['coverTitle', 'heading'], 'size', ty.titleSize);
+    if (ty.bodySize && ty.bodySize !== 'md') set(['body', 'note', 'coverSub'], 'size', ty.bodySize);
+    var own = ty.roles || {};
+    Object.keys(own).forEach(function (k) { var o = own[k]; if (o) for (var p in o) if (o[p] != null) (r[k] = r[k] || {})[p] = o[p]; });
+    return r;
+  }
+  function roles() { return (S.typo && S.typo.roles) || {}; }
   function typeSection() {
     loadEditorFonts();
-    var t = typo();
-    var tf = TITLE_FONTS.map(function (f) {
-      var on = t.title === f.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tfont" data-v="' + f.id + '" class="' + (on ? 'on' : '') + '"><b style="font-family:' + esc(f.stack) + ';font-weight:' + f.w + '">Aa 가</b><span>' + f.name + '</span></button>';
+    var R = roles(), cur = S.typeRole || 'coverTitle', o = R[cur] || {};
+    var tabs = ROLES.map(function (r) {
+      var on = r.id === cur, set = R[r.id] && Object.keys(R[r.id]).length;
+      return '<button type="button" role="tab" aria-selected="' + on + '" data-act="trole" data-v="' + r.id + '" class="' + (on ? 'on' : '') + '">' + r.name + (set ? '<i aria-label="바뀜"></i>' : '') + '</button>';
     }).join('');
-    var bf = BODY_FONTS.map(function (f) {
-      var on = t.body === f.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="bfont" data-v="' + f.id + '" class="' + (on ? 'on' : '') + '" style="font-family:' + esc(f.stack) + '">' + f.name + '</button>';
+    var tile = function (f) {
+      var on = (o.font || '') === (f ? f.id : '');
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tprop" data-k="font" data-v="' + (f ? f.id : '') + '" class="' + (on ? 'on' : '') + '">' +
+        '<b style="font-family:' + esc(f ? f.stack : "'Instrument Serif','MaruBuri',serif") + (f && f.stretch ? ';font-stretch:' + f.stretch : '') + '">Aa 가</b><span>' + (f ? f.name : 'Template') + '</span></button>';
+    };
+    var segs = PROPS.map(function (p) {
+      var v = o[p.k] == null ? '' : p.k === 'italic' ? (o.italic ? '1' : '0') : o[p.k];
+      return '<span class="cap" id="lab-tp-' + p.k + '" style="margin-top:16px">' + p.name + '</span><div class="segs" role="radiogroup" aria-labelledby="lab-tp-' + p.k + '">' +
+        p.opts.map(function (x) { var on = v === x[0]; return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tprop" data-k="' + p.k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
     }).join('');
-    var seg = function (act, cur) { return SIZES.map(function (z) { var on = cur === z.id; return '<button type="button" role="radio" aria-checked="' + on + '" data-act="' + act + '" data-v="' + z.id + '" class="' + (on ? 'on' : '') + '">' + z.name + '</button>'; }).join(''); };
-    return '<section class="d-sec"><span class="cap" id="lab-tf">Title font</span><div class="tf" role="radiogroup" aria-labelledby="lab-tf">' + tf + '</div>' +
-      '<span class="cap" id="lab-bf" style="margin-top:18px">Body font</span><div class="segs" role="radiogroup" aria-labelledby="lab-bf">' + bf + '</div>' +
-      '<span class="cap" id="lab-ts" style="margin-top:18px">Title size</span><div class="segs" role="radiogroup" aria-labelledby="lab-ts">' + seg('tsize', t.titleSize) + '</div>' +
-      '<span class="cap" id="lab-bs" style="margin-top:18px">Text size</span><div class="segs" role="radiogroup" aria-labelledby="lab-bs">' + seg('bsize', t.bodySize) + '</div>' +
-      '<p class="hint">모두 상업적으로 무료인 오픈 폰트예요. 세 템플릿에 똑같이 적용돼요.</p></section>';
+    var any = Object.keys(o).length;
+    return '<section class="d-sec"><span class="cap" id="lab-ty">Typography</span><div class="troles" role="tablist" aria-labelledby="lab-ty">' + tabs + '</div>' +
+      '<span class="cap" id="lab-tf" style="margin-top:16px">Font</span><div class="tf" role="radiogroup" aria-labelledby="lab-tf">' + tile(null) + FACES.map(tile).join('') + '</div>' + segs +
+      '<p class="hint">' + (any ? '<button class="tx lnk" type="button" data-act="treset">' + esc(ROLES.filter(function (r) { return r.id === cur; })[0].name) + ' 기본값으로</button> ' : '') +
+      '모두 상업적으로 무료인 오픈 폰트예요. 세 템플릿에 똑같이 적용돼요.</p></section>';
   }
-  function setTypo(key, v) { var t = typo(); var n = { title: t.title, body: t.body, titleSize: t.titleSize, bodySize: t.bodySize }; n[key] = v; S.typo = n; renderDetails(); push(); autosave(); }
-  function coverStyle() { return S.coverPage ? S.coverPage.style : 'template'; }
+  function setRole(k, v) {
+    var R = JSON.parse(JSON.stringify(roles())), cur = S.typeRole || 'coverTitle', o = R[cur] || {};
+    if (k === null) o = {};
+    else if (v === '') delete o[k];
+    else o[k] = k === 'italic' ? v === '1' : v;
+    if (Object.keys(o).length) R[cur] = o; else delete R[cur];
+    S.typo = Object.keys(R).length ? { roles: R } : null;
+    renderDetails(); push(); autosave();
+  }
+  /* null or an older style reads as the cover the templates will show: the photo when there is one, else type */
+  function coverStyle() {
+    var cp = S.coverPage; if (!cp) return 'type';
+    if (['template', 'type', 'index', 'photoindex', 'photo'].indexOf(cp.style) > -1) return cp.style;
+    return cp.image ? 'photo' : 'type';
+  }
   function coverRows() {
     var cur = coverStyle();
     return COVER_STYLES.map(function (c) {
@@ -931,20 +983,20 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function coverHint() {
     var cur = coverStyle(), c = COVER_STYLES.filter(function (x) { return x.id === cur; })[0];
-    if (cur === 'photo' && !(S.coverPage && S.coverPage.image)) return 'Photo는 사진을 올리면 완성돼요. 올리기 전에는 첫 작품의 이미지를 써요.';
+    if (cur === 'photo' && !(S.coverPage && S.coverPage.image)) return '아래에서 사진을 올리면 그 사진이 표지가 돼요. 올리기 전에는 타이포그래피 표지를 보여줘요.';
     return c.desc + '.';
   }
   function coverImageTile() {
     var im = S.coverPage && S.coverPage.image;
     return '<div class="sc">' + (im ? '<div class="t"><img class="im" src="' + esc(im.src) + '" alt="표지 이미지"><div class="ctl"><button type="button" data-act="cimg-del">삭제</button></div></div>' : '') +
       '<label class="addtile" data-cdrop>' + (im ? '이미지 바꾸기' : '+ 표지 이미지') + '<input type="file" accept="image/*" class="sr" data-coverimg></label></div>' +
-      '<p class="hint">' + (im ? '이 사진에서 표지 색을 뽑았어요.' : '직접 만든 이미지나 사진을 넣으면 그 색으로 표지를 칠해요. 없으면 첫 작품의 표지를 써요.') + '</p>';
+      '<p class="hint">' + (im ? '이 사진이 표지예요.' : '사진을 넣으면 그 사진이 표지가 돼요.') + '</p>';
   }
   function setCoverImage(file) {
     if (!file || !/^image\//.test(file.type)) return;
     readImage(file, 2400).then(function (r) {
       if (!r) return;
-      var style = coverStyle() === 'template' ? 'photo' : coverStyle();
+      var style = 'photo';
       S.coverPage = { style: style, image: { src: r.src }, palette: null };
       S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
     });
@@ -958,7 +1010,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() !== 'template' ? coverImageTile() : '') + '</section>' + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'photo' || coverStyle() === 'photoindex' ? coverImageTile() : '') + '</section>' + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }
@@ -1347,11 +1399,10 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
-    else if (act === 'tfont') setTypo('title', v);
-    else if (act === 'bfont') setTypo('body', v);
-    else if (act === 'tsize') setTypo('titleSize', v);
-    else if (act === 'bsize') setTypo('bodySize', v);
-    else if (act === 'cstyle') { S.coverPage = v === 'template' ? (S.coverPage && S.coverPage.image ? { style: 'template', image: S.coverPage.image, palette: S.coverPage.palette } : null) : { style: v, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'trole') { S.typeRole = v; renderDetails(); }
+    else if (act === 'tprop') setRole(a.getAttribute('data-k'), v);
+    else if (act === 'treset') setRole(null);
+    else if (act === 'cstyle') { S.coverPage = { style: v, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'chip') { S.accent = +v; S.accentIndex = S.accent; renderDetails(); push(); autosave(); }
     else if (act === 'add') openAdd(a);
@@ -1671,7 +1722,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function load(d) {
     S.title = d.title || ''; S.subtitle = d.subtitle || ''; S.intro = d.intro || ''; S.curator = d.curator || ''; S.accent = d.accentIndex != null ? d.accentIndex : null;
-    S.typo = d.typography ? { title: d.typography.title || 'template', body: d.typography.body || 'template', titleSize: d.typography.titleSize || 'md', bodySize: d.typography.bodySize || 'md' } : null;
+    var tr = d.typography ? rolesFrom(d.typography) : {};
+    S.typo = Object.keys(tr).length ? { roles: tr } : null;
     S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;
     var items = d.items || [], ids = SEQ.ensureIds(items, makeId);
