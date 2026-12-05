@@ -876,3 +876,23 @@ code.url { overflow-wrap: anywhere; }
 .visibility-control button:disabled { cursor: progress; }
 .visibility-control .visibility-hint { flex-basis: 100%; margin: 0; }
 @media (min-width: 900px) { .visibility-control .visibility-hint { flex-basis: auto; margin-left: 8px; } }
+
+/* ── first-visit tour: everything but the explained element is dimmed ── */
+.tour { position: fixed; inset: 0; z-index: 90; }
+.tour-blocker { position: absolute; inset: 0; }
+.tour-spot { position: fixed; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(15, 14, 12, .62); pointer-events: none; }
+.tour-card { position: fixed; width: min(340px, calc(100vw - 24px)); padding: 20px 22px 16px; border-radius: 16px; background: var(--wall); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .5); outline: none; }
+.tour-count { margin: 0 0 6px; }
+.tour-title { margin: 0 0 8px; font-family: var(--display); font-size: 24px; font-weight: 400; line-height: 1.15; }
+.tour-body { margin: 0; font-size: 14.5px; line-height: 1.6; }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.tour-nav { display: flex; align-items: center; gap: 16px; }
+.tour-skip { color: var(--grey); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour { animation: tour-fade .3s ease-out; transition: opacity .22s ease-in; }
+  .tour[data-closing="true"] { opacity: 0; }
+  /* each step's card waits a beat for the spotlight to start moving, then rises in */
+  .tour-card { animation: tour-in .35s var(--ease) .12s both; }
+  @keyframes tour-fade { from { opacity: 0; } }
+  @keyframes tour-in { from { opacity: 0; transform: translateY(8px); } }
+}
