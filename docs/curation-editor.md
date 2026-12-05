@@ -44,3 +44,17 @@ Template `postMessage` calls now require the same origin and the expected parent
 - A layout picked by the author is always applied. Missing scenes fall back to the cover, a quote page without a marked quote uses the opening sentence, and a quote page keeps the rest of the writing below the quote.
 - Covers load with CORS first (needed for colour sampling) and fall back to a plain load, so hosts without CORS headers still show their image. `curationView` falls back to the catalog artwork when a stored item has no cover.
 - The selection tray is mounted in the root layout and follows the visitor on every page except the editor and onboarding.
+
+## 2026-11-30 one template system
+
+The three templates and the editor now share one set of files instead of four inlined copies.
+
+| File | What it holds |
+| --- | --- |
+| `public/curation/shared/tokens.css` | Template-side design tokens (DESIGN.md 2.2): colours, `--font-curation-*`, radius, the three shadows, motion. Loaded first by every template and the editor |
+| `public/curation/shared/curation.css` | Covers, scroll reveal, the cover pages (Type, Index, Photo index, Photo) and the editor's note. Loaded right after each template's own `<style>`, the cascade position the runtime-injected styles had |
+| `public/curation/shared/lecta-palette.js`, `lecta-core.js`, `lecta-samples.js` | Palette engine, template core (including the type roles and faces, `L.FACES`, `L.ROLES`) and prototype samples, previously copied byte for byte into each template |
+
+Each template keeps only its own layout CSS and renderer, and maps its short names (`--serif`, `--sans`, `--kr`, `--brand`, `--ease`, `--mute`, `--faint`, `--sh`) onto tokens. Visible changes are small: captions and meta use the design-system greys (warm `--color-grey`) instead of the old cool greys, covers hang with `--shadow-hang`, and the reveal uses `--duration-reveal`, and the shared easing is `--ease-out` (same curve). `--faint` maps to `--color-grey` rather than `--color-grey-faint`, because the template uses it for readable text (bylines, numbers) and `--color-grey-faint` is below 4.5:1 on white.
+
+Asset URLs carry `?v=` so a deploy is not served stale shared files. Bump it when a shared file changes.
