@@ -55,6 +55,7 @@ function columns(w: ExternalWork) {
     metadataFetchedAt: new Date(w.fetchedAt),
     metadataExpiresAt: w.expiresAt ? new Date(w.expiresAt) : null,
     event: w.event ?? null,
+    genres: w.genres?.length ? w.genres : null,
     metadataStatus: "VERIFIED" as const,
   };
 }
