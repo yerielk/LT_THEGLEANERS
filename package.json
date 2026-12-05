@@ -16,6 +16,7 @@
     "external:smoke": "tsx scripts/external-smoke.ts",
     "catalog:import": "tsx scripts/import-popular.ts",
     "catalog:refresh": "tsx scripts/refresh-works.ts",
+    "catalog:dedupe": "tsx scripts/dedupe-works.ts",
     "tags:backfill": "tsx scripts/backfill-tags.ts",
     "palettes:extract": "tsx scripts/extract-palettes.ts",
     "test": "vitest run",
