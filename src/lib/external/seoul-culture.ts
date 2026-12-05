@@ -53,6 +53,7 @@ function toWork(r: Row, now: Date): ExternalWork | null {
     artwork: /^https:\/\//.test(r.MAIN_IMG ?? "") ? { url: r.MAIN_IMG!, credit: "서울문화포털", sourcePage: r.HMPG_ADDR! } : null,
     event: { venue: r.PLACE || null, startDate: start, endDate: day(r.END_DATE), genre: r.CODENAME || null, workTitle: null },
     sourceUrl: r.HMPG_ADDR!,
+    genres: r.CODENAME ? [r.CODENAME] : [],
   };
 }
 

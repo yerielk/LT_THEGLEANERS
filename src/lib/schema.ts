@@ -98,6 +98,8 @@ export const works = pgTable("works", {
   /** When the source's terms require the metadata to be refetched. null: we may keep it. */
   metadataExpiresAt: ts("metadata_expires_at"),
   event: jsonb("event").$type<{ venue: string | null; startDate: string | null; endDate: string | null; genre: string | null; workTitle: string | null }>(),
+  /** The source's genre labels (see ExternalWork.genres). Evidence for inferred tags, not shown as tags. */
+  genres: jsonb("genres").$type<string[]>(),
   metadataStatus: metadataStatusEnum("metadata_status").notNull(),
   coverTone: text("cover_tone"),
   /** Dominant colours of the artwork, most present first. Filled by scripts/extract-palettes.ts or the editor preview. */

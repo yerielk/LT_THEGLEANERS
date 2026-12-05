@@ -88,6 +88,7 @@ function toWork(r: Record<string, string>, now: Date): ExternalWork | null {
     artwork: /^https?:\/\//.test(r.poster ?? "") ? { url: r.poster.replace(/^http:/, "https:"), credit: "KOPIS", sourcePage: page } : null,
     event: { venue: r.fcltynm || null, startDate: start, endDate: isoDay(r.prfpdto), genre: r.genrenm || null, workTitle: workTitleOf(r.prfnm) },
     sourceUrl: page,
+    genres: r.genrenm ? [r.genrenm] : [],
   };
 }
 
