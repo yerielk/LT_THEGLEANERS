@@ -473,6 +473,10 @@ section:has(+ .external) > .empty { padding-bottom: 24px; }
 /* ═════════ me / agent lab ═════════ */
 .me-list { display: grid; gap: 12px; }
 .me-row { display: grid; grid-template-columns: 140px 1fr auto; gap: 28px; align-items: center; padding: 18px 0; }
+.delete-curation { color: #7d2a22; }
+.delete-curation-confirm { display: inline-flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn-danger { background: #9b2f25; color: #fff; }
+.btn-danger:hover { background: #7d2a22; }
 .me-swatch { aspect-ratio: 4 / 3; background: var(--room); color: var(--room-ink); padding: 12px; box-sizing: border-box; display: flex; align-items: end; font-family: var(--display); font-size: 22px; }
 .lab-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; padding-block: 24px 96px; }
 .tool-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }

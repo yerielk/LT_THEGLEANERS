@@ -2,10 +2,10 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { count, eq } from "drizzle-orm";
 import { freshDb, code, anon, demo, stranger } from "./helpers";
 import type { Db } from "../src/lib/db";
-import { recommendationEvents } from "../src/lib/schema";
+import { collectionItems, collections, exhibitionItems, likes, recommendationEvents } from "../src/lib/schema";
 import { searchWorks, getWork } from "../src/lib/services/works";
-import { createExhibition, getExhibition, updateExhibition, addItem, listFeatured, listMine } from "../src/lib/services/exhibitions";
-import { SEED_WORKS } from "../src/lib/data/catalog";
+import { createExhibition, getExhibition, updateExhibition, addItem, listFeatured, listMine, deleteExhibition } from "../src/lib/services/exhibitions";
+import { DEMO_USER, SEED_WORKS } from "../src/lib/data/catalog";
 import { worksQuerySchema } from "../src/lib/validators";
 
 let db: Db;
@@ -90,6 +90,23 @@ describe("exhibitions", () => {
     expect(await code(addItem(exhibition.id, { workId: "w_book_kitchen" }, stranger, db))).toBe("FORBIDDEN");
     expect(await code(updateExhibition("ex_on_things_left_unsaid", { title: "hijack" }, demo, db))).toBe("FORBIDDEN");
     expect((await getExhibition("ex_on_things_left_unsaid", anon, db)).isOwner).toBe(false);
+  });
+
+  it("lets only the owner delete a curation, and clears likes and shelf entries for it", async () => {
+    const { exhibition } = await createExhibition(input, demo, {}, db);
+    await db.insert(likes).values({ userId: DEMO_USER.id, targetType: "CURATION", targetId: exhibition.id });
+    await db.insert(collections).values({ id: "col_del_test", userId: DEMO_USER.id, name: "Shelf" });
+    await db.insert(collectionItems).values({ collectionId: "col_del_test", targetType: "CURATION", targetId: exhibition.id });
+    expect(await code(deleteExhibition(exhibition.id, anon, db))).toBe("UNAUTHORIZED");
+    expect(await code(deleteExhibition(exhibition.id, stranger, db))).toBe("FORBIDDEN");
+    expect(await code(deleteExhibition("ex_on_things_left_unsaid", demo, db))).toBe("FORBIDDEN");
+    expect(await deleteExhibition(exhibition.id, demo, db)).toEqual({ id: exhibition.id, deleted: true });
+    expect(await code(getExhibition(exhibition.id, demo, db))).toBe("EXHIBITION_NOT_FOUND");
+    expect((await listMine(demo, db)).some((e) => e.id === exhibition.id)).toBe(false);
+    expect(await db.select().from(exhibitionItems).where(eq(exhibitionItems.exhibitionId, exhibition.id))).toHaveLength(0);
+    expect(await db.select().from(likes).where(eq(likes.targetId, exhibition.id))).toHaveLength(0);
+    expect(await db.select().from(collectionItems).where(eq(collectionItems.targetId, exhibition.id))).toHaveLength(0);
+    expect(await code(deleteExhibition(exhibition.id, demo, db))).toBe("EXHIBITION_NOT_FOUND");
   });
 
   it("reorders, edits and adds items with conflict detection", async () => {
