@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Serif+Display&family=Noto+Serif+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
 <link href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" rel="stylesheet">
-<link href="shared/tokens.css?v=2026113001" rel="stylesheet">
+<link href="shared/tokens.css?v=2026120501" rel="stylesheet">
 <style>
 :root{
   /* short names used below, mapped onto the design tokens (shared/tokens.css) */
@@ -73,13 +73,6 @@ ol,ul{list-style:none}
 .cover-r{position:relative;display:flex;align-items:center;justify-content:center;background:var(--field);color:var(--on-field);padding:var(--pad);min-height:100svh}
 .cover-r .eb{position:absolute;top:26px;left:clamp(20px,3vw,48px);opacity:.88}
 .enter{position:absolute;left:clamp(20px,3vw,48px);bottom:30px;font-size:15px;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
-
-/* editor's note */
-.note{padding:22svh var(--pad);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
-.note .lbl{grid-column:1/4;font:500 13px/1 var(--sans);color:var(--faint);position:sticky;top:40px;align-self:start}
-.note .nt{grid-column:5/12;font-family:var(--kr);font-size:clamp(22px,2.5vw,36px);line-height:1.6;text-wrap:pretty}
-.note .nt p+p{margin-top:1.1em}
-.note .sig{grid-column:5/12;margin-top:44px;font-size:13px;color:var(--faint)}
 
 /* split: pinned color half and a text half that scrolls */
 .sp-split{display:grid;grid-template-columns:1fr 1fr;align-items:start;min-height:100svh}
@@ -176,7 +169,6 @@ ol,ul{list-style:none}
 @media (max-width:860px){
   .cover{grid-template-columns:1fr}.cover-l{min-height:auto;padding-bottom:56px}.cover-r{min-height:92svh}
   .cover-lines{columns:1}
-  .note{display:block;padding:16svh var(--pad)}.note .lbl{position:static;margin-bottom:28px}
   .sp-split{display:block}.sp-split .field,.sp-split.flip .field{position:relative;height:80svh;order:0}.sp-split .text{min-height:0;padding:56px var(--pad) 72px}
   .sp-float{display:block;padding:12svh var(--pad) 10svh}.sp-float .fg{margin:0 auto}.sp-float .ft{margin:52px 0 0;max-width:none}.sp-float.v1 .ft{margin-left:0}
   .sp-bleed .bl{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:36px}.sp-bleed .bt{padding-top:30svh}.sp-bleed .bc{align-self:flex-end;order:-1}.sp-bleed.over .bc{margin-top:0}
@@ -185,14 +177,13 @@ ol,ul{list-style:none}
   .idx a{grid-template-columns:2.4rem 1fr}.idx .c,.idx .m{grid-column:2}.idx .m{text-align:left}
 }
 </style>
-<link href="shared/curation.css?v=2026113001" rel="stylesheet">
+<link href="shared/curation.css?v=2026120501" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
-<script src="shared/lecta-type.js?v=2026113001"></script>
-<script src="shared/lecta-palette.js?v=2026113001"></script>
-<script src="shared/lecta-samples.js?v=2026113001"></script>
-<script src="shared/lecta-core.js?v=2026113001"></script>
+<script src="shared/lecta-palette.js?v=2026120501"></script>
+<script src="shared/lecta-samples.js?v=2026120501"></script>
+<script src="shared/lecta-core.js?v=2026120501"></script>
 <script>
 (function () {
   'use strict';
@@ -232,12 +223,6 @@ ol,ul{list-style:none}
       '<div class="cover-r" style="' + P.cssVars(tp) + '"><span class="eb">No. 01 / ' + E(tp.name) + '</span>' +
       '<div data-r="scale"><div class="par" data-par="0.05">' + L.cover(ex.hero, { ch: 'min(62svh,620px)', cw: '80%', cls: 'sh-field' }) + '</div></div>' +
       (items.length ? '<a class="enter" href="#s-0">Enter the curation</a>' : '') + '</div></section>';
-  }
-
-  function noteHTML(ex) {
-    return '<section class="note sp" data-spread="note"><span class="lbl" data-r="up">Editor\'s note</span>' +
-      '<div class="nt" data-r="up" data-d="100ms">' + ex.intro.map(function (p) { return '<p>' + L.rich(p) + '</p>'; }).join('') + '</div>' +
-      (ex.curator ? '<div class="sig" data-r="up" data-d="200ms">' + E(ex.curator) + '</div>' : '') + '</section>';
   }
 
   var SPREAD = {
@@ -298,7 +283,7 @@ ol,ul{list-style:none}
   Lecta.boot({
     render: function (ex, app) {
       var plan = L.plan(ex.items, TYPES);
-      var html = coverHTML(ex) + (ex.intro.length ? noteHTML(ex) : '');
+      var html = coverHTML(ex) + L.editorsNote(ex);
       ex.items.forEach(function (it, i) { html += SPREAD[plan[i].type](it, i, plan[i]); });
       html += colophonHTML(ex) + '<div class="pill" id="pill"><span id="pc">01</span> / ' + pad(ex.items.length) + '</div>';
       app.innerHTML = html;
@@ -306,7 +291,7 @@ ol,ul{list-style:none}
       /* counter: visible only while reading the works */
       var pill = document.getElementById('pill'), pc = document.getElementById('pc');
       L.spy([].slice.call(app.querySelectorAll('.sp[data-i]')), function (el) { pc.textContent = pad(+el.dataset.i + 1); pill.classList.add('on'); });
-      L.spy([].slice.call(app.querySelectorAll('.cover,.note,.colo')), function () { pill.classList.remove('on'); });
+      L.spy([].slice.call(app.querySelectorAll('.cover,.en,.colo')), function () { pill.classList.remove('on'); });
 
       /* gentle parallax on covers */
       var pars = [].slice.call(app.querySelectorAll('[data-par]'));

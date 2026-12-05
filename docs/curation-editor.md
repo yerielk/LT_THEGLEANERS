@@ -51,11 +51,10 @@ The three templates and the editor now share one set of files instead of four in
 
 | File | What it holds |
 | --- | --- |
-| `public/curation/shared/tokens.css` | Template-side design tokens (DESIGN.md 2.2): colours, `--font-curation-*`, author font options, radius, the three shadows, motion. Loaded first by every template and the editor |
-| `public/curation/shared/curation.css` | Covers, scroll reveal, typography presets and the cover page (Poster, Field, Vertical, Photo). Loaded right after each template's own `<style>`, the cascade position the runtime-injected styles had |
-| `public/curation/shared/lecta-type.js` | The single font option table (title, body, sizes). The editor's picker and the templates read the same list; stacks point at the tokens |
-| `public/curation/shared/lecta-palette.js`, `lecta-core.js`, `lecta-samples.js` | Palette engine, template core and prototype samples, previously copied byte for byte into each template |
+| `public/curation/shared/tokens.css` | Template-side design tokens (DESIGN.md 2.2): colours, `--font-curation-*`, radius, the three shadows, motion. Loaded first by every template and the editor |
+| `public/curation/shared/curation.css` | Covers, scroll reveal, the cover pages (Type, Index, Photo index, Photo) and the editor's note. Loaded right after each template's own `<style>`, the cascade position the runtime-injected styles had |
+| `public/curation/shared/lecta-palette.js`, `lecta-core.js`, `lecta-samples.js` | Palette engine, template core (including the type roles and faces, `L.FACES`, `L.ROLES`) and prototype samples, previously copied byte for byte into each template |
 
-Each template keeps only its own layout CSS and renderer, and maps its short names (`--serif`, `--sans`, `--kr`, `--brand`, `--ease`, `--mute`, `--faint`, `--sh`) onto tokens. Visible changes are small: captions and meta use the design-system greys (warm `--color-grey`) instead of the old cool greys, covers hang with `--shadow-hang`, and the reveal uses `--duration-reveal`. `--faint` maps to `--color-grey` rather than `--color-grey-faint`, because the template uses it for readable text (bylines, numbers) and `--color-grey-faint` is below 4.5:1 on white.
+Each template keeps only its own layout CSS and renderer, and maps its short names (`--serif`, `--sans`, `--kr`, `--brand`, `--ease`, `--mute`, `--faint`, `--sh`) onto tokens. Visible changes are small: captions and meta use the design-system greys (warm `--color-grey`) instead of the old cool greys, covers hang with `--shadow-hang`, and the reveal uses `--duration-reveal`, and the shared easing is `--ease-out` (same curve). `--faint` maps to `--color-grey` rather than `--color-grey-faint`, because the template uses it for readable text (bylines, numbers) and `--color-grey-faint` is below 4.5:1 on white.
 
 Asset URLs carry `?v=` so a deploy is not served stale shared files. Bump it when a shared file changes.

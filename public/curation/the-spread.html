@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Serif+Display&family=Noto+Serif+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
 <link href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" rel="stylesheet">
-<link href="shared/tokens.css?v=2026113001" rel="stylesheet">
+<link href="shared/tokens.css?v=2026120501" rel="stylesheet">
 <style>
 :root{
   /* short names used below, mapped onto the design tokens (shared/tokens.css) */
@@ -137,6 +137,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-plate .pl-f{grid-column:1/13;margin-top:clamp(56px,10svh,120px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
 .k-plate .pl-f .tx{grid-column:1/10}.k-plate .pl-f .tx.one{grid-column:1/7}.k-plate .pl-f .meta{grid-column:10/13}
 .k-plate.over .pl-t{min-height:0}
+.k-plate .pl-f.art{border-top:3px solid var(--ink);padding-top:22px;row-gap:28px}
+.k-plate .pl-f.art .pl-m{grid-column:1/4}
+.k-plate .pl-f.art .pl-b{grid-column:4/13}
+.k-plate .pl-k{font:600 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;margin-bottom:22px}
+.k-plate .pl-f.art .meta{grid-column:auto}
+.k-plate .pl-b .dc{font-family:var(--serif);font-size:clamp(22px,2.1vw,32px);line-height:1.4;letter-spacing:-.01em;color:var(--ink);max-width:44rem;text-wrap:pretty}
+.k-plate .pl-b .dc.hk{font-family:var(--kr);font-size:clamp(19px,1.7vw,26px);line-height:1.7;letter-spacing:-.02em}
+.k-plate .pl-b .dc::first-letter{float:left;font-family:var(--serif);font-size:3.3em;line-height:.8;padding:.07em .1em 0 0;color:var(--field)}
+.k-plate .pl-b .tx{margin-top:2em}
+.k-plate .pl-b .dc.sm{font-family:var(--kr);font-size:clamp(15px,1.15vw,17px);line-height:1.9;letter-spacing:0;max-width:40rem}
+.k-plate .pl-b .dc.sm::first-letter{font-size:3.9em;line-height:.78}
 
 /* quote: the line is the page */
 .k-quote{background:var(--field);color:var(--on-field)}
@@ -186,20 +197,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .k-full .ft .ti,.k-full .ft .by,.k-full .ft .tx,.k-full .ft .lede{grid-column:1/13}.k-full .ft .by{justify-self:start;text-align:left}
   .k-plate{display:flex;flex-direction:column;gap:30px}.k-plate .pl-t{min-height:0}
   .k-plate .pl-f{display:block;margin-top:12px}.k-plate .pl-f .meta{margin-top:28px}
+  .k-plate .pl-f.art .meta{margin-top:0}.k-plate .pl-f.art .pl-m{margin-bottom:28px}
   .k-quote blockquote,.k-quote .qc,.k-quote .qtx{grid-column:1/13}.k-quote .qm{grid-column:1/13;justify-self:start}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
 }
 @media (prefers-reduced-motion:reduce){.im img,.cvw .cv,.arow .cv,.ct a,.lb{transition:none!important}}
 </style>
-<link href="shared/curation.css?v=2026113001" rel="stylesheet">
+<link href="shared/curation.css?v=2026120501" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
-<script src="shared/lecta-type.js?v=2026113001"></script>
-<script src="shared/lecta-palette.js?v=2026113001"></script>
-<script src="shared/lecta-samples.js?v=2026113001"></script>
-<script src="shared/lecta-core.js?v=2026113001"></script>
+<script src="shared/lecta-palette.js?v=2026120501"></script>
+<script src="shared/lecta-samples.js?v=2026120501"></script>
+<script src="shared/lecta-core.js?v=2026120501"></script>
 <script>
 (function () {
   'use strict';
@@ -289,13 +300,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     },
     plate: function (it, i, pl, ex) {
       /* a plate holds a line or two; longer writing keeps the plate and continues below it in columns */
-      var p = parts(it), big = !pl.over && it.bucket !== 'medium' && it.bucket !== 'long';
-      var flow = p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
+      var p = parts(it), art = pl.over || it.bucket === 'medium' || it.bucket === 'long', big = !art;
+      /* long writing is set as an article under the plate: kicker and colophon in a narrow column, a drop-cap lede,
+         then the text in columns (Typographica's review page is the model) */
+      var flow = art && p.lede ? '<div class="pl-f art" data-r="up" data-d="200ms"><aside class="pl-m"><p class="pl-k">' + pad(i + 1) + ' / ' + E(L.mediumLabel(it)) + '</p>' + meta(it) + '</aside>' +
+          '<div class="pl-b"><p class="dc ' + L.hk(p.lede) + (p.lede.length > 260 ? ' sm' : '') + '">' + L.rich(p.lede) + '</p>' + (p.rest.length ? '<div class="tx' + (p.rest.join('').length < 420 ? ' one' : '') + '">' + ptag(p.rest) + '</div>' : '') + '</div></div>' :
+        p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
       var m = L.media(it)[0], vis = m.isCover ? '<a class="cvw" data-lb="' + i + ':0">' + L.cover(it, {}) + '</a>' :
         '<a class="im pl" style="--a:' + (m.ar < 0.95 ? m.ar : Math.min(2.2, Math.max(1.2, m.ar))).toFixed(3) + '" data-lb="' + i + ':0"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async"></a>';
       return frame(it, i, pl, ex, 'k-plate',
         '<div class="pl-t" data-r="right">' + '<div>' + oval(it) + '<div style="height:28px"></div>' + title(it) + (it.creator ? '<p style="margin-top:16px;font:400 15px/1.45 var(--sans);color:var(--mute)">' + E(it.creator) + '</p>' : '') + '</div>' +
-        (p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : meta(it)) + '</div>' +
+        (art ? '<span></span>' : p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : meta(it)) + '</div>' +
         '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>' + flow);
     },
     quote: function (it, i, pl, ex) {
@@ -318,7 +333,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     return '<section class="open" id="top" data-spread="opening" style="' + P.cssVars(tp) + '">' +
       '<div class="o-l"><p class="o-eb" data-r="up">Curation</p><h1 class="o-t ' + L.tcls(ex.title) + ' ' + L.hk(ex.title) + '" data-r="up" data-d="80ms">' + E(ex.title) + '</h1>' +
       (ex.subtitle ? '<p class="o-sub" data-r="up" data-d="180ms">' + L.rich(ex.subtitle) + '</p>' : '') +
-      (ex.intro.length ? '<div class="tx one o-in" data-r="up" data-d="240ms">' + ptag(ex.intro) + '</div>' : '') +
       '<p class="o-by" data-r="up" data-d="300ms">' + (ex.curator ? 'Curated by ' + E(ex.curator) + ', ' : '') + items.length + (items.length === 1 ? ' work' : ' works') + '</p></div>' +
       '<div class="o-pv" data-r="scale" data-d="160ms">' + pv + '</div>' +
       '<nav class="o-ct ct" data-r="up" data-d="220ms">' + rows + '</nav></section>';
@@ -343,7 +357,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       if (!items.length) { app.innerHTML = '<section class="open"><div class="o-l"><p class="o-eb">Curation</p><h1 class="o-t t3">' + E(ex.title) + '</h1><p class="o-sub">Add a work to start.</p></div></section>'; return; }
       var plan = L.plan(items, TYPES);
       app.innerHTML = '<header class="top"><a class="brand" href="#top">Lecta</a><div class="topr"><span id="cnt"></span><button type="button" data-index>Index</button></div></header>' +
-        openingHTML(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i], ex); }).join('') + afterHTML(ex) +
+        openingHTML(ex) + L.editorsNote(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i], ex); }).join('') + afterHTML(ex) +
         '<div class="lb" id="lb" aria-hidden="true"><img referrerpolicy="no-referrer" alt=""><div class="lc"></div><button class="x" type="button" data-lbx>Close</button><button class="p" type="button" data-lbp>Previous</button><button class="nx" type="button" data-lbn>Next</button></div>';
 
       var cnt = document.getElementById('cnt');

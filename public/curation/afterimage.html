@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=DM+Serif+Display&family=Noto+Serif+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
 <link href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" rel="stylesheet">
-<link href="shared/tokens.css?v=2026113001" rel="stylesheet">
+<link href="shared/tokens.css?v=2026120501" rel="stylesheet">
 <style>
 :root{
   /* short names used below, mapped onto the design tokens (shared/tokens.css). AFTERIMAGE is the dark set */
@@ -149,14 +149,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 @media (prefers-reduced-motion:reduce){.sc .cv,.arow .cv,.reader,.reader .rl .cv{transition:none!important}}
 </style>
-<link href="shared/curation.css?v=2026113001" rel="stylesheet">
+<link href="shared/curation.css?v=2026120501" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
-<script src="shared/lecta-type.js?v=2026113001"></script>
-<script src="shared/lecta-palette.js?v=2026113001"></script>
-<script src="shared/lecta-samples.js?v=2026113001"></script>
-<script src="shared/lecta-core.js?v=2026113001"></script>
+<script src="shared/lecta-palette.js?v=2026120501"></script>
+<script src="shared/lecta-samples.js?v=2026120501"></script>
+<script src="shared/lecta-core.js?v=2026120501"></script>
 <script>
 (function () {
   'use strict';
@@ -245,7 +244,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       items.forEach(function (it, i) { it.index = i; });
       var heroIdx = items.indexOf(ex.hero);
       var html = '<header class="top"><a class="brand" href="#top">Lecta</a><div class="topr"><span id="cnt"></span><button type="button" data-index>Index</button></div></header>' +
-        openingHTML(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i]); }).join('') + afterHTML(ex) +
+        openingHTML(ex) + L.editorsNote(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i]); }).join('') + afterHTML(ex) +
         '<div class="reader" id="reader" aria-hidden="true"></div>';
       app.innerHTML = html;
       document.body.style.backgroundColor = ex.theme.primary.deep;

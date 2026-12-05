@@ -28,14 +28,8 @@
   --font-curation-kserif: "MaruBuri", "Noto Serif KR", serif;
   --font-curation-sans: "SUIT Variable", "SUIT", "Pretendard Variable", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 
-  /* Author font options (cover settings in the editor). DESIGN.md: options grow inside the curation set only.
-     Each title option pairs one Latin and one Hangul face. Loaded only when chosen (shared/lecta-type.js). */
-  --font-curation-title-editorial: "Fraunces", "Nanum Myeongjo", serif;
-  --font-curation-title-grotesk: "Space Grotesk", "Pretendard Variable", "Pretendard", sans-serif;
-  --font-curation-title-black: "Archivo Black", "Black Han Sans", sans-serif;
-  --font-curation-title-mono: "IBM Plex Mono", "IBM Plex Sans KR", monospace;
-  --font-curation-body-sans: "Pretendard Variable", "Pretendard", "SUIT Variable", -apple-system, "Apple SD Gothic Neo", sans-serif;
-  --font-curation-body-myeongjo: "Nanum Myeongjo", "Noto Serif KR", serif;
+  /* The author's own type choices (13 faces, seven text roles) live in lecta-core.js (L.FACES, L.ROLES). They are
+     the curation set's options: DESIGN.md says user font options grow there, never in the site set. */
 
   /* Shape: pages and photos inside a template are square */
   --radius-none: 0;

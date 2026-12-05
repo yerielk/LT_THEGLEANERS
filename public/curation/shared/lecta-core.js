@@ -254,55 +254,265 @@
     return '<figure class="cv ' + (o.cls || '') + '" style="' + st + '"><img referrerpolicy="no-referrer" src="' + L.esc(sc.src) + '" alt="' + L.esc(sc.caption || alt || '') + '" decoding="async" draggable="false"></figure>';
   };
   /* ---------- typography ----------
-     Free (SIL Open Font License) faces only. A title preset pairs one Latin and one Hangul face and is used for
-     titles and quotes; the body preset changes the reading text. Sizes scale the blocks, not the layout grid.
-     The table lives in shared/lecta-type.js so the editor offers exactly what the templates render. */
-  var LT = root.LectaType;
-  L.loadFonts = LT.load;
-  L.applyType = function (ty) {
+     Free (SIL Open Font License) faces only. Each face pairs a Latin and a Hangul font so Korean never falls back
+     to a system face. The author styles seven text roles one by one (cover title, cover subtitle, editor's note,
+     work titles, reading text, quotes, labels): face, size, weight, tracking, case, alignment and italic.
+     The older two-preset form (title, body, titleSize, bodySize) still works and is read as role defaults. */
+  var GF = 'https://fonts.googleapis.com/css2?display=swap&';
+  var PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+  var MYEONGJO = 'family=Nanum+Myeongjo:wght@400;700;800';
+  L.FACES = {
+    bodoni: { name: 'Bodoni Moda', stack: "'Bodoni Moda','Nanum Myeongjo',serif", css: [GF + 'family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&' + MYEONGJO] },
+    instrument: { name: 'Instrument', stack: "'Instrument Serif','Nanum Myeongjo',serif", w: 400, css: [GF + 'family=Instrument+Serif:ital@0;1&' + MYEONGJO] },
+    fraunces: { name: 'Fraunces', stack: "'Fraunces','Nanum Myeongjo',serif", css: [GF + 'family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&' + MYEONGJO] },
+    dmserif: { name: 'DM Serif', stack: "'DM Serif Display','Gowun Batang',serif", w: 400, css: [GF + 'family=DM+Serif+Display:ital@0;1&family=Gowun+Batang:wght@400;700'] },
+    anton: { name: 'Anton', stack: "'Anton','Black Han Sans',sans-serif", w: 400, css: [GF + 'family=Anton&family=Black+Han+Sans'] },
+    archivo: { name: 'Archivo Cond.', stack: "'Archivo','Pretendard Variable','Pretendard',sans-serif", stretch: '68%', css: [GF + 'family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900', PRETENDARD] },
+    black: { name: 'Archivo Black', stack: "'Archivo Black','Black Han Sans',sans-serif", w: 400, css: [GF + 'family=Archivo+Black&family=Black+Han+Sans'] },
+    grotesk: { name: 'Space Grotesk', stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Space+Grotesk:wght@300..700', PRETENDARD] },
+    mono: { name: 'Plex Mono', stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", css: [GF + 'family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=IBM+Plex+Sans+KR:wght@300;400;500;700'] },
+    puddles: { name: 'Rubik Puddles', stack: "'Rubik Puddles','Black Han Sans',sans-serif", w: 400, css: [GF + 'family=Rubik+Puddles&family=Black+Han+Sans'] },
+    pretendard: { name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
+    myeongjo: { name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + MYEONGJO] },
+    gowun: { name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif", css: [GF + 'family=Gowun+Batang:wght@400;700'] },
+    notoserif: { name: '본명조', stack: "'Noto Serif KR',serif", css: [GF + 'family=Noto+Serif+KR:wght@200..900'] }
+  };
+  /* what each role styles, across all three templates */
+  L.ROLES = {
+    coverTitle: '#app :is(.lc-t,h1)',
+    coverSub: '#app :is(.lc-sub,.o-sub,.deck)',
+    note: '#app :is(.en-tx,.en-lede,.nt,.o-in)',
+    heading: '#app :is(h2.ti,.ct .t,.at,.qc b,.cover-lines .t,.idx .t)',
+    body: '#app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.qtx,.pl-b .dc):not(.o-in)',
+    quote: '#app :is(blockquote,.pull)',
+    label: '#app :is(.lbl,.oval,.meta,.o-eb,.o-by,.o-foot,.eb,.med,.lc-top,.lc-meta,.lc-by,.en-k,.en-meta,.pl-k,.rl,.rr,.pn,.cover-foot)'
+  };
+  L.TSIZE = { xs: 0.8, sm: 0.9, md: 1, lg: 1.16, xl: 1.36 };
+  L.TWEIGHT = { light: 300, regular: 400, bold: 700, black: 900 };
+  L.TTRACK = { tight: '-.045em', normal: '0', wide: '.06em', wider: '.16em' };
+  var LEGACY_T = { editorial: 'fraunces', grotesk: 'grotesk', black: 'black', mono: 'mono' };
+  var LEGACY_B = { sans: 'pretendard', myeongjo: 'myeongjo' };
+  L.typeRoles = function (ty) {
     ty = ty || {};
-    var de = document.documentElement, t = LT.find(LT.title, ty.title), b = LT.find(LT.body, ty.body);
-    if (t && t.id !== 'template') { LT.load(t.css); de.setAttribute('data-tf', t.id); de.style.setProperty('--tfont', t.stack); de.style.setProperty('--tw', t.w); de.style.setProperty('--tls', t.ls); }
-    else { de.removeAttribute('data-tf'); }
-    if (b && b.id !== 'template') { LT.load(b.css); de.setAttribute('data-bf', b.id); de.style.setProperty('--bfont', b.stack); }
-    else { de.removeAttribute('data-bf'); }
-    var size = function (id) { var z = LT.find(LT.sizes, id); return z ? z.scale : 1; };
-    de.style.setProperty('--tz', size(ty.titleSize));
-    de.style.setProperty('--bz', size(ty.bodySize));
+    var r = {}, set = function (keys, k, v) { keys.forEach(function (x) { (r[x] = r[x] || {})[k] = v; }); };
+    var T = ['coverTitle', 'heading', 'quote'], B = ['body', 'note', 'coverSub'];
+    if (LEGACY_T[ty.title]) set(T, 'font', LEGACY_T[ty.title]);
+    if (LEGACY_B[ty.body]) set(B, 'font', LEGACY_B[ty.body]);
+    if (ty.titleSize && ty.titleSize !== 'md') set(['coverTitle', 'heading'], 'size', ty.titleSize);
+    if (ty.bodySize && ty.bodySize !== 'md') set(B, 'size', ty.bodySize);
+    var own = ty.roles || {};
+    Object.keys(L.ROLES).forEach(function (k) { var o = own[k]; if (o) for (var p in o) if (o[p] != null) (r[k] = r[k] || {})[p] = o[p]; });
+    return r;
+  };
+  L.loadFonts = function (urls) {
+    (urls || []).forEach(function (u) {
+      if (document.querySelector('link[data-lf="' + u + '"]')) return;
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; l.setAttribute('data-lf', u); document.head.appendChild(l);
+    });
+  };
+  L.applyType = function (ty) {
+    var roles = L.typeRoles(ty), css = [];
+    Object.keys(L.ROLES).forEach(function (k) {
+      var o = roles[k]; if (!o) return;
+      var d = [], f = L.FACES[o.font];
+      if (f) {
+        L.loadFonts(f.css);
+        d.push('font-family:' + f.stack, 'font-stretch:' + (f.stretch || 'normal'));
+        if (!o.weight && f.w) d.push('font-weight:' + f.w);
+      }
+      if (L.TWEIGHT[o.weight]) d.push('font-weight:' + L.TWEIGHT[o.weight]);
+      if (L.TTRACK[o.tracking]) d.push('letter-spacing:' + L.TTRACK[o.tracking]);
+      if (o.case === 'upper') d.push('text-transform:uppercase'); else if (o.case === 'none') d.push('text-transform:none');
+      if (o.italic != null) d.push('font-style:' + (o.italic ? 'italic' : 'normal')); else if (f) d.push('font-style:normal');
+      if (o.align === 'left' || o.align === 'center' || o.align === 'right') d.push('text-align:' + o.align);
+      if (L.TSIZE[o.size] && o.size !== 'md') d.push('zoom:' + L.TSIZE[o.size]);
+      if (d.length) css.push(L.ROLES[k] + '{' + d.map(function (x) { return x + '!important'; }).join(';') + '}');
+    });
+    var st = document.getElementById('lecta-type');
+    if (!st) { st = document.createElement('style'); st.id = 'lecta-type'; document.head.appendChild(st); }
+    st.textContent = css.join('\n');
+    L.typeUsed = roles;
+  };
+
+  /* ---------- editor's note ----------
+     Set like a magazine's letter from the editor: a kicker over a heavy rule, a narrow colophon column (curator,
+     works, colours, and the faces in use, each named in its own face) and the letter with a drop cap. */
+  L.editorsNote = function (ex) {
+    if (!ex.intro || !ex.intro.length) return '';
+    var E = L.esc, paras = ex.intro, first = paras[0], rest = paras.slice(1), n = ex.items.length;
+    var long = paras.join('').length > 520;
+    var faces = [], seen = {}, used = L.typeUsed || {};
+    ['coverTitle', 'note', 'body', 'heading'].forEach(function (k) { var f = used[k] && L.FACES[used[k].font]; if (f && !seen[f.name]) { seen[f.name] = 1; faces.push(f); } });
+    var chips = (ex.theme.chips || []).slice(0, 3).map(function (c) { return E(c.name); }).join('<br>');
+    var meta = '<dl class="en-meta">' + (ex.curator ? '<dt>Curator</dt><dd>' + E(ex.curator) + '</dd>' : '') +
+      '<dt>Works</dt><dd>' + n + '</dd>' + (chips ? '<dt>Colours</dt><dd>' + chips + '</dd>' : '') +
+      (faces.length ? '<dt>Type</dt><dd>' + faces.map(function (f) { return '<span style="font-family:' + E(f.stack) + (f.stretch ? ';font-stretch:' + f.stretch : '') + '">' + E(f.name) + '</span>'; }).join('<br>') + '</dd>' : '') + '</dl>';
+    return '<section class="en sp' + (long ? ' long' : '') + '" data-spread="note">' +
+      '<div class="en-head" data-r="up"><span class="en-k">Editor\'s note</span><span class="en-k">' + E(ex.title) + '</span></div>' +
+      '<aside class="en-side" data-r="up" data-d="80ms">' + meta + '</aside>' +
+      '<div class="en-body" data-r="up" data-d="140ms"><p class="en-lede ' + L.hk(first) + '">' + L.rich(first) + '</p>' +
+      (rest.length ? '<div class="en-tx">' + rest.map(function (p) { return '<p>' + L.rich(p) + '</p>'; }).join('') + '</div>' : '') +
+      (ex.curator ? '<p class="en-sig"><span>Curated by</span><b class="' + L.hk(ex.curator) + '">' + E(ex.curator) + '</b></p>' : '') + '</div></section>';
   };
 
   /* ---------- curation cover page ----------
-     Four flat compositions that sit in front of the template's own opening, like a book's jacket before its
-     contents page. Colour comes from the uploaded cover image when there is one, else from the curation. */
-  L.COVER_STYLES = ['poster', 'field', 'vertical', 'photo'];
+     Two covers. A photo the author uploaded is the cover; without one the cover is typographic.
+     The typographic cover borrows from type specimen sheets and studio sites: mono labels in grey tags spread
+     across the page, the title in a variable display face whose letters swell under the pointer, and the works
+     set as one run of text with their covers inline (a rebus). Hovering a work dims the others and floats its
+     cover in the lower right corner; two walls of covers turn slowly at the sides like a gallery's side walls.
+     No shapes, no colour fields: colour comes only from the works' own pictures. */
+  L.COVER_STYLES = ['type', 'index', 'photoindex', 'photo'];
+  /* which cover a stored setting gives: none for 'template', the photo cover only when there is a photo */
+  L.coverStyle = function (cp0) {
+    if (cp0 && cp0.style === 'template') return null;
+    var img = !!(cp0 && cp0.image && cp0.image.src);
+    if (cp0 && (cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
+    return img ? 'photo' : 'type';
+  };
+  /* Break a title into at most four balanced lines of whole words. L.fit sizes them once they are on the page. */
+  L.titleLines = function (tt) {
+    var ws = String(tt).trim().split(/\s+/).filter(Boolean), em = function (w) {
+      var u = 0; for (var i = 0; i < w.length; i++) u += /[ᄀ-ᇿ㄰-㆏가-힯]/.test(w.charAt(i)) ? 1.8 : 1; return u;
+    };
+    var total = ws.reduce(function (a, w) { return a + em(w) + 1; }, 0), n = Math.max(1, Math.min(4, ws.length, Math.ceil(total / 11))), lines = [], cur = [], run = 0;
+    ws.forEach(function (w, k) {
+      cur.push(w); run += em(w) + 1;
+      var left = ws.length - k - 1, need = n - lines.length - 1;
+      if (need > 0 && (run >= total / n * 0.9 || left === need)) { lines.push(cur.join(' ')); cur = []; run = 0; }
+    });
+    if (cur.length) lines.push(cur.join(' '));
+    return lines;
+  };
+  /* size each [data-fit] title so its widest line fills the box, within data-fit-h percent of the viewport height */
+  L.fit = function (root) {
+    [].forEach.call((root || document).querySelectorAll('[data-fit]'), function (h) {
+      var ls = h.querySelectorAll('.lc-w'); if (!ls.length || !h.clientWidth) return;
+      h.style.fontSize = '100px';
+      var w = 0; [].forEach.call(ls, function (l) { w = Math.max(w, l.getBoundingClientRect().width); });
+      var z = parseFloat(getComputedStyle(h).zoom) || 1, lh = parseFloat(getComputedStyle(h).lineHeight) / 100 || 0.9;
+      var byW = h.clientWidth / (w / z) * 100 * 0.985, byH = (+h.getAttribute('data-fit') || 60) * innerHeight / 100 / (ls.length * lh) / z;
+      h.style.fontSize = Math.max(28, Math.min(byW, byH, 640)).toFixed(1) + 'px';
+    });
+  };
+  /* the index covers: the largest size at which the run of titles still fits its box */
+  L.fitFill = function (root) {
+    [].forEach.call((root || document).querySelectorAll('.lc-fill'), function (box) {
+      var run = box.firstElementChild, H = box.clientHeight, W = box.clientWidth; if (!run || !H || !W) return;
+      var lo = 14, hi = Math.min(420, H);
+      for (var k = 0; k < 18; k++) {
+        var m = (lo + hi) / 2; run.style.fontSize = m + 'px';
+        if (run.scrollHeight <= H && run.scrollWidth <= W + 1) lo = m; else hi = m;
+      }
+      run.style.fontSize = (lo * 0.97).toFixed(1) + 'px'; /* a little under the edge, where wrapping flips back and forth */
+    });
+  };
+  var COVER_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=IBM+Plex+Mono:wght@400;500';
   L.coverPage = function (ex) {
     var cp = ex.coverPage; if (!cp) return '';
-    var t = cp.theme || ex.theme.primary, hero = ex.hero, E = L.esc;
-    var heroImg = hero ? (hero.photo ? hero.photo.src : hero.cover.src) : null;
-    var src = cp.image ? cp.image.src : heroImg, ar = cp.image ? cp.image.ar : (hero && !hero.photo ? hero.cover.ar : (hero && hero.photo && hero.photo.ar) || 0.75);
-    var img = src ? '<img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false">' : '';
-    var tt = String(ex.title || 'Untitled'), hk = L.hk(tt), tc = L.tcls(tt);
-    var title = '<h1 class="lc-t ' + tc + ' ' + hk + '" data-r="up" data-d="80ms">' + E(tt) + '</h1>';
+    L.loadFonts([COVER_FONTS, PRETENDARD]);
+    var E = L.esc, hero = ex.hero, tt = String(ex.title || 'Untitled'), hk = L.hk(tt), n = ex.items.length;
+    var src = cp.image && cp.image.src, ar = cp.image ? cp.image.ar : 0.75;
+    /* every letter is its own span so it can swell under the pointer; lines are whole words */
+    var chars = function (s) { return Array.from(s).map(function (c) { return c === ' ' ? ' ' : '<span class="lc-ch">' + E(c) + '</span>'; }).join(''); };
+    var title = '<h1 class="lc-t ' + hk + '" data-fit="' + (cp.style === 'photo' ? 46 : 54) + '" aria-label="' + E(tt) + '" data-r="up" data-d="80ms">' +
+      L.titleLines(tt).map(function (l) { return '<span class="lc-w" aria-hidden="true">' + chars(l) + '</span>'; }).join('') + '</h1>';
+    var tags = '<div class="lc-tags lc-top" data-r="up"><span class="tg">Lecta</span><span class="tg">Curation</span><span class="tg">' + n + (n === 1 ? ' work' : ' works') + '</span>' +
+      (ex.curator ? '<span class="tg">Curated by ' + E(ex.curator) + '</span>' : '') + '</div>';
     var sub = ex.subtitle ? '<p class="lc-sub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '';
-    var n = ex.items.length, by = ex.curator ? 'Curated by ' + E(ex.curator) : 'Curation';
-    var count = n + (n === 1 ? ' work' : ' works');
-    var open = '<section class="lc lc-' + cp.style + (img ? '' : ' no-im') + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="' + P.cssVars(t) + '--iar:' + ar.toFixed(4) + '">';
-    if (cp.style === 'poster') {
-      return open + '<div class="lc-top" data-r="up"><span>' + by + '</span><span>' + count + '</span></div>' + title +
-        '<div class="lc-foot" data-r="up" data-d="200ms">' + (sub || '<span></span>') + (img ? '<div class="lc-im">' + img + '</div>' : '') + '</div></section>';
+    var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
+    var open = '<section class="lc lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="--iar:' + ar.toFixed(4) + '">';
+    if (cp.style === 'photo') {
+      return open + '<div class="lc-bg"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></div>' +
+        tags + '<div class="lc-foot">' + title + sub + '</div></section>';
     }
-    if (cp.style === 'field') {
-      return open + '<div class="lc-meta" data-r="up"><span>Curation</span><span>' + count + '</span></div>' +
-        '<div class="lc-shape" data-r="scale"><i></i>' + (img ? '<div class="lc-im">' + img + '</div>' : '') + '</div>' +
-        '<div class="lc-bot">' + title + '<div class="lc-side" data-r="up" data-d="200ms">' + sub + (ex.curator ? '<p class="lc-by">' + by + '</p>' : '') + '</div></div></section>';
+    if (cp.style === 'index' || cp.style === 'photoindex') {
+      /* the page filled with the works' titles: one run of type, set at whatever size makes it fill the page to
+         the edges, the curation's own title first at full strength. Hovering a title brings it up and shows that
+         work: its cover floats in the corner on paper, or becomes the whole background on the photo version. */
+      var list = ex.items.slice(0, 24), rows = [];
+      list.forEach(function (it, i) {
+        rows.push('<a class="lc-fi ' + L.hk(it.title) + '" href="#s-' + i + '" data-ri="' + i + '"><span class="lc-rt">' + E(it.title) + '</span><sup>' + (i < 9 ? '0' : '') + (i + 1) + '</sup></a>');
+      });
+      var photo = cp.style === 'photoindex', base = src ? { src: src } : (hero && pic(hero));
+      var layers = photo ? '<div class="lc-bgs" aria-hidden="true">' + (base ? '<img class="on" data-fi="base" referrerpolicy="no-referrer" src="' + E(base.src) + '" alt="" decoding="async" draggable="false">' : '') +
+        list.map(function (it, i) { var m = pic(it); return m ? '<img data-fi="' + i + '" referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" loading="lazy" draggable="false">' : ''; }).join('') + '</div>' : '';
+      var flt = photo ? '' : '<div class="lc-float" aria-hidden="true">' + list.map(function (it, i) {
+        var m = pic(it); if (!m) return '';
+        return '<figure class="lc-fl" data-fi="' + i + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">' +
+          '<figcaption><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b><span>' + E([it.creator, it.year].filter(Boolean).join(', ')) + '</span></figcaption></figure>';
+      }).join('') + '</div>';
+      var head = '<header class="lc-ih" data-r="up"><h1 class="lc-iht ' + hk + '">' + E(tt) + '</h1>' + sub.replace(' data-r="up" data-d="160ms"', '') + '</header>';
+      return open + layers + tags + head + '<nav class="lc-fill" data-r="up" data-d="120ms" aria-label="Works"><div class="lc-run">' + rows.join(' ') + '</div></nav>' + flt + '</section>';
     }
-    if (cp.style === 'vertical') {
-      return open + '<div class="lc-vt" data-r="up">' + title + '</div><div class="lc-col">' +
-        '<div class="lc-im" data-r="scale" data-d="120ms">' + img + '</div>' +
-        '<div class="lc-foot" data-r="up" data-d="200ms">' + (sub || '<span></span>') + '<p class="lc-by">' + by + '<br>' + count + '</p></div></div></section>';
+    var shown = ex.items.slice(0, 14);
+    var rebus = shown.map(function (it, i) {
+      var m = pic(it);
+      return '<a class="lc-ri" href="#s-' + i + '" data-ri="' + i + '"><span class="lc-rt ' + L.hk(it.title) + '">' + E(it.title) + '</span><sup>' + (i < 9 ? '0' : '') + (i + 1) + '</sup>' +
+        (m ? '<img class="lc-rimg" referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">' : '') + '</a>';
+    }).join(' ') + (n > shown.length ? ' <span class="lc-more">+' + (n - shown.length) + '</span>' : '');
+    var heroAt = hero ? Math.max(0, shown.indexOf(hero)) : 0;
+    var float = '<div class="lc-float" aria-hidden="true">' + shown.map(function (it, i) {
+      var m = pic(it); if (!m) return '';
+      return '<figure class="lc-fl' + (i === heroAt ? ' on' : '') + '" data-fi="' + i + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">' +
+        '<figcaption><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b><span>' + E([it.creator, it.year].filter(Boolean).join(', ')) + '</span></figcaption></figure>';
+    }).join('') + '</div>';
+    var wallImgs = ex.items.map(pic).filter(Boolean).slice(0, 10);
+    var wall = function (side) {
+      if (wallImgs.length < 2) return '';
+      var set = (side === 'r' ? wallImgs.slice().reverse() : wallImgs).map(function (m) { return '<img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">'; }).join('');
+      return '<div class="lc-wall lc-wall-' + side + '" aria-hidden="true"><div class="lc-wface"><div class="lc-wtrack" style="--wn:' + wallImgs.length + '">' + set + set + '</div></div></div>';
+    };
+    return open + wall('l') + wall('r') + '<div class="lc-body">' + tags + title + sub +
+      '<p class="lc-rebus" data-r="up" data-d="220ms">' + rebus + '</p></div>' + float + '</section>';
+  };
+  /* the cover's pointer behaviour: a hovered work floats its cover; titles refit when the window changes */
+  L.coverWire = function (app) {
+    var c = app.querySelector('#lc-cover'); if (!c) return;
+    var fit = function () { L.fit(c); L.fitFill(c); };
+    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    setTimeout(fit, 600); setTimeout(fit, 1600);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
+    var fb = c.querySelector('.lc-fill');
+    if (fb && root.ResizeObserver) {
+      /* refit whenever the box or the run changes size (a late font, the window), unless it already fits snugly */
+      var ro = new ResizeObserver(function () {
+        var run = fb.firstElementChild, H = fb.clientHeight; if (!run || !H) return;
+        if (run.scrollHeight > H || run.scrollHeight < H * 0.86) L.fitFill(c);
+      });
+      ro.observe(fb); if (fb.firstElementChild) ro.observe(fb.firstElementChild);
     }
-    /* photo */
-    return open + '<div class="lc-bg">' + img + '</div><div class="lc-ov"><p class="lc-by" data-r="up">' + by + ', ' + count + '</p>' + title + sub + '</div></section>';
+    if (!L._fitBound) { L._fitBound = true; var tm; root.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { L.fit(document); L.fitFill(document); }, 120); }); }
+    var fl = c.querySelector('.lc-float,.lc-bgs'); if (!fl) return;
+    var show = function (i) { [].forEach.call(fl.children, function (f) { f.classList.toggle('on', f.getAttribute('data-fi') === String(i)); }); };
+    var rest = fl.querySelector('.on') ? fl.querySelector('.on').getAttribute('data-fi') : null;
+    [].forEach.call(c.querySelectorAll('.lc-ri,.lc-fi[data-ri]'), function (a) {
+      a.addEventListener('mouseenter', function () { show(a.getAttribute('data-ri')); c.classList.add('hov'); });
+      a.addEventListener('focus', function () { show(a.getAttribute('data-ri')); c.classList.add('hov'); });
+    });
+    var reb = c.querySelector('.lc-rebus,.lc-fill');
+    if (reb) reb.addEventListener('mouseleave', function () { c.classList.remove('hov'); if (rest != null) show(rest); else show(-1); });
+  };
+
+  /* after a cover, each work page carries a magazine's furniture: a running head with the curation's name, the
+     work's section and its folio; a numbered caption under the first picture; and the writing set in justified,
+     hyphenated columns. It is added to whatever layout the template chose, so all three read as one magazine. */
+  L.magazine = function (app, ex) {
+    if (!app.querySelector('#lc-cover')) return;
+    var E = L.esc, n = ex.items.length, tt = String(ex.title || 'Untitled');
+    [].forEach.call(app.querySelectorAll('section[id^="s-"]'), function (sec) {
+      var i = +sec.getAttribute('data-i'), it = ex.items[i]; if (!it || sec.querySelector('.mg-run')) return;
+      var no = (i < 9 ? '0' : '') + (i + 1), tot = (n < 10 ? '0' : '') + n, med = L.mediumLabel(it);
+      sec.classList.add('mg');
+      sec.insertAdjacentHTML('afterbegin', '<div class="mg-run" aria-hidden="true"><span class="' + L.hk(tt) + '">Lecta, ' + E(tt) + '</span><span>' + E(med) + '</span><span>' + no + ' / ' + tot + '</span></div>');
+      sec.insertAdjacentHTML('beforeend', '<div class="mg-folio" aria-hidden="true"><b>' + no + '</b><span class="' + L.hk(it.title) + '">' + E(it.title) + '</span></div>');
+      var vis = sec.querySelector('a.cvw,a.im,.cv');
+      if (vis && vis.closest('a')) vis = vis.closest('a');
+      if (vis && !sec.querySelector('.mg-cap')) {
+        var line = [it.title, it.creator, it.year].filter(Boolean).map(function (x) { return E(x); }).join(', ');
+        vis.insertAdjacentHTML('afterend', '<p class="mg-cap"><b>Fig. ' + no + '</b> ' + line + '</p>');
+      }
+    });
   };
 
   /* every image the work brings to a page: its scenes, or the cover alone */
@@ -379,9 +589,9 @@
       return L.normalizeItem(rr, i);
     });
     /* the curation's own cover page: a style, and optionally an image the author uploads */
-    var cp0 = ex0.coverPage, cp = cp0 && cp0.style && cp0.style !== 'template' && L.COVER_STYLES.indexOf(cp0.style) > -1 ? {
-      style: cp0.style, image: cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
-      palette: cp0.palette && cp0.palette.length ? cp0.palette : null
+    var cp0 = external ? ex0.coverPage : null, cst = external ? L.coverStyle(cp0) : null, cp = cst ? {
+      style: cst, image: (cst === 'photo' || cst === 'photoindex') && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
+      palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null
     } : null;
     var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {
       if (r.img) cp.image.ar = clamp(r.img.naturalWidth / r.img.naturalHeight, 0.4, 2.6);
@@ -437,6 +647,8 @@
         r.setProperty('--xglow', t.glow); r.setProperty('--xsoft', t.soft); r.setProperty('--xtint', t.tint);
         opts.render(ex, app);
         if (ex.coverPage) app.insertAdjacentHTML('afterbegin', L.coverPage(ex));
+        L.coverWire(app);
+        L.magazine(app, ex);
         document.body.classList.toggle('show-labels', !!state.labels);
         if (!L.feed) preview(ex);
         L.last = ex;
