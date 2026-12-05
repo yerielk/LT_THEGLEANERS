@@ -128,8 +128,9 @@ export async function importExternalWorks(found: ExternalWork[], db: Db = getDb(
 }
 
 /**
- * Refetches works whose cached metadata has expired, oldest first. Meant to be called by a scheduled job.
+ * Refetches works whose cached metadata has expired, oldest first. Run daily by scripts/refresh-works.ts.
  * A work the source no longer answers for is left as it is and counted as failed.
+ * The refreshed works' inferred tags are recomputed, since their synopsis or genres may have changed.
  */
 export async function refreshExpiredWorks(deps: Deps & { limit?: number } = {}): Promise<{ refreshed: number; failed: number }> {
   const db = deps.db ?? getDb();
@@ -141,16 +142,19 @@ export async function refreshExpiredWorks(deps: Deps & { limit?: number } = {}):
     .orderBy(asc(works.metadataExpiresAt))
     .limit(deps.limit ?? 20);
   const out = { refreshed: 0, failed: 0 };
+  const refreshed: string[] = [];
   for (const row of due) {
     const source = z.enum(EXTERNAL_SOURCES).safeParse(row.externalSource);
     try {
       const found = source.success ? await fetchFromSource(deps.providers ?? defaultProviders(), source.data, row.externalId!, row.medium, row.title) : null;
       if (!found) { out.failed++; continue; }
       await db.update(works).set({ ...columns(found), updatedAt: now }).where(eq(works.id, row.id));
+      refreshed.push(row.id);
       out.refreshed++;
     } catch {
       out.failed++;
     }
   }
+  await refreshInferredTags(refreshed, db).catch(() => 0);
   return out;
 }

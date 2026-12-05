@@ -1,0 +1,25 @@
+name: refresh-metadata
+# Sources whose terms forbid keeping metadata (TMDB 90 days, Kakao books 1 day) are refetched once a day.
+on:
+  schedule:
+    - cron: "0 18 * * *"      # 03:00 KST
+  workflow_dispatch:          # Actions 탭에서 수동 실행도 가능
+
+concurrency:                  # 배포와 겹치지 않게
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh expired metadata over SSH
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy ubuntu@"$HOST" 'bash -s' < deploy/remote-refresh.sh

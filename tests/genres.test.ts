@@ -5,7 +5,7 @@ import { tagsFromGenres } from "../src/lib/recommendation/genre-tags";
 import { createTmdb } from "../src/lib/external/tmdb";
 import { createMusicBrainz, genresOf } from "../src/lib/external/musicbrainz";
 import { stamp, type ExternalWork } from "../src/lib/external/types";
-import { importExternalWorks } from "../src/lib/services/external-works";
+import { importExternalWorks, refreshExpiredWorks } from "../src/lib/services/external-works";
 import { refreshInferredTags } from "../src/lib/services/inferred-tags";
 import { works, workTags } from "../src/lib/schema";
 
@@ -75,5 +75,17 @@ describe("genre labels as taste evidence", () => {
     expect(keys(albumTags.map((t) => ({ key: t.tagKey })))).toEqual(["dreamy", "sonic_texture"]);
     expect(albumTags[0]).toMatchObject({ provenance: "EXTERNAL", reviewed: false, weight: 0.3, evidenceText: "inferred, genre: dream pop" });
     expect((await tagsOf(play.id)).map((t) => t.tagKey)).toEqual(["nuanced_characters"]);
+  });
+
+  it("recomputes a work's inferred tags when its expired metadata is refetched", async () => {
+    const db = await freshDb();
+    const film = work({ source: "TMDB", externalId: "movie:7", medium: "FILM" });
+    await importExternalWorks([film], db);
+    const fresh = { ...film, ...stamp("TMDB", new Date("2027-04-01T00:00:00.000Z")), genres: ["Horror"] };
+    const tmdb = { source: "TMDB" as const, media: ["FILM" as const], search: async () => [], lookup: async () => fresh };
+
+    expect(await refreshExpiredWorks({ db, providers: [tmdb], now: () => new Date("2027-04-01T00:00:00.000Z") })).toEqual({ refreshed: 1, failed: 0 });
+    const [row] = await db.select().from(works).where(eq(works.externalId, "movie:7"));
+    expect((await db.select().from(workTags).where(eq(workTags.workId, row.id))).map((t) => t.tagKey)).toEqual(["unsettling"]);
   });
 });
