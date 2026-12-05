@@ -157,6 +157,11 @@ Browse work can suggest curations containing the selected works. The Curation pa
 | `get_exhibition` | read | Public exhibitions for everyone; private drafts only for the owner (otherwise `UNAUTHORIZED` or `FORBIDDEN`) |
 | `recommend_for_exhibition` | read | `{exhibitionId, targetMedium?, limit?, likedReasons?}` → the same engine as the web app |
 | `create_exhibition_draft` | **write** | Needs a personal MCP key **and** `approvedByHuman: true`. The draft belongs to the key's owner. Takes 2–8 existing works with no duplicates. `requestId` makes it idempotent. Always creates a private `DRAFT`. |
+| `search_curations` | read | `{query?, limit?}` → public curations matching the title, description, works, notes, tags or curator, with links. Without a query, the featured ones |
+| `search_external_works` | read | `{query, medium?, limit?}` → works not yet in Lecta from TMDB, Kakao books, MusicBrainz, KOPIS and 서울시 (whichever have keys configured). Saves nothing; a failing source is listed in `failedSources` |
+| `import_external_work` | **write** | `{source, externalId, medium, title?}` + key + `approvedByHuman: true` → adds the work to the catalog and returns its Lecta work ID. Metadata is refetched from the source, never taken from the arguments. Repeating it returns the same ID |
+| `get_my_library` | read (key) | The key owner's liked works and curations, and their shelves |
+| `save_to_library` | **write** | `{targetType: WORK\|CURATION, targetId, action: like\|save}` + key + `approvedByHuman: true`. Only adds: a repeat leaves it as it is (`alreadyThere: true`) instead of toggling it off like the web button |
 
 Errors come back as `isError: true` with `{error: {code, message, retryable}}`. The codes are `WORK_NOT_FOUND`, `EXHIBITION_NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN`, `VALIDATION_ERROR`, `CONFLICT`, `RECOMMENDATION_EMPTY` and `SERVICE_UNAVAILABLE`. Every call is logged to `agent_activity`, without secrets, and shown in `/agent-lab`.
 
