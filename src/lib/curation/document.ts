@@ -16,8 +16,11 @@ export const curationItemSchema = z.object({
   scenes: z.array(image.extend({ caption: text(120), ar: z.number().positive().max(100).nullable().optional() })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "poster", "field", "vertical", "photo"] as const;
-/** The curation's own cover page. "template" keeps the template's opening with no extra page. */
+export const COVER_STYLES = ["template", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
+/**
+ * The curation's own cover page. With no setting the cover is typographic, or the uploaded photo when there is one.
+ * "template" keeps the template's opening with no extra page. poster/field/vertical are older styles, shown as type or photo.
+ */
 export const coverPageSchema = z.object({
   style: z.enum(COVER_STYLES).default("template"),
   image: image.nullable().default(null),
@@ -26,12 +29,30 @@ export const coverPageSchema = z.object({
 export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"] as const;
 export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
-/** Font presets (all SIL Open Font License) and text sizes, applied the same way in every template. */
+/** Faces the templates can load (all SIL Open Font License); each pairs a Latin and a Hangul font. Keep in step with L.FACES. */
+export const TYPE_FACES = ["bodoni", "instrument", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
+/** Text roles the author can style one by one. Keep in step with L.ROLES. */
+export const TYPE_ROLES = ["coverTitle", "coverSub", "note", "heading", "body", "quote", "label"] as const;
+export const roleStyleSchema = z.object({
+  font: z.enum(TYPE_FACES).optional(),
+  size: z.enum(["xs", "sm", "md", "lg", "xl"]).optional(),
+  weight: z.enum(["light", "regular", "bold", "black"]).optional(),
+  tracking: z.enum(["tight", "normal", "wide", "wider"]).optional(),
+  case: z.enum(["none", "upper"]).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+  italic: z.boolean().optional(),
+});
+const rolesSchema = z.object(Object.fromEntries(TYPE_ROLES.map((r) => [r, roleStyleSchema.optional()])) as Record<(typeof TYPE_ROLES)[number], z.ZodOptional<typeof roleStyleSchema>>);
+/**
+ * Typography, applied the same way in every template. title/body/titleSize/bodySize are the older presets and
+ * act as defaults; roles style each text role on its own and win over them.
+ */
 export const typographySchema = z.object({
   title: z.enum(TITLE_FONTS).default("template"),
   body: z.enum(BODY_FONTS).default("template"),
   titleSize: z.enum(SIZES).default("md"),
   bodySize: z.enum(SIZES).default("md"),
+  roles: rolesSchema.default({}),
 });
 export const curationDocumentSchema = z.object({
   title: z.string().trim().max(120).default(""), subtitle: text(160), curator: text(60), intro: text(50000),

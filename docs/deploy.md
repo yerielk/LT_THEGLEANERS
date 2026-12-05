@@ -67,6 +67,15 @@ dc up -d web
 git pull && dc up -d --build && dc run --rm mcp npm run db:setup
 ```
 
+외부 카탈로그 메타데이터는 약관상 보관 기한이 있다(TMDB 90일, 카카오 책 1일). `.github/workflows/refresh-metadata.yml`이 매일 03:00(KST)에 SSH로 `npm run catalog:refresh`를 실행해 기한이 지난 작품을 다시 받아 온다. Actions 탭에서 수동으로도 돌릴 수 있다.
+
+시드(손으로 넣은 132개)와 같은 작품이 외부 카탈로그에서 한 번 더 들어온 경우("Parasite"와 TMDB "기생충")는 아래로 확인하고 합친다. 기본은 목록만 출력하고, `--apply`를 붙이면 합친다. 합치기 전에 백업을 먼저 받는다.
+
+```bash
+dc run --rm -T mcp npm run catalog:dedupe </dev/null
+dc run --rm -T mcp npm run catalog:dedupe -- --apply </dev/null
+```
+
 매일 백업(crontab 예시, 7일 보관):
 
 ```bash

@@ -46,8 +46,8 @@ for (const [label, provider, want, medium] of jobs) {
   const started = Date.now();
   try {
     const found = await provider.popular!(want, medium);
-    const { created, updated } = await importExternalWorks(found, getDb());
-    console.log(`[catalog:import] ${label}: ${found.length} fetched, ${created} new, ${updated} refreshed (${Math.round((Date.now() - started) / 1000)}s)`);
+    const { created, updated, skipped } = await importExternalWorks(found, getDb());
+    console.log(`[catalog:import] ${label}: ${found.length} fetched, ${created} new, ${updated} refreshed, ${skipped} already in the catalog by hand (${Math.round((Date.now() - started) / 1000)}s)`);
   } catch (e) {
     failed++;
     console.log(`[catalog:import] ${label}: FAILED, ${e instanceof Error ? e.message : String(e)}`);
@@ -73,8 +73,8 @@ if (booksFile) {
       if (hit) found.set(hit.externalId, hit);
       else missed.push(`${title} / ${author}`);
     }
-    const { created, updated } = await importExternalWorks([...found.values()], getDb());
-    console.log(`[catalog:import] books: ${tried} of ${wanted.length} listed tried, ${found.size} found, ${created} new, ${updated} refreshed (${Math.round((Date.now() - started) / 1000)}s)`);
+    const { created, updated, skipped } = await importExternalWorks([...found.values()], getDb());
+    console.log(`[catalog:import] books: ${tried} of ${wanted.length} listed tried, ${found.size} found, ${created} new, ${updated} refreshed, ${skipped} already in the catalog by hand (${Math.round((Date.now() - started) / 1000)}s)`);
     if (missed.length) console.log(`[catalog:import] books not found on Kakao (${missed.length}):\n  ${missed.join("\n  ")}`);
   } catch (e) {
     failed++;
