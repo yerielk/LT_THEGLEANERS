@@ -134,6 +134,8 @@ export default async function Home() {
           <li><span><code>find_related_works</code> 작품이나 전시를 근거로 다른 매체의 작품을 추천해요.</span></li>
           <li><span><code>get_exhibition</code> 공개 전시, 또는 키가 있으면 내 초안을 읽어요.</span></li>
           <li><span><code>create_exhibition_draft</code> 승인 후 비공개 초안을 저장하고 다시 읽어 확인해요.</span></li>
+          <li><span><code>search_external_works</code> 카탈로그에 없는 작품을 바깥 데이터베이스에서 찾아와요.</span></li>
+          <li><span><code>save_to_library</code> 대화하다 마음에 든 작품을, 승인 후 내 보관함에 담아요.</span></li>
         </ol>
       </section>
     </>

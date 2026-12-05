@@ -8,8 +8,16 @@ import type { Actor } from "../src/lib/services/actor";
 import { getDb, newId } from "../src/lib/db";
 import { agentActivity } from "../src/lib/schema";
 import { MEDIA } from "../src/lib/validators";
+import { searchCurations } from "../src/lib/services/curations";
+import { externalSearchQuerySchema, saveExternalWork, withoutSaved } from "../src/lib/services/external-works";
+import { searchExternal } from "../src/lib/external/registry";
+import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, type ExternalProvider } from "../src/lib/external/types";
+import { getLibrary, reactionState, toggleLike, toggleSave } from "../src/lib/services/library";
 
-export const TOOL_NAMES = ["search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft"] as const;
+export const TOOL_NAMES = [
+  "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
+  "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
+] as const;
 
 const appUrl = () => (process.env.LECTA_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 
@@ -41,16 +49,30 @@ async function run(actor: Actor, tool: string, fn: () => Promise<{ data: Record<
 }
 
 const loose = <T extends z.ZodRawShape>(shape: T) => z.looseObject(shape);
+const clip = (text: string | null | undefined, n: number) => (text && text.length > n ? `${text.slice(0, n - 1)}…` : text ?? null);
+
+/** Write tools act as the key's owner, and only after the person said yes to this exact write. */
+function requireKeyAndApproval(actor: Actor, tool: string, approvedByHuman: boolean) {
+  if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", `${tool} requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.`);
+  if (approvedByHuman !== true) throw new LectaError("FORBIDDEN", "Human approval is required before writing. Ask the user to confirm, then call again with approvedByHuman=true.");
+}
+
+export interface ServerDeps {
+  /** External catalogs to search; tests pass fakes. Defaults to TMDB, Kakao books, MusicBrainz, KOPIS, 서울시 문화행사. */
+  providers?: ExternalProvider[];
+}
 
 /** Builds one McpServer bound to the caller's actor. Called per request by createMcpHandler. */
-export function buildServer(actor: Actor): McpServer {
+export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
   const server = new McpServer(
     { name: "lecta", version: "0.1.0" },
     {
       instructions:
-        "Lecta is a cultural taste archive. Use search_works to find real catalog IDs, get_exhibition to read an exhibition, " +
-        "recommend_for_exhibition for explainable cross-medium recommendations, and create_exhibition_draft (requires a bearer key AND explicit human approval) to save a private draft. " +
-        "After writing, call get_exhibition to verify the persisted state.",
+        "Lecta is a cultural taste archive. Use search_works to find real catalog IDs, get_exhibition to read an exhibition (curations are exhibitions), " +
+        "search_curations to find public curations by keyword, and recommend_for_exhibition for explainable cross-medium recommendations. " +
+        "When a work is not in the catalog, search_external_works looks in outside catalogs (TMDB, Kakao books, MusicBrainz, KOPIS) and import_external_work adds one so it gets a Lecta work ID. " +
+        "get_my_library reads the key owner's likes and shelves. Writes (create_exhibition_draft, import_external_work, save_to_library) require a personal bearer key AND explicit human approval. " +
+        "After writing, read back (get_exhibition, get_my_library) to verify the persisted state.",
     },
   );
 
@@ -209,6 +231,160 @@ export function buildServer(actor: Actor): McpServer {
           verificationHint: `Call get_exhibition with exhibitionId="${exhibition.id}" to confirm the persisted title and items.`,
         };
         return { data, target: ["exhibition", exhibition.id], requestId: input.requestId, summary: { created, itemCount: data.itemCount } };
+      }),
+  );
+
+  server.registerTool(
+    "search_curations",
+    {
+      title: "Search curations",
+      description:
+        "Find public curations (exhibitions people made in Lecta) by keyword. Matches the title, description, the works inside, curator notes, taste tags and the curator's name. " +
+        "Without a query, lists the featured curations. Read one in full with get_exhibition.",
+      inputSchema: z.object({
+        query: z.string().max(80).optional().describe("e.g. '그리움', 'Ishiguro', 'In the Mood for Love'"),
+        limit: z.number().int().min(1).max(20).optional().describe("Default 8"),
+      }),
+      outputSchema: loose({ curations: z.array(loose({ id: z.string() })), total: z.number() }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ query, limit }) =>
+      run(actor, "search_curations", async () => {
+        const { curations, total } = await searchCurations({ q: query, limit: limit ?? 8 }, actor);
+        const data = {
+          curations: curations.map(({ curation: c, matched }) => ({
+            id: c.id, number: c.number, title: c.title, description: clip(c.description, 200),
+            curator: c.curationData?.curator || c.ownerName, itemCount: c.items.length, matched,
+            works: c.items.slice(0, 8).map((i) => ({ workId: i.workId, title: i.work.title, medium: i.work.medium })),
+            url: `${appUrl()}/exhibitions/${c.id}`,
+          })),
+          total,
+        };
+        return { data, summary: { query, returned: data.curations.length } };
+      }),
+  );
+
+  server.registerTool(
+    "search_external_works",
+    {
+      title: "Search outside catalogs",
+      description:
+        "For works that search_works cannot find: searches outside catalogs (TMDB for film/series, Kakao books, MusicBrainz for albums/tracks, KOPIS and 서울시 for performances/exhibitions). " +
+        "Works already in Lecta are left out. Nothing is saved: to use a result in other tools, call import_external_work with its source, externalId and medium. " +
+        "A source that is down or not configured is listed in failedSources; the others still answer.",
+      inputSchema: z.object({
+        query: z.string().trim().min(1).max(80).describe("Title or creator, e.g. 'Decision to Leave', '한강 소년이 온다'"),
+        medium: z.enum(EXTERNAL_MEDIA).optional().describe("Ask only the sources for one medium"),
+        limit: z.number().int().min(1).max(20).optional().describe("Per source. Default 8"),
+      }),
+      outputSchema: loose({ works: z.array(loose({ source: z.string(), externalId: z.string() })), failedSources: z.array(loose({})) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ query, medium, limit }) =>
+      run(actor, "search_external_works", async () => {
+        const params = externalSearchQuerySchema.parse({ q: query, medium, limit: limit ?? 8 });
+        const { works, failedSources } = await searchExternal(params, deps.providers);
+        const fresh = await withoutSaved(works);
+        const data = {
+          works: fresh.map((w) => ({
+            source: w.source, externalId: w.externalId, medium: w.medium, title: w.title, originalTitle: w.originalTitle,
+            creator: w.creator, releaseYear: w.releaseYear, synopsis: clip(w.synopsis, 240), album: w.album ?? null,
+            venue: w.event?.venue ?? null, startDate: w.event?.startDate ?? null, endDate: w.event?.endDate ?? null,
+            sourceUrl: w.sourceUrl, attribution: SOURCE_POLICY[w.source].attribution,
+          })),
+          failedSources,
+          next: "To use one of these, call import_external_work with its source, externalId and medium (after the user agrees).",
+        };
+        return { data, summary: { query, medium, returned: data.works.length, failed: failedSources.map((f) => f.source) } };
+      }),
+  );
+
+  server.registerTool(
+    "import_external_work",
+    {
+      title: "Import an outside work (WRITE — needs human approval)",
+      description:
+        "WRITE. Adds one work found by search_external_works to Lecta's catalog and returns its Lecta work ID, usable in every other tool. " +
+        "The metadata is fetched again from the source itself, never taken from your arguments. Safe to repeat: importing a work that is already there returns the same ID. " +
+        "Requires `Authorization: Bearer <personal MCP key>` AND approvedByHuman=true after the human confirmed this work.",
+      inputSchema: z.object({
+        source: z.enum(EXTERNAL_SOURCES),
+        externalId: z.string().trim().min(1).max(128),
+        medium: z.enum(EXTERNAL_MEDIA),
+        title: z.string().trim().max(200).optional().describe("Only needed for SEOUL_CULTURE, which cannot look a work up by id alone"),
+        approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
+      }),
+      outputSchema: loose({ workId: z.string(), created: z.boolean() }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ approvedByHuman, ...input }) =>
+      run(actor, "import_external_work", async () => {
+        requireKeyAndApproval(actor, "import_external_work", approvedByHuman);
+        const { work, created } = await saveExternalWork(input, actor, { providers: deps.providers });
+        const data = {
+          workId: work.id, created, title: work.title, creator: work.creator, medium: work.medium, releaseYear: work.releaseYear,
+          workUrl: `${appUrl()}/works/${work.id}`,
+        };
+        return { data, target: ["work", work.id], summary: { created, source: input.source } };
+      }),
+  );
+
+  server.registerTool(
+    "get_my_library",
+    {
+      title: "Get my library",
+      description:
+        "Reads the key owner's own library: the works and curations they liked, and their shelves (the default shelf is 보관함). " +
+        "Use it to learn their taste before recommending, or to verify a save_to_library call. Requires `Authorization: Bearer <personal MCP key>`.",
+      inputSchema: z.object({}),
+      outputSchema: loose({ liked: loose({}), shelves: z.array(loose({ id: z.string() })) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () =>
+      run(actor, "get_my_library", async () => {
+        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "get_my_library requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        const lib = await getLibrary(actor);
+        const works = (ws: typeof lib.liked.works) => ws.map((w) => ({ workId: w.id, title: w.title, creator: w.creator, medium: w.medium, tagKeys: w.tagKeys }));
+        const curations = (cs: typeof lib.liked.curations) => cs.map((c) => ({ id: c.id, title: c.title, curator: c.curationData?.curator || c.ownerName }));
+        const data = {
+          liked: { works: works(lib.liked.works), curations: curations(lib.liked.curations) },
+          shelves: lib.shelves.map((sh) => ({ id: sh.id, name: sh.name, isDefault: sh.isDefault, works: works(sh.works), curations: curations(sh.curations) })),
+        };
+        return { data, summary: { likedWorks: data.liked.works.length, shelves: data.shelves.length } };
+      }),
+  );
+
+  server.registerTool(
+    "save_to_library",
+    {
+      title: "Like or save to my library (WRITE — needs human approval)",
+      description:
+        "WRITE. Likes a work or curation (\"this is my taste\", feeds recommendations) or saves it to the key owner's default shelf (보관함, to come back to). " +
+        "Only adds: if it is already liked or saved, nothing changes and alreadyThere=true. Get IDs from search_works, import_external_work or search_curations. " +
+        "Requires `Authorization: Bearer <personal MCP key>` AND approvedByHuman=true after the human confirmed it. Verify with get_my_library.",
+      inputSchema: z.object({
+        targetType: z.enum(["WORK", "CURATION"]),
+        targetId: z.string().trim().min(3).max(80),
+        action: z.enum(["like", "save"]).describe("like = my taste, save = keep it on my shelf"),
+        approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
+      }),
+      outputSchema: loose({ targetId: z.string(), liked: z.boolean(), saved: z.boolean(), alreadyThere: z.boolean() }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ targetType, targetId, action, approvedByHuman }) =>
+      run(actor, "save_to_library", async () => {
+        requireKeyAndApproval(actor, "save_to_library", approvedByHuman);
+        // the library only has toggles; check first so a repeated call never takes a like or save away
+        const before = await reactionState(targetType, targetId, actor);
+        const alreadyThere = action === "like" ? before.liked : before.saved;
+        let shelf: { id: string; name: string } | null = null;
+        if (!alreadyThere) {
+          if (action === "like") await toggleLike({ targetType, targetId }, actor);
+          else shelf = (await toggleSave({ targetType, targetId }, actor)).shelf;
+        }
+        const after = await reactionState(targetType, targetId, actor);
+        const data = { targetType, targetId, action, alreadyThere, liked: after.liked, saved: after.saved, likes: after.likes, shelf };
+        return { data, target: [targetType === "WORK" ? "work" : "exhibition", targetId], summary: { action, alreadyThere } };
       }),
   );
 
