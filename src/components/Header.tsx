@@ -21,7 +21,7 @@ export function Header({ demo, user, showLab }: { demo: boolean; user: { name: s
         </div>
         <nav className="nav" aria-label="Main">
           {NAV.filter((n) => showLab || n.href !== "/agent-lab").map((n) => (
-            <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined} className={n.small ? "hide-sm" : undefined}>
+            <Link key={n.href} href={n.href} data-tour={`nav-${n.href.slice(1)}`} aria-current={path.startsWith(n.href) ? "page" : undefined} className={n.small ? "hide-sm" : undefined}>
               {n.xs ? <><span className="hide-xs">{n.label}</span><span className="show-xs">{n.xs}</span></> : n.label}
             </Link>
           ))}

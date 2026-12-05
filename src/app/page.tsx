@@ -36,7 +36,7 @@ export default async function Home() {
                 영화, 시리즈, 책, 앨범. 좋아하는 작품을 고르고 왜 좋았는지 한 줄을 남기면, 그것들은 하나의 방이 됩니다.
                 Lecta는 그 방을 읽고, 벽에 걸릴 다음 작품을 찾아 줍니다.
               </p>
-              <div style={{ display: "flex", gap: 22, alignItems: "center", flexWrap: "wrap" }}>
+              <div data-tour="home-actions" style={{ display: "flex", gap: 22, alignItems: "center", flexWrap: "wrap" }}>
                 <Link className="btn" href="/discover">Explore the collection</Link>
                 <Link className="btn-ghost" href="/exhibitions/new">Make a curation</Link>
               </div>
@@ -49,7 +49,7 @@ export default async function Home() {
         const wall = { ...wallFor(pick.number), ...coverTheme(pick.number, pick.items.map((i) => i.work)) };
         return (
           <section className="panorama" aria-labelledby="pick-title" style={{ "--room": wall.hex, "--room-ink": wall.ink } as CSSProperties}>
-            <div className="wrap panorama-head">
+            <div className="wrap panorama-head" data-tour="home-pick">
               <div>
                 <p className="panorama-kicker">{personalised ? "취향에 맞춘 추천 큐레이션" : "오늘의 추천 큐레이션"} / Room {String(pick.number).padStart(2, "0")}</p>
                 <h2 id="pick-title" className="room-title">{pick.title}</h2>
@@ -107,7 +107,7 @@ export default async function Home() {
         </section>
       )}
 
-      <section className="moods-band wrap">
+      <section className="moods-band wrap" data-tour="home-moods">
         <div className="rooms-head" style={{ marginBottom: 0 }}>
           <h2 className="h2">Browse by mood</h2>
           <div className="media-index">{counts.map(({ m, n }) => <Link key={m} href={`/discover?medium=${m}`}>{MEDIUM_PLURAL[m]}<sup>{n}</sup></Link>)}</div>

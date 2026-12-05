@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { GlobalSelectionShelf } from "@/components/SelectionShelf";
+import { Tutorial } from "@/components/Tutorial";
 import { canUseAgentLab, webActor } from "@/lib/services/web-actor";
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main id="main">{children}</main>
           <Footer showLab={canUseAgentLab(actor)} />
           <GlobalSelectionShelf />
+          <Tutorial />
         </body>
       </html>
     </ViewTransitions>

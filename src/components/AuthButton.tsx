@@ -10,7 +10,7 @@ export function AuthButton({ user }: { user: { name: string } | null }) {
 
   if (user) {
     return (
-      <button type="button" className="text-btn" disabled={busy} onClick={async () => {
+      <button type="button" className="text-btn" data-tour="auth" disabled={busy} onClick={async () => {
         setBusy(true);
         await authClient.signOut();
         router.refresh();
@@ -22,7 +22,7 @@ export function AuthButton({ user }: { user: { name: string } | null }) {
   }
   // Kakao sign-in creates the account on first use, so one button covers both
   return (
-    <button type="button" className="btn btn-sm" disabled={busy} title="카카오 계정으로 로그인 또는 가입" onClick={async () => {
+    <button type="button" className="btn btn-sm" data-tour="auth" disabled={busy} title="카카오 계정으로 로그인 또는 가입" onClick={async () => {
       setBusy(true);
       // first sign-in only: Better Auth sends brand-new accounts to the taste survey, then back here
       await authClient.signIn.social({ provider: "kakao", callbackURL: path, newUserCallbackURL: `/welcome?next=${encodeURIComponent(path)}` });
