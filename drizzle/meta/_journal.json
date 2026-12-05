@@ -43,6 +43,13 @@
       "when": 1795956648483,
       "tag": "0005_wooden_leopardon",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796455268311,
+      "tag": "0006_work_genres",
+      "breakpoints": true
     }
   ]
 }

@@ -20,14 +20,16 @@ const RETRY_AFTER_MS = 2000;
 const MEDIA = ["ALBUM", "TRACK"] as const;
 
 interface ArtistCredit { name: string; joinphrase?: string }
-interface ReleaseGroup {
+/** `genres` come with a lookup that asks for them; search results carry the free-form `tags`, genres among them. */
+interface Tagged { genres?: { name: string; count?: number }[]; tags?: { name: string; count?: number }[] }
+interface ReleaseGroup extends Tagged {
   id: string;
   title: string;
   "first-release-date"?: string;
   "secondary-types"?: string[];
   "artist-credit"?: ArtistCredit[];
 }
-interface Recording {
+interface Recording extends Tagged {
   id: string;
   title: string;
   "first-release-date"?: string;
@@ -50,6 +52,14 @@ export function userAgent(env: Record<string, string | undefined> = process.env)
 
 const credit = (c?: ArtistCredit[]) => (c ?? []).map((a) => a.name + (a.joinphrase ?? "")).join("");
 const year = (d?: string) => (d && /^\d{4}/.test(d) ? Number(d.slice(0, 4)) : null);
+const MAX_GENRES = 8;
+/** Genre names, most voted first. Tags are free-form, so the ones nobody seconded are dropped when others were. */
+export function genresOf(x: Tagged): string[] {
+  const list = x.genres?.length ? x.genres : (x.tags ?? []);
+  const top = Math.max(0, ...list.map((g) => g.count ?? 0));
+  return [...list].filter((g) => g.name?.trim() && (top < 2 || (g.count ?? 0) >= 2))
+    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0)).slice(0, MAX_GENRES).map((g) => g.name.trim().toLowerCase());
+}
 const escapeLucene = (q: string) => q.replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, "\\$&");
 
 /** Cover Art Archive redirects to the image, or answers 404 when the release group has no cover. */
@@ -84,6 +94,7 @@ function fromReleaseGroup(g: ReleaseGroup, now: Date): ExternalWork {
     synopsis: null,
     artwork: cover(g.id),
     sourceUrl: `https://musicbrainz.org/release-group/${g.id}`,
+    genres: genresOf(g),
   };
 }
 
@@ -103,6 +114,7 @@ function fromRecording(r: Recording, now: Date): ExternalWork {
     artwork: cover(group?.id),
     sourceUrl: `https://musicbrainz.org/recording/${r.id}`,
     album: group?.title ?? null,
+    genres: genresOf(r),
   };
 }
 
@@ -182,12 +194,12 @@ export function createMusicBrainz(opts: MusicBrainzOptions = {}): ExternalProvid
     if (!res.ok) throw new LectaError("SERVICE_UNAVAILABLE", `ListenBrainz answered ${res.status}`);
     const body = (await res.json()) as { payload?: { recordings?: TopRecording[] } };
     const top = spreadTracks(body.payload?.recordings ?? []).slice(0, want);
-    // the ranking has no dates either: same batched lookup as for albums
-    const years = new Map<string, string | undefined>();
+    // the ranking has no dates or genres either: same batched lookup as for albums
+    const found = new Map<string, Recording>();
     for (let i = 0; i < top.length; i += YEAR_BATCH) {
       const ids = top.slice(i, i + YEAR_BATCH).map((t) => t.recording_mbid!);
       const data = await get<{ recordings?: Recording[] }>(`/recording?query=${encodeURIComponent(`rid:(${ids.join(" OR ")})`)}&fmt=json&limit=${YEAR_BATCH}`).catch(() => null);
-      for (const r of data?.recordings ?? []) years.set(r.id, r["first-release-date"]);
+      for (const r of data?.recordings ?? []) found.set(r.id, r);
     }
     return top.map((t) => ({
       ...stamp("MUSICBRAINZ", new Date(now())),
@@ -196,11 +208,12 @@ export function createMusicBrainz(opts: MusicBrainzOptions = {}): ExternalProvid
       title: t.track_name!,
       originalTitle: null,
       creator: t.artist_name ?? "",
-      releaseYear: year(years.get(t.recording_mbid!)),
+      releaseYear: year(found.get(t.recording_mbid!)?.["first-release-date"]),
       synopsis: null,
       artwork: releaseCover(t.caa_release_mbid),
       sourceUrl: `https://musicbrainz.org/recording/${t.recording_mbid}`,
       album: t.release_name ?? null,
+      genres: genresOf(found.get(t.recording_mbid!) ?? {}),
     }));
   }
 
@@ -215,14 +228,17 @@ export function createMusicBrainz(opts: MusicBrainzOptions = {}): ExternalProvid
       if (!res.ok) throw new LectaError("SERVICE_UNAVAILABLE", `ListenBrainz answered ${res.status}`);
       const body = (await res.json()) as { payload?: { release_groups?: { release_group_mbid?: string; release_group_name?: string; artist_name?: string }[] } };
       const top = (body.payload?.release_groups ?? []).filter((g) => g.release_group_mbid && g.release_group_name);
-      // the ranking has no dates: ask MusicBrainz for them a batch at a time, and go without a year if it will not answer
-      const years = new Map<string, string | undefined>();
+      // the ranking has no dates or genres: ask MusicBrainz for them a batch at a time, and go without if it will not answer
+      const found = new Map<string, ReleaseGroup>();
       for (let i = 0; i < top.length; i += YEAR_BATCH) {
         const ids = top.slice(i, i + YEAR_BATCH).map((g) => g.release_group_mbid!);
         const data = await get<{ "release-groups"?: ReleaseGroup[] }>(`/release-group?query=${encodeURIComponent(`rgid:(${ids.join(" OR ")})`)}&fmt=json&limit=${YEAR_BATCH}`).catch(() => null);
-        for (const g of data?.["release-groups"] ?? []) years.set(g.id, g["first-release-date"]);
+        for (const g of data?.["release-groups"] ?? []) found.set(g.id, g);
       }
-      return top.map((g) => fromReleaseGroup({ id: g.release_group_mbid!, title: g.release_group_name!, "first-release-date": years.get(g.release_group_mbid!), "artist-credit": [{ name: g.artist_name ?? "" }] }, new Date(now())));
+      return top.map((g) => {
+        const hit = found.get(g.release_group_mbid!);
+        return fromReleaseGroup({ id: g.release_group_mbid!, title: g.release_group_name!, "first-release-date": hit?.["first-release-date"], "artist-credit": [{ name: g.artist_name ?? "" }], tags: hit?.tags }, new Date(now()));
+      });
     },
     async search({ q, medium, limit = 10 }: ExternalSearchParams) {
       const text = q.trim();
@@ -237,11 +253,11 @@ export function createMusicBrainz(opts: MusicBrainzOptions = {}): ExternalProvid
     async lookup(externalId: string, medium: ExternalMedium) {
       if (!/^[0-9a-f-]{36}$/i.test(externalId)) return null;
       if (medium === "ALBUM") {
-        const g = await get<ReleaseGroup>(`/release-group/${externalId}?inc=artist-credits&fmt=json`);
+        const g = await get<ReleaseGroup>(`/release-group/${externalId}?inc=artist-credits+genres&fmt=json`);
         return g ? fromReleaseGroup(g, new Date(now())) : null;
       }
       if (medium === "TRACK") {
-        const r = await get<Recording>(`/recording/${externalId}?inc=artist-credits+releases+release-groups&fmt=json`);
+        const r = await get<Recording>(`/recording/${externalId}?inc=artist-credits+releases+release-groups+genres&fmt=json`);
         return r ? fromRecording(r, new Date(now())) : null;
       }
       return null;

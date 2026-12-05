@@ -54,20 +54,20 @@ describe("saving an external work", () => {
   beforeEach(async () => { db = await freshDb(); });
 
   it("stores what the source says, with its licence, expiry and attribution", async () => {
-    const tmdb = fake("TMDB", ["FILM"], [work("TMDB", "movie:496243", "FILM", { title: "기생충", creator: "봉준호", releaseYear: 2019 })]);
-    const { work: saved, created } = await saveExternalWork({ source: "TMDB", externalId: "movie:496243", medium: "FILM" }, demo, { db, providers: [tmdb] });
+    const tmdb = fake("TMDB", ["FILM"], [work("TMDB", "movie:21575", "FILM", { title: "마더", creator: "봉준호", releaseYear: 2009 })]);
+    const { work: saved, created } = await saveExternalWork({ source: "TMDB", externalId: "movie:21575", medium: "FILM" }, demo, { db, providers: [tmdb] });
 
     expect(created).toBe(true);
     expect(saved).toMatchObject({
-      medium: "FILM", title: "기생충", creator: "봉준호", releaseYear: 2019, metadataStatus: "VERIFIED", tags: [], event: null,
+      medium: "FILM", title: "마더", creator: "봉준호", releaseYear: 2009, metadataStatus: "VERIFIED", tags: [], event: null,
       artwork: { url: "https://img.example/a.jpg", credit: "TMDB" },
       source: { name: "TMDB", attribution: "This product uses the TMDB API but is not endorsed or certified by TMDB." },
     });
     const [row] = await db.select().from(works).where(eq(works.id, saved.id));
-    expect(row).toMatchObject({ externalSource: "TMDB", externalId: "movie:496243", license: "TMDB API Terms of Use (non-commercial)" });
+    expect(row).toMatchObject({ externalSource: "TMDB", externalId: "movie:21575", license: "TMDB API Terms of Use (non-commercial)" });
     expect(row.metadataExpiresAt?.toISOString()).toBe("2027-02-10T00:00:00.000Z");
     // it is now part of the catalog: searchable, and it can hang in a room
-    expect((await searchWorks({ q: "기생충" }, db)).works.map((w) => w.id)).toContain(saved.id);
+    expect((await searchWorks({ q: "마더" }, db)).works.map((w) => w.id)).toContain(saved.id);
     expect(await code(createExhibition({ title: "room", workIds: [saved.id, "w_film_aftersun"] }, demo))).toBe("NO_ERROR");
   });
 
@@ -175,9 +175,9 @@ describe("seeding the catalog with well-known works", () => {
   it("imports a batch once, and only refreshes it when run again", async () => {
     const db = await freshDb();
     const batch = [work("TMDB", "movie:1", "FILM"), work("MUSICBRAINZ", "11111111-2222-3333-4444-555555555555", "ALBUM"), work("SEOUL_CULTURE", "160148", "EXHIBITION")];
-    expect(await importExternalWorks(batch, db)).toEqual({ created: 3, updated: 0 });
+    expect(await importExternalWorks(batch, db)).toEqual({ created: 3, updated: 0, skipped: 0 });
     batch[0] = { ...batch[0], title: "renamed" };
-    expect(await importExternalWorks(batch, db)).toEqual({ created: 0, updated: 3 });
+    expect(await importExternalWorks(batch, db)).toEqual({ created: 0, updated: 3, skipped: 0 });
     expect((await db.select().from(works).where(eq(works.externalId, "movie:1"))).map((r) => r.title)).toEqual(["renamed"]);
   });
 

@@ -81,6 +81,8 @@ export const externalWorkSchema = z.object({
   sourceUrl: z.string().url().nullable(),
   /** Only for TRACK: the album or single the track was released on. */
   album: z.string().nullable().optional(),
+  /** The source's genre labels as it spells them (TMDB genre names in English, MusicBrainz genres and tags). */
+  genres: z.array(z.string().min(1)).optional(),
   license: z.string().min(1),
   fetchedAt: isoDate,
   /** When cached metadata must be refetched by id. null when the source lets us keep it. */
