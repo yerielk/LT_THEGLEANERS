@@ -393,6 +393,49 @@ section:has(+ .external) > .empty { padding-bottom: 24px; }
 .tray .btn[aria-disabled="true"] { background: #3a3833; color: #8d897f; }
 .tray .clear { font-size: 12.5px; color: #c9c5bd; text-decoration: underline; text-underline-offset: 3px; }
 
+/* ═════════ work requests ("찾는 작품이 없나요?") ═════════ */
+/* above the full-screen curation editor (z-index 100): requests come up most while picking works there */
+.request-fab { position: fixed; right: 22px; bottom: 22px; z-index: 110; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: var(--wall); box-shadow: 0 20px 50px -18px rgba(27, 26, 23, .6); transition: transform .25s var(--ease); }
+.request-fab:hover { transform: translateY(-2px); }
+.request-fab .dot { position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #c8442f; color: #fff; font-size: 11.5px; font-weight: 600; line-height: 20px; text-align: center; }
+.request-bubble { position: fixed; right: 86px; bottom: 32px; z-index: 110; padding: 8px 14px; border-radius: 999px; background: var(--wall); color: var(--ink); font-size: 13px; box-shadow: 0 10px 30px -12px rgba(27, 26, 23, .45), 0 0 0 1px rgba(27, 26, 23, .1); }
+.request-panel { position: fixed; right: 22px; bottom: 86px; z-index: 111; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 140px); overflow: auto; box-sizing: border-box; padding: 20px; border-radius: 18px; background: var(--wall); color: var(--ink); box-shadow: 0 24px 60px -20px rgba(27, 26, 23, .45), 0 0 0 1px rgba(27, 26, 23, .08); }
+.request-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.request-head .h3 { font-size: 26px; }
+.request-close { color: var(--grey); padding: 4px; }
+.request-lede { font-size: 13.5px; margin: 0 0 14px; }
+.request-form { display: grid; gap: 12px; }
+.request-form .input, .request-form .select, .request-form .textarea { padding: 10px 12px; font-size: 14.5px; }
+.request-row { display: grid; grid-template-columns: 1fr 84px; gap: 10px; }
+.request-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+.request-answers { list-style: none; margin: 0 0 16px; padding: 12px 14px; display: grid; gap: 6px; border-radius: 12px; background: var(--soft); font-size: 14px; }
+.request-answers .text-btn { min-height: 0; font-size: 14px; }
+.request-hint { margin: 6px 0 0; font-size: 14px; }
+.request-hint .text-btn { min-height: 0; color: var(--ink); }
+.request-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.request-list li { display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: baseline; }
+.request-status { font-size: 12.5px; color: var(--grey); }
+.request-status[data-status="ADDED"] { color: var(--ink); font-weight: 600; }
+.request-reply { display: block; margin-top: 2px; }
+.admin-requests { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.admin-request { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; padding: 24px 0; border-top: 1px solid rgba(27, 26, 23, .12); }
+.admin-actions { display: grid; gap: 14px; align-content: start; }
+.admin-actions .toggles { display: flex; gap: 18px; flex-wrap: wrap; }
+.admin-pane { display: grid; gap: 10px; }
+.admin-found { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.admin-found li { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; }
+.admin-thumb { display: block; width: 40px; }
+.request-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--soft); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 820px) {
+  /* clear of the selection tray, which spans the bottom of a small screen */
+  .request-fab { right: 16px; bottom: 76px; width: 46px; height: 46px; }
+  .request-bubble { right: 72px; bottom: 82px; }
+  .request-panel { right: 16px; bottom: 132px; max-height: calc(100vh - 190px); }
+  .admin-request { grid-template-columns: 1fr; gap: 16px; }
+  .request-list li { grid-template-columns: 1fr auto; }
+  .request-status { grid-column: 1 / -1; }
+}
+
 /* ═════════ work detail ═════════ */
 .work-detail { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: 48px; align-items: center; min-height: calc(100vh - 160px); padding-block: 40px 96px; }
 .wd-art { grid-column: 2 / span 4; }

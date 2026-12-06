@@ -16,13 +16,15 @@ import { CurationCover } from "@/components/CurationCover";
 import { WorkImage } from "@/components/WorkImage";
 import type { WorkView } from "@/lib/services/works";
 import type { ExhibitionView } from "@/lib/services/exhibitions";
+import { listMyWorkRequests, type WorkRequestView } from "@/lib/services/work-requests";
+import { MEDIUM_KO } from "@/components/WorkCover";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My rooms" };
 
 export default async function MePage() {
   const actor = await webActor();
-  const [mine, library] = await Promise.all([listMine(actor), getLibrary(actor)]);
+  const [mine, library, requests] = await Promise.all([listMine(actor), getLibrary(actor), listMyWorkRequests(actor)]);
   return (
     <div className="wrap" style={{ paddingBottom: 120 }}>
       <header className="page-head intro-stack">
@@ -74,6 +76,7 @@ export default async function MePage() {
           <ShelfRow works={library.liked.works} curations={library.liked.curations} />
         </section>
       )}
+      {requests.requests.length > 0 && <WorkRequests requests={requests.requests} />}
       {actor.userId && <ApiKeys />}
     </div>
   );
@@ -95,5 +98,28 @@ function ShelfRow({ works, curations }: { works: WorkView[]; curations: Exhibiti
         </Link>
       ))}
     </div>
+  );
+}
+
+const REQUEST_STATUS: Record<WorkRequestView["status"], string> = { PENDING: "확인 중", ADDED: "등록됨", DECLINED: "등록 못 함" };
+
+function WorkRequests({ requests }: { requests: WorkRequestView[] }) {
+  return (
+    <section id="requests" aria-labelledby="requests-title">
+      <div className="shelf-head"><h2 id="requests-title" className="h3" style={{ margin: 0 }}>작품 신청</h2><span className="caption">운영진이 등록하면 알려 드려요</span></div>
+      <ul className="request-list">
+        {requests.map((r) => (
+          <li key={r.id}>
+            <span className="request-status" data-status={r.status}>{REQUEST_STATUS[r.status]}</span>
+            <span>
+              <b>{r.title}</b>
+              <span className="caption"> {[MEDIUM_KO[r.medium], r.creator, r.releaseYear].filter(Boolean).join(" / ")} / {new Date(r.createdAt).toLocaleDateString("ko-KR")}</span>
+              {r.status === "DECLINED" && r.reply && <span className="caption request-reply">{r.reply}</span>}
+            </span>
+            {r.work && <Link href={`/works/${r.work.id}`} className="text-btn">보러 가기</Link>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

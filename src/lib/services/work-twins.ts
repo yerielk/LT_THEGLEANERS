@@ -10,7 +10,7 @@ import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import curationManifestJson from "../data/curation-manifest.json" with { type: "json" };
 import { normalize } from "../recommendation/tags";
-import { collectionItems, exhibitionItems, exhibitions, likes, tasteSignals, works } from "../schema";
+import { collectionItems, exhibitionItems, exhibitions, likes, tasteSignals, workRequests, works } from "../schema";
 
 export interface WorkIdentity {
   medium: string;
@@ -130,6 +130,7 @@ async function merge(keepId: string, dropId: string, db: Db) {
       AND EXISTS (SELECT 1 FROM collection_items k WHERE k.collection_id = d.collection_id AND k.target_type = 'WORK' AND k.target_id = ${keepId})`);
     await tx.update(collectionItems).set({ targetId: keepId }).where(and(eq(collectionItems.targetType, "WORK"), eq(collectionItems.targetId, dropId)));
     await tx.update(tasteSignals).set({ workId: keepId }).where(eq(tasteSignals.workId, dropId));
+    await tx.update(workRequests).set({ workId: keepId }).where(eq(workRequests.workId, dropId));
 
     // its inferred tags go with it (ON DELETE CASCADE); the kept work has curated ones
     await tx.delete(works).where(eq(works.id, dropId));
