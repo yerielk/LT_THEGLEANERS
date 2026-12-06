@@ -5,6 +5,7 @@ import { SOURCE_POLICY, type ExternalSource, type ExternalWork } from "@/lib/ext
 import { MEDIUM_KO } from "@/components/WorkCover";
 import { WorkImage } from "@/components/WorkImage";
 import { useSelection } from "@/lib/selection";
+import { openWorkRequest } from "@/components/WorkRequest";
 
 const SOURCE_LABEL: Record<ExternalSource, string> = {
   TMDB: "TMDB", ALADIN: "알라딘", KAKAO_BOOK: "Kakao 책", MUSICBRAINZ: "MusicBrainz", KOPIS: "KOPIS", CULTURE_PORTAL: "문화포털", SEOUL_CULTURE: "서울문화포털", WIKIDATA: "Wikidata",
@@ -87,6 +88,12 @@ export function ExternalResults({ q, medium, onSaved }: { q: string; medium: str
           {state === "loading" ? "외부 카탈로그에서 찾는 중…" : state === "error" ? "외부 검색에 연결하지 못했어요. 잠시 후 다시 시도해 주세요." : items.length === 0 ? `“${text}”에 맞는 작품을 외부에서도 찾지 못했어요.` : "+ 를 누르면 Lecta에 추가되고 내 선택에 담겨요."}
         </p>
         {saveError && <p className="notice error" role="alert">{saveError}</p>}
+        {state !== "loading" && (
+          <p className="muted request-hint">
+            찾는 작품이 없나요?{" "}
+            <button type="button" className="text-btn" onClick={() => openWorkRequest({ title: text, medium })}>작품 신청하기</button>
+          </p>
+        )}
       </div>
       {items.length > 0 && (
         <div className="catalog external-grid">
