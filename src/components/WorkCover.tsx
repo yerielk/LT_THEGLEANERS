@@ -35,7 +35,7 @@ const initial = (t: string) => Array.from(t.replace(/^(the|a|an)\s+/i, ""))[0] ?
  */
 export function WorkCover({ work, showCreator = true, mini = false, className = "" }: { work: CoverWork; showCreator?: boolean; mini?: boolean; className?: string }) {
   const tone = `tone-${work.coverTone ?? "paper"}`;
-  const label = `${work.title} — ${work.creator}${work.releaseYear ? `, ${work.releaseYear}` : ""} (typographic cover)`;
+  const label = `${work.title}, ${work.creator}${work.releaseYear ? `, ${work.releaseYear}` : ""} (typographic cover)`;
   if (mini) {
     return (
       <div className={`cover cover-mini ${tone} ${className}`} data-medium={work.medium} role="img" aria-label={label}>

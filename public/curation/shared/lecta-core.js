@@ -495,7 +495,7 @@
   };
 
   /* after a cover, each work page carries a magazine's furniture: a running head with the curation's name, the
-     work's section and its folio; a numbered caption under the first picture; and the writing set in justified,
+     work's section and its folio; and the writing set in justified,
      hyphenated columns. It is added to whatever layout the template chose, so all three read as one magazine. */
   L.magazine = function (app, ex) {
     if (!app.querySelector('#lc-cover')) return;
@@ -506,12 +506,6 @@
       sec.classList.add('mg');
       sec.insertAdjacentHTML('afterbegin', '<div class="mg-run" aria-hidden="true"><span class="' + L.hk(tt) + '">Lecta, ' + E(tt) + '</span><span>' + E(med) + '</span><span>' + no + ' / ' + tot + '</span></div>');
       sec.insertAdjacentHTML('beforeend', '<div class="mg-folio" aria-hidden="true"><b>' + no + '</b><span class="' + L.hk(it.title) + '">' + E(it.title) + '</span></div>');
-      var vis = sec.querySelector('a.cvw,a.im,.cv');
-      if (vis && vis.closest('a')) vis = vis.closest('a');
-      if (vis && !sec.querySelector('.mg-cap')) {
-        var line = [it.title, it.creator, it.year].filter(Boolean).map(function (x) { return E(x); }).join(', ');
-        vis.insertAdjacentHTML('afterend', '<p class="mg-cap"><b>Fig. ' + no + '</b> ' + line + '</p>');
-      }
     });
   };
 

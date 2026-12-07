@@ -4,6 +4,7 @@
   "description": "Lecta — a living exhibition of the things you love, and why. (THE GLEANERS)",
   "scripts": {
     "dev": "next dev -p 3000",
+    "design:check": "node scripts/design-check.mjs",
     "build": "next build",
     "start": "next start -p 3000",
     "db:up": "docker compose up -d --wait",

@@ -10,6 +10,7 @@ import { WorkCarousel } from "@/components/WorkCarousel";
 import { TAGS } from "@/lib/recommendation/tags";
 import { wallFor } from "@/lib/design";
 import { coverTheme } from "@/lib/curation/cover-theme";
+import { CurationCover } from "@/components/CurationCover";
 
 export const dynamic = "force-dynamic";
 
@@ -92,13 +93,8 @@ export default async function Home() {
               const wall = coverTheme(ex.number, ex.items.map((i) => i.work));
               return (
                 <Link key={ex.id} href={`/exhibitions/${ex.id}`} className="popular-card" style={{ "--room": wall.hex, "--room-ink": wall.ink } as CSSProperties}>
-                  <span className="popular-panel">
-                    <span className="room-no">Room {String(ex.number).padStart(2, "0")}</span>
-                    <span className="popular-title">{ex.title}</span>
-                  </span>
-                  <span className="popular-strip" aria-hidden>
-                    {ex.items.slice(0, 4).map((i) => <span key={i.workId} style={{ aspectRatio: i.work.artwork ? `${i.work.artwork.width} / ${i.work.artwork.height}` : "2 / 3" }}><WorkImage work={i.work} /></span>)}
-                  </span>
+                  <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} />
+                  <span className="popular-title">{ex.title}</span>
                   <span className="caption">Curated by {ex.curationData?.curator || ex.ownerName} / {ex.items.length} works</span>
                 </Link>
               );

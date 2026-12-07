@@ -876,3 +876,22 @@ code.url { overflow-wrap: anywhere; }
 .visibility-control button:disabled { cursor: progress; }
 .visibility-control .visibility-hint { flex-basis: 100%; margin: 0; }
 @media (min-width: 900px) { .visibility-control .visibility-hint { flex-basis: auto; margin-left: 8px; } }
+
+/* curation cards: a small copy of the curation's cover page (typographic, or the author's photo) */
+.curation-cover.curation-mag { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 1; padding: 6%; border: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 5cqw; font-family: "Archivo", "Pretendard Variable", Pretendard, sans-serif; }
+.curation-mag.cc-type { background: #EDEDEB; color: #111; }
+.curation-mag .cc-tags { position: relative; z-index: 2; display: flex; justify-content: space-between; font: 500 clamp(8px, 3.4cqw, 11px)/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; }
+.curation-mag .cc-title { position: relative; z-index: 2; display: block; font-weight: 800; font-stretch: 66%; line-height: .9; letter-spacing: -.02em; overflow-wrap: anywhere; word-break: keep-all; transition: font-stretch .5s cubic-bezier(.2,.7,.2,1), font-weight .5s; }
+.curation-mag .cc-title[data-size="xl"] { font-size: 22cqw; }
+.curation-mag .cc-title[data-size="lg"] { font-size: 15cqw; }
+.curation-mag .cc-title[data-size="md"] { font-size: 11cqw; }
+.curation-mag .cc-title[data-size="sm"] { font-size: 8cqw; }
+.curation-mag .cc-hero { position: absolute; right: 6%; bottom: 6%; z-index: 1; display: block; width: auto; height: auto; max-width: 28%; max-height: 36%; object-fit: contain; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.curation-mag .cc-title.hk { font-family: "Pretendard Variable", Pretendard, sans-serif; font-stretch: normal; line-height: 1.08; letter-spacing: -.05em; }
+.curation-mag.cc-photo { justify-content: space-between; background: #111; color: #fff; }
+.curation-mag .cc-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.curation-mag.cc-photo::after { content: ""; position: absolute; inset: 0; background: rgba(10, 10, 10, .22); }
+a:hover .curation-mag .cc-title, .curation-mag:hover .cc-title { font-stretch: 90%; }
+a:hover .curation-mag .cc-hero, .curation-mag:hover .cc-hero { transform: translateY(-3cqw); }
+a:hover .curation-mag .cc-bg, .curation-mag:hover .cc-bg { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .curation-mag .cc-title, .curation-mag .cc-hero, .curation-mag .cc-bg { transition: none; } }

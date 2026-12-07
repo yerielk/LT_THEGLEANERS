@@ -136,16 +136,21 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 #lc-cover~* .chip i{border-radius:0;box-shadow:none}
 
 /* the magazine furniture */
-#app section.mg{position:relative}#app section.mg:not(.sp){padding-top:clamp(124px,16svh,156px)}
+/* every work page clears the running head; pages whose colour field or photo runs to the top edge keep it, and
+   only their contents move down */
+#app section.mg{position:relative}
+#app section.mg:not(.sp-split):not(.sp-bleed){padding-top:clamp(124px,16svh,156px)}
+#app section.mg.sp-split .field{box-sizing:border-box;padding-top:clamp(124px,16svh,156px);padding-bottom:clamp(24px,4svh,48px)}
+#app section.mg.sp-split .field .cv{--ch:min(60svh,560px)}
+#app section.mg.sp-split .field .eb{top:clamp(124px,16svh,156px)}
+#app section.mg.sp-split .text{padding-top:clamp(124px,16svh,156px)}
 #app .mg .lede{font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:500;letter-spacing:-.02em}
 #app .mg>.rl,#app .mg>.rr,#app .mg>.pn,#app .mg>.wm,#lc-cover~.pill{display:none}
-.mg-run{position:absolute;z-index:6;left:var(--pad,48px);right:var(--pad,48px);top:clamp(74px,9.5svh,92px);display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.3 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding-bottom:8px;box-shadow:0 1px 0 currentColor;pointer-events:none}
+.mg-run{position:absolute;z-index:20;left:var(--pad,48px);right:var(--pad,48px);top:clamp(74px,9.5svh,92px);display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.3 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding-bottom:8px;box-shadow:0 1px 0 currentColor;pointer-events:none}
 .mg-run span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg-run span:nth-child(2){flex:1;text-align:center}
 .mg-folio{position:absolute;z-index:6;left:var(--pad,48px);bottom:clamp(16px,2.6svh,26px);display:flex;align-items:baseline;gap:12px;font:500 10.5px/1 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;pointer-events:none}
 .mg-folio b{font:800 clamp(28px,3vw,44px)/1 "Archivo",sans-serif;font-stretch:70%;letter-spacing:-.02em}
 .mg:nth-of-type(even) .mg-folio{left:auto;right:var(--pad,48px);flex-direction:row-reverse}
-.mg-cap{margin:10px 0 0;font:400 10.5px/1.45 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.02em;max-width:34rem;text-align:left}
-.mg-cap b{font-weight:500;margin-right:.6em}
 #app .mg .tx p{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
 #app .mg .tx p.hk,#app .mg .tx:lang(ko) p{word-break:keep-all}
 @media (max-width:760px){.mg-run span:nth-child(2){display:none}.mg-folio{display:none}}

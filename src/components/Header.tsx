@@ -18,7 +18,7 @@ export function Header({ demo, user, showLab, showRequests }: { demo: boolean; u
       <div className="wrap bar">
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <Link href="/" className="wordmark" aria-label="Lecta home">Lecta</Link>
-          {demo && <span className="demo-flag" title="DEMO_MODE=true — while signed out, saves go to the shared demo user">Demo workspace</span>}
+          {demo && <span className="demo-flag" title="DEMO_MODE=true: while signed out, saves go to the shared demo user">Demo workspace</span>}
         </div>
         <nav className="nav" aria-label="Main">
           {NAV.filter((n) => (showLab || n.href !== "/agent-lab") && (showRequests || n.href !== "/admin/requests")).map((n) => (

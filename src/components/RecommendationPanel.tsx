@@ -100,7 +100,7 @@ export function RecommendationPanel({ exhibitionId, canAdd }: { exhibitionId: st
                     const v = r.scoreBreakdown[k];
                     return (
                       <span key={k} className="score-col">
-                        <span className="v">{v === null ? "–" : Math.round(v * 100)}</span>
+                        <span className="v">{v === null ? "-" : Math.round(v * 100)}</span>
                         <span className="bar"><i style={{ height: `${Math.round((v ?? 0) * 100)}%` }} /></span>
                         <span className="k">{l}</span>
                       </span>

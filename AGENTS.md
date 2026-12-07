@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Design rules
+
+Follow `docs/design-guidelines.md` for any UI, copy or curation-template change: flat colour, no pills or dots, Archivo
+titles with IBM Plex Mono labels, hover as the main motion, and no em dashes in text people read. Run
+`npm run design:check` before opening a pull request; the "design check" workflow runs it on every pull request.
