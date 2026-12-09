@@ -10,6 +10,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Design rules
 
-Follow `docs/design-guidelines.md` for any UI, copy or curation-template change: flat colour, no pills or dots, Archivo
-titles with IBM Plex Mono labels, hover as the main motion, and no em dashes in text people read. Run
+Follow `docs/design-guidelines.md` for any UI, copy or curation-template change: flat colour, no pills or dots, gothic type only
+(Archivo titles, Pretendard body, IBM Plex Mono labels), the 12-column grid with the 8px spacing scale, hover as the main motion, and no em dashes in text people read. Run
 `npm run design:check` before opening a pull request; the "design check" workflow runs it on every pull request.

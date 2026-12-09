@@ -131,9 +131,9 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 #lc-cover~#top{display:none}
 
 /* the pages after the cover speak the cover's language: small labels in mono, no pills or dots */
-#lc-cover~* :is(.meta,.oval,.pl-k,.lbl,.lbl2,.eb,.med,.en-k,.en-meta,.chip,.pill,.colors,.wm){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.02em}
-#lc-cover~* .oval{border:0;border-radius:0;padding:0;text-align:left;justify-content:flex-start;text-transform:uppercase;font-size:11px}
-#lc-cover~* .chip i{border-radius:0;box-shadow:none}
+#app :is(.meta,.oval,.pl-k,.lbl,.lbl2,.eb,.med,.en-k,.en-meta,.chip,.pill,.colors,.wm){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.02em}
+#app .oval{border:0;border-radius:0;padding:0;text-align:left;justify-content:flex-start;text-transform:uppercase;font-size:11px}
+#app .chip i{border-radius:0;box-shadow:none}
 
 /* the magazine furniture */
 /* every work page clears the running head; pages whose colour field or photo runs to the top edge keep it, and
@@ -159,7 +159,7 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 #lc-cover~* :is(h2.ti,.at,.qc b){font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:700;font-stretch:70%;font-style:normal;letter-spacing:-.03em;line-height:.92}
 #lc-cover~* :is(h2.ti,.at,.qc b).hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-weight:800;letter-spacing:-.05em}
 #lc-cover~* :is(.pn,.rl,.rr,.wm,.meta dt,.meta dd){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace}
-#lc-cover~* .pill{border-radius:0;box-shadow:none}
+body .pill{border-radius:0;box-shadow:none}
 
 /* covers and pictures answer the pointer: they lift a little, the way the cover's titles do */
 #lc-cover~section:not(.lc) :is(a.cvw,a.im,.cv){transition:transform .7s var(--ease-out)}
@@ -178,3 +178,10 @@ body.show-labels [data-spread]::after{content:attr(data-spread);position:absolut
 #pv .pv-chips button{display:flex;align-items:center;gap:8px;background:transparent;color:#d9dce2;border:0;border-radius:6px;padding:4px 6px;text-align:left;font:inherit;cursor:pointer}
 #pv .pv-chips button.on{background:#2c313b;color:#fff}#pv .pv-chips i{width:14px;height:14px;border-radius:50%;flex:none}
 #pv .pv-copy{margin-top:10px;width:100%;background:#2c313b;color:#fff;border:0;border-radius:8px;padding:8px;font:inherit;cursor:pointer}
+
+/* Gothic by default: titles in condensed Archivo (Pretendard for Hangul), no faux italics. A face, weight or italic
+   the author picks in the editor is written with !important by L.applyType, so it still wins. */
+#app :is(h1,h2,h3,.ti,.mast,.o-t,.at,.idx .t,.cover-lines .t,.ct .t,.qc b){font-weight:700;font-stretch:74%;font-style:normal}
+#app :is(h1,h2,h3,.ti,.mast,.o-t,.at,.idx .t,.cover-lines .t,.ct .t,.qc b).hk{font-stretch:normal;letter-spacing:-.04em}
+#app :is(.pq,.qt,.pull,blockquote,.lede,.dc,.deck,.standfirst,.o-sub,.cap,.c-orig){font-style:normal}
+#app :is(.pq,.qt,.pull,blockquote){font-weight:600;font-stretch:80%}
