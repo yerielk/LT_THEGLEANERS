@@ -54,7 +54,7 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
         <div className="wd-body">
           <p className="caption"><Link href={returnHref} className="linkish">{MEDIUM_LABEL[w.medium]}</Link></p>
           <h1 className="display">{w.title}</h1>
-          {w.originalTitle && <p className="serif" style={{ fontSize: 26, margin: "0 0 8px" }}>{w.originalTitle}</p>}
+          {w.originalTitle && <p className="serif" style={{ fontSize: 26, fontStyle: "italic", margin: "0 0 8px", fontFamily: "var(--kserif)" }}>{w.originalTitle}</p>}
           <p style={{ fontSize: 15, margin: "0 0 20px" }}>{w.creator}{w.releaseYear ? `, ${w.releaseYear}` : ""}</p>
           <p className="lede">{w.synopsis}</p>
           <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "center", margin: "28px 0 8px" }}>

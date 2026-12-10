@@ -23,8 +23,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <head>
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-          {/* All fonts are SIL Open Font License: Instrument Sans, DM Serif Display (wordmark), Archivo, IBM Plex Mono (Google Fonts), Pretendard (jsDelivr). */}
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=DM+Serif+Display&family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+          {/* All fonts are SIL Open Font License: Instrument Serif, Instrument Sans, DM Serif Display, Archivo, IBM Plex Mono (Google Fonts), Pretendard (jsDelivr). */}
+          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=DM+Serif+Display&family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" />
           <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
         </head>
         <body>

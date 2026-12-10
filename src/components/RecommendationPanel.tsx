@@ -92,7 +92,7 @@ export function RecommendationPanel({ exhibitionId, canAdd }: { exhibitionId: st
               <div>
                 <span className={`badge ${r.confidenceLabel === "editorially_matched" ? "on" : "off"}`}>{r.confidenceLabel === "editorially_matched" ? "Matched" : "Exploratory"}</span>
                 <span className="caption"> / {MEDIUM_LABEL[r.medium]} / score {r.score.toFixed(2)}</span>
-                <Link href={`/works/${r.workId}`} className="serif" style={{ fontSize: 26, lineHeight: 1.1, display: "block", marginTop: 6 }}>{r.title}</Link>
+                <Link href={`/works/${r.workId}`} className="serif" style={{ fontSize: 26, lineHeight: 1.1, display: "block", marginTop: 6, fontStyle: "italic" }}>{r.title}</Link>
                 <div className="muted" style={{ fontSize: 13 }}>{r.creator}{r.releaseYear ? `, ${r.releaseYear}` : ""}</div>
                 <ul className="reasons">{r.reasons.map((x, i) => <li key={i}>{x.text}</li>)}</ul>
                 <div className="score-cols" role="img" aria-label={PARTS.map(([k, l]) => `${l} ${r.scoreBreakdown[k] ?? "n/a"}`).join(", ")}>

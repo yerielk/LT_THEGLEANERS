@@ -12,7 +12,7 @@ const RULES = [
   { id: "dash", test: /[—–]/, files: /\.(tsx|ts|js|html|css|md)$/, skip: /^\s*(\/\/|\*|\/\*|#)/, msg: "em/en dash in text people read: use a comma, colon or parentheses" },
   { id: "gradient", test: /(linear|radial|conic)-gradient\(/, files: /\.(css|tsx|html|js)$/, msg: "gradient: keep colour flat" },
   { id: "pill", test: /border-radius\s*:\s*(50%|9{2,}px)|borderRadius\s*:\s*["']?(50%|9{2,})/, files: /\.(css|tsx|html|js)$/, msg: "pill or dot shape: labels and chips stay square" },
-  { id: "serif", test: /Instrument Serif|Gowun Batang|MaruBuri|Noto Serif|Cormorant|font-style:\s*italic|fontStyle:\s*["']italic/, files: /^(src\/(app|components)\/.*\.(css|tsx)|public\/curation\/(shared\/.*\.css|[^/]+\.html))$/, msg: "serif face or italic: the site and templates are gothic by default" },
+  { id: "myeongjo", test: /Gowun Batang|MaruBuri|Noto Serif KR|Nanum Myeongjo|"Batang"/, files: /^(src\/(app|components)\/.*\.(css|tsx)|public\/curation\/(shared\/(tokens|curation)\.css|[^/]+\.html))$/, msg: "myeongjo face: Hangul is set in Pretendard gothic (Latin faces stay as they are)" },
   { id: "spacing", test: /(?<![-\w])gap:\s*(6|10|14|18|22|26|28|36)px/, files: /\.css$/, msg: "spacing off the 8px scale: use --sp-* tokens" },
   { id: "middot", test: /[·•]/, files: /\.(tsx|ts|html|js)$/, skip: /^\s*(\/\/|\*|\/\*)/, msg: "middot or bullet as a separator: use a slash" },
 ];

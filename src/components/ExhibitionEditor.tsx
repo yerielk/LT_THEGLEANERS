@@ -138,7 +138,7 @@ export function ExhibitionEditor({ mode, init, canWrite }: { mode: "new" | "edit
               <li key={w.id} className="item-row">
                 <span className="thumb"><WorkImage work={w} /></span>
                 <div>
-                  <div className="serif" style={{ fontSize: 22, lineHeight: 1.15 }}>{w.title}</div>
+                  <div className="serif" style={{ fontSize: 22, lineHeight: 1.15, fontStyle: "italic" }}>{w.title}</div>
                   <div className="muted" style={{ fontSize: 13 }}>{MEDIUM_KO[w.medium]} / {w.creator}</div>
                   <label className="field" style={{ marginTop: 8, gap: 4 }}>
                     <span className="sr-only">Why this work belongs (optional)</span>

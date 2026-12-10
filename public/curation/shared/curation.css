@@ -179,9 +179,6 @@ body.show-labels [data-spread]::after{content:attr(data-spread);position:absolut
 #pv .pv-chips button.on{background:#2c313b;color:#fff}#pv .pv-chips i{width:14px;height:14px;border-radius:50%;flex:none}
 #pv .pv-copy{margin-top:10px;width:100%;background:#2c313b;color:#fff;border:0;border-radius:8px;padding:8px;font:inherit;cursor:pointer}
 
-/* Gothic by default: titles in condensed Archivo (Pretendard for Hangul), no faux italics. A face, weight or italic
-   the author picks in the editor is written with !important by L.applyType, so it still wins. */
-#app :is(h1,h2,h3,.ti,.mast,.o-t,.at,.idx .t,.cover-lines .t,.ct .t,.qc b){font-weight:700;font-stretch:74%;font-style:normal}
-#app :is(h1,h2,h3,.ti,.mast,.o-t,.at,.idx .t,.cover-lines .t,.ct .t,.qc b).hk{font-stretch:normal;letter-spacing:-.04em}
-#app :is(.pq,.qt,.pull,blockquote,.lede,.dc,.deck,.standfirst,.o-sub,.cap,.c-orig){font-style:normal}
-#app :is(.pq,.qt,.pull,blockquote){font-weight:600;font-stretch:80%}
+
+/* Hangul is always Pretendard gothic (tokens.css); never fake an italic on it when a Latin serif line is italic */
+html{font-synthesis-style:none}

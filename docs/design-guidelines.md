@@ -14,15 +14,15 @@ lines a pull request adds, and the "design check" workflow runs it on every pull
 
 ## Type
 
-One gothic family everywhere, on the site and in the curation templates. No serif or myeongjo by default.
+Latin and Hangul are set differently on purpose. Latin keeps its faces; Hangul is always gothic.
 
-- Display (page titles, covers, cards, work titles): Archivo, condensed and heavy (`--display`, weight 700, width 74%).
-  Hangul falls through to Pretendard.
-- Body: Pretendard (`--sans`).
-- Labels, numbers, metadata: IBM Plex Mono (`--mono`), small, uppercase for Latin.
-- No italics for emphasis in UI; change weight or width instead.
-- Serif and myeongjo faces exist only as an author's own choice in the curation editor (L.FACES). The DM Serif
-  wordmark is the one exception on the site.
+- Latin display on the site: Instrument Serif (`--display`), italic where the design already uses it.
+  Latin text: Instrument Sans (`--sans`). Cards and cover copy: Archivo condensed, labels in IBM Plex Mono.
+- Latin display in the curation templates: Instrument Serif, Cormorant Garamond on dark pages; text in SUIT.
+- Hangul everywhere falls through to Pretendard gothic. No myeongjo (Gowun Batang, MaruBuri, Noto Serif KR, Nanum
+  Myeongjo) by default. `--kserif` and `--font-curation-kserif` are kept as names but resolve to Pretendard.
+- Italic Latin lines must not fake an italic on Hangul: `font-synthesis-style: none` is set on the root.
+- Myeongjo faces exist only as an author's own choice in the curation editor (L.FACES).
 - Long writing in templates is justified with hyphenation.
 - Faces are SIL Open Font License only.
 
