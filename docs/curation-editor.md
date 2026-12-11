@@ -80,3 +80,21 @@ Stickers and objects on the cover are not built yet. The plan, for when it is pi
 - Sources: the works' own covers cut out as stickers, the author's uploads (PNG with transparency), and a small set of flat objects drawn for Lecta (arrows, stamps, tape, numbers, hand-drawn marks like the rebus references). No emoji packs, no gradients.
 - Placement snaps to the same 12-column grid by default (hold a key to place freely), so stickers sit with the type rather than over it at random.
 - Editing happens in Preview on the cover itself: drag, corner to scale, a rotate handle, delete. A canvas library is not needed for this; plain pointer events on absolutely positioned elements, as the grid photo editor does, are enough.
+
+## Poster cards, editorial covers and page options (December 2026)
+
+- **Card** (Design > Cover > Card): what a curation shows on the home page, the curations tab and search. Drawn by
+  `public/curation/shared/lecta-card.js` on a 640 board and scaled to its box. Styles: list (title and works fill the
+  board across and down, every phrase measured into its slot; layout a or b; Montagu Slab, Herbiflora or Karrik),
+  rebus (the title with objects between the words; lines fill the width with equal margins or share one size,
+  centred; objects are picked, moved to a word, resized, or uploaded by the curator), specimen (overlapping display
+  type with the works as labels; Avara, Instrument Serif or Montagu Slab) and photo (the uploaded cover photo).
+  Three strengths (calm, mid, bold) with four hue sets each, square or 3:4. The curator and Lecta never appear on a
+  card. Stored as `card` on the curation document; with none set the style and colours follow the curation number.
+- **Editorial and Specimen covers** (inside the curation): white space on the grid, the curator, the number and Lecta
+  named only here. Editorial pairs its Latin face with the Hangul: Karrik, Syne, DINish or Archivo beside Pretendard
+  gothic, or Montagu Slab and Instrument Serif beside Gowun Batang when the curator picks serif (`coverPage.en`).
+- **Pages**: the inside pages' paper (the works' colours, white, or the card's colours) and a face pairing
+  (template, gothic with Karrik, serif with serif). Roles set under Typography still win. Stored as `page`.
+- Fonts: all from the usemodify.com list (SIL OFL). Avara, Karrik, Bagnard, Herbiflora and DINish are self-hosted in
+  `public/fonts`; the rest load from Google Fonts.
