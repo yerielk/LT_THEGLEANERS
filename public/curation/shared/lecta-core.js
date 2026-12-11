@@ -491,7 +491,6 @@
   L.typeSheet = function (ex, cp) {
     var E = L.esc, col = cp.colors || P.materialSet([], cp.style === 'collage' ? 'bold' : 'modern', cp.seed || 0), bold = cp.style === 'collage';
     var tt = String(ex.title || 'Untitled'), hk = L.hk(tt), n = ex.items.length, list = ex.items.slice(0, 24);
-    var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
     var no = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
     /* text on the accent: whichever of paper and ink reads better on it */
     var onAcc = [col.paper, col.ink, '#212121', '#ffffff'].sort(function (a, b) { return P.contrast(P.hexToRgb(col.accent), P.hexToRgb(b)) - P.contrast(P.hexToRgb(col.accent), P.hexToRgb(a)); })[0];
@@ -522,9 +521,7 @@
     };
     words.forEach(function (w, k) {
       var face = bold ? (k % 2 ? 'ts-b' : 'ts-s') : '';
-      var thumb = '';
-      if (bold && k === 0) { var m0 = ex.hero && pic(ex.hero); if (m0) thumb = '<img class="ts-thumb" referrerpolicy="no-referrer" src="' + E(m0.src) + '" alt="" decoding="async" draggable="false">'; }
-      parts.push('<div class="ts-line ' + face + ' ts-a' + (k % 3) + '" aria-hidden="true"><span class="lc-t ' + hk + '" data-hfit>' + E(w) + thumb + '</span></div>');
+      parts.push('<div class="ts-line ' + face + ' ts-a' + (k % 3) + '" aria-hidden="true"><span class="lc-t ' + hk + '" data-hfit>' + E(w) + '</span></div>');
       if (k < words.length - 1 || words.length < 3) parts.push(row(wi++));
     });
     if (words.length < 2) parts.push(row(wi++));
@@ -539,13 +536,8 @@
     /* the rail: one line running down the page */
     var railTxt = bold ? list.map(function (it) { return it.title; }).join(' / ') : 'Lecta Curation ' + (n < 10 ? '0' : '') + n;
     var rail = '<div class="ts-rail" aria-hidden="true"><span class="ts-v ' + L.hk(railTxt) + '" data-vfit>' + E(railTxt) + '</span></div>';
-    var float = '<div class="lc-float" aria-hidden="true">' + list.map(function (it, i) {
-      var m = pic(it); if (!m) return '';
-      return '<figure class="lc-fl" data-fi="' + i + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">' +
-        '<figcaption><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b><span>' + E([it.creator, it.year].filter(Boolean).join(', ')) + '</span></figcaption></figure>';
-    }).join('') + '</div>';
     return '<section class="lc lc-sheet lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="' + vars + '">' +
-      '<h1 class="sr">' + E(tt) + '</h1>' + rail + '<div class="ts-main">' + tags + parts.join('') + fill + foot + '</div>' + float + '</section>';
+      '<h1 class="sr">' + E(tt) + '</h1>' + rail + '<div class="ts-main">' + tags + parts.join('') + fill + foot + '</div></section>';
   };
   var COVER_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=IBM+Plex+Mono:wght@400;500';
   L.coverPage = function (ex) {

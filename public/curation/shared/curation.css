@@ -148,17 +148,16 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 .lc-sheet .lc-fi:hover,.lc-sheet .lc-fi:focus-visible{opacity:1;color:var(--c-acc);outline:none}
 .lc-sheet .lc-float{right:calc(var(--pad,48px) + clamp(56px,7vw,128px) + clamp(16px,2vw,32px));bottom:clamp(48px,8svh,88px)}
 /* collage: the louder one. A flat field, title lines that change face and step in from either side, the works as
-   small mono labels on the accent, a cover set into the first line, and the works' titles running down the rail */
+   small mono labels on the accent (no work covers on the cover), and the works' titles running down the rail */
 .lc-collage{grid-template-columns:auto minmax(0,1fr)}
 .lc-collage .ts-main{grid-column:2}
 .lc-collage .ts-rail{grid-column:1;width:clamp(20px,2.4vw,36px)}
 .lc-collage .ts-v{font:400 100px/1 "Space Mono","Pretendard Variable","Pretendard",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--c-ink)}
 .lc-collage .ts-line.ts-a1{width:84%;margin-left:auto;text-align:right}
 .lc-collage .ts-line.ts-a2{width:92%;margin-left:5%}
-.lc-collage .ts-s .lc-t{font-family:"Instrument Serif","Pretendard Variable","Pretendard",serif;font-style:italic;font-weight:400;letter-spacing:-.035em;line-height:.78}
+.lc-collage .ts-s .lc-t{font-family:"Instrument Serif","Pretendard Variable","Pretendard",serif;font-style:italic;font-weight:400;letter-spacing:-.035em;line-height:.78;padding-right:.08em}
 .lc-collage .ts-b .lc-t{font-family:"Syne","Pretendard Variable","Pretendard",sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.045em;line-height:.8}
 .lc-collage .lc-t.hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-style:normal;font-weight:900;letter-spacing:-.06em;line-height:.92}
-.ts-thumb{display:inline-block;height:.6em;width:auto;max-width:1.2em;object-fit:cover;vertical-align:.06em;margin:0 0 0 .1em}
 .lc-collage .ts-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;box-shadow:none;padding-block:clamp(4px,1svh,10px)}
 .lc-collage .ts-cell{overflow:visible}
 .lc-collage .ts-wt>span{font:400 clamp(10px,.95vw,13px)/1.2 "Space Mono","Pretendard Variable","Pretendard",monospace;letter-spacing:.08em;text-transform:uppercase}
