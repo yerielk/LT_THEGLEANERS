@@ -69,6 +69,25 @@
 .curation-popular-item { position: relative; display: flex; justify-content: center; width: 100%; min-width: 0; color: inherit; text-decoration: none; }
 .curation-popular-face { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr); justify-items: stretch; align-content: start; gap: 8px; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
 .curation-popular-face .curation-popular-cover { width: 100%; aspect-ratio: 1; }
+.curation-popular-hover-face { gap: 8px; }
+.curation-popular-cover-stage { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; container-type: inline-size; background: var(--room); color: var(--room-ink); }
+.curation-popular-cover-link { position: absolute; inset: 0; display: block; }
+.curation-popular-cover.curation-mag { justify-content: center; width: 100%; height: 100%; aspect-ratio: auto; padding: 8%; background: var(--room); color: var(--room-ink); }
+.curation-popular-cover .cc-tags, .curation-popular-cover .cc-bg, .curation-popular-cover .cc-hero, .curation-popular-cover.cc-photo::after { display: none; }
+.curation-popular-cover .cc-title { max-width: 100%; transition: transform .48s var(--ease), font-size .48s var(--ease), font-stretch .48s var(--ease); }
+.curation-popular-item.is-expanded .curation-popular-cover .cc-title { position: absolute; top: 7%; left: 7%; width: 86%; max-width: 86%; transform: translateY(0); font-size: clamp(13px, 6.5cqw, 24px); line-height: 1.05; }
+.curation-popular-panorama { position: absolute; inset: 0; z-index: 3; display: block; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .48s cubic-bezier(.22, .78, .22, 1); }
+.curation-popular-item.is-expanded .curation-popular-panorama { opacity: 1; pointer-events: none; }
+.curation-popular-panorama-artwork-layer { position: absolute; inset: 0; z-index: 3; display: block; overflow: visible; pointer-events: none; }
+.curation-popular-panorama-work { position: absolute; display: block; overflow: hidden; background: var(--wall); opacity: .96; filter: brightness(1); pointer-events: none; transform-origin: 50% 50%; transition: top .72s cubic-bezier(.22, .78, .22, 1), left .72s cubic-bezier(.22, .78, .22, 1), width .72s cubic-bezier(.22, .78, .22, 1), height .72s cubic-bezier(.22, .78, .22, 1), transform .72s cubic-bezier(.22, .78, .22, 1), opacity .48s ease, filter .48s ease; }
+.curation-popular-panorama-artwork-layer.has-selection .curation-popular-panorama-work:not(.is-active) { filter: brightness(.62); }
+.curation-popular-panorama-work.is-active { opacity: 1; filter: brightness(1); }
+.curation-popular-panorama-work .art-wrap, .curation-popular-panorama-work .art, .curation-popular-panorama-work .cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.curation-popular-panorama-work.is-active .art, .curation-popular-panorama-work.is-active .cover { object-fit: contain; }
+.curation-popular-panorama-work .medium-badge { display: none; }
+.curation-popular-panorama-hit-map { position: absolute; inset: 0; z-index: 5; display: block; pointer-events: none; }
+.curation-popular-panorama-work-target { position: absolute; top: 40%; display: block; height: 54%; transform: translateX(-50%); background: transparent; pointer-events: auto; }
+.curation-popular-panorama-work-target:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .curation-popular-cover .room-no { font-size: clamp(8px, 5cqw, 10px); }
 .curation-popular-cover .room-title { font-size: clamp(11px, 9cqw, 15px); line-height: 1.08; overflow-wrap: anywhere; }
 .curation-popular-cover[data-title-length="medium"] .room-title { font-size: clamp(10px, 7.5cqw, 13px); }
@@ -92,7 +111,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .curation-popular-details { transition: none; }
-  .curation-popular-face { transition: none; transform: none; }
+  .curation-popular-face, .curation-popular-cover .cc-title, .curation-popular-panorama, .curation-popular-panorama-work { transition: none; transform: none; }
 }
 .curation-discovery-expanded { display: grid; gap: 16px; padding-top: 28px; padding-bottom: 80px; }
 .curation-search-card-text-only { grid-template-columns: minmax(0, 1fr); }
@@ -1051,10 +1070,20 @@ code.url { overflow-wrap: anywhere; }
 .curation-mag.cc-photo { justify-content: space-between; background: #111; color: #fff; }
 .curation-mag .cc-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
 .curation-mag.cc-photo::after { content: ""; position: absolute; inset: 0; background: rgba(10, 10, 10, .22); }
+.curation-cover.curation-mag.curation-popular-cover { justify-content: center; padding: 8%; background: var(--room); color: var(--room-ink); }
+.curation-cover.curation-mag.curation-popular-cover .cc-tags,
+.curation-cover.curation-mag.curation-popular-cover .cc-bg,
+.curation-cover.curation-mag.curation-popular-cover .cc-hero,
+.curation-cover.curation-mag.curation-popular-cover.cc-photo::after { display: none; }
+.curation-cover.curation-mag.curation-popular-cover .cc-title { position: absolute; top: 50%; left: 8%; width: 84%; max-width: 84%; transform: translateY(-50%); transition: top .48s var(--ease), left .48s var(--ease), width .48s var(--ease), transform .48s var(--ease), font-size .48s var(--ease), font-stretch .48s var(--ease); }
+a:hover .curation-cover.curation-mag.curation-popular-cover .cc-title,
+.curation-cover.curation-mag.curation-popular-cover:hover .cc-title { font-stretch: 66%; }
+.curation-popular-item.is-expanded .curation-popular-hover-face .curation-popular-cover .cc-title { top: 7%; left: 7%; width: 86%; max-width: 86%; transform: none; font-size: clamp(13px, 6.5cqw, 24px); line-height: 1.05; }
 a:hover .curation-mag .cc-title, .curation-mag:hover .cc-title { font-stretch: 90%; }
 a:hover .curation-mag .cc-hero, .curation-mag:hover .cc-hero { transform: translateY(-3cqw); }
 a:hover .curation-mag .cc-bg, .curation-mag:hover .cc-bg { transform: scale(1.04); }
 @media (prefers-reduced-motion: reduce) { .curation-mag .cc-title, .curation-mag .cc-hero, .curation-mag .cc-bg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .curation-cover.curation-mag.curation-popular-cover .cc-title, .curation-popular-panorama, .curation-popular-panorama-work { transition: none; } }
 
 /* the shared 12-column grid */
 .grid12 { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); }
