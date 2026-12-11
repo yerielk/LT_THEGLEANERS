@@ -64,7 +64,7 @@ export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"]
 export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
 /** Faces the templates can load (all SIL Open Font License); each pairs a Latin and a Hangul font. Keep in step with L.FACES. */
-export const TYPE_FACES = ["bodoni", "instrument", "karrik", "montagukr", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "syne", "youngserif", "cormorant", "playfair", "ebgaramond", "montagu", "jost", "barlow", "chivo", "spacemono", "sometype", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
+export const TYPE_FACES = ["bodoni", "instrument", "karrik", "montagukr", "avara", "herbiflora", "dinish", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "syne", "youngserif", "cormorant", "playfair", "ebgaramond", "montagu", "jost", "barlow", "chivo", "spacemono", "sometype", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
 /** Text roles the author can style one by one. Keep in step with L.ROLES. */
 export const TYPE_ROLES = ["coverTitle", "coverSub", "note", "heading", "body", "quote", "label"] as const;
 export const roleStyleSchema = z.object({

@@ -288,6 +288,9 @@
     chivo: { name: 'Chivo', stack: "'Chivo','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Chivo:ital,wght@0,100..900;1,100..900', PRETENDARD], modify: true },
     spacemono: { name: 'Space Mono', stack: "'Space Mono','Pretendard Variable','Pretendard',monospace", css: [GF + 'family=Space+Mono:ital,wght@0,400;0,700;1,400', PRETENDARD], modify: true },
     sometype: { name: 'Sometype Mono', stack: "'Sometype Mono','Pretendard Variable','Pretendard',monospace", css: [GF + 'family=Sometype+Mono:ital,wght@0,400..700;1,400..700', PRETENDARD], modify: true },
+    avara: { name: 'Avara', stack: "'Avara','Pretendard Variable','Pretendard',serif", w: 900, css: [PRETENDARD], self: true, modify: true },
+    herbiflora: { name: 'Herbiflora', stack: "'Herbiflora','Pretendard Variable','Pretendard',serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    dinish: { name: 'DINish', stack: "'DINish','Pretendard Variable','Pretendard',sans-serif", w: 700, css: [PRETENDARD], self: true, modify: true },
     karrik: { name: 'Karrik', stack: "'Karrik','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
     montagukr: { name: 'Montagu Slab + 고운바탕', stack: "'Montagu Slab','Gowun Batang',serif", css: [GF + 'family=Montagu+Slab:opsz,wght@16..144,100..700&family=Gowun+Batang:wght@400;700'], modify: true },
     pretendard: { name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
@@ -390,7 +393,7 @@
     if (cp0 && cp0.style === 'template') return null;
     var img = !!(cp0 && cp0.image && cp0.image.src);
     if (cp0 && (cp0.style === 'editorial' || cp0.style === 'specimen' || cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
-    return img ? 'photo' : 'typeset';
+    return img ? 'photo' : 'type';
   };
   /* Break a title into at most four balanced lines of whole words. L.fit sizes them once they are on the page. */
   L.titleLines = function (tt) {
@@ -631,7 +634,8 @@
       var photo = cp.style === 'photoindex', base = src ? { src: src } : (hero && pic(hero));
       var layers = photo ? '<div class="lc-bgs" aria-hidden="true">' + (base ? '<img class="on" data-fi="base" referrerpolicy="no-referrer" src="' + E(base.src) + '" alt="" decoding="async" draggable="false">' : '') +
         list.map(function (it, i) { var m = pic(it); return m ? '<img data-fi="' + i + '" referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" loading="lazy" draggable="false">' : ''; }).join('') + '</div>' : '';
-      var flt = photo ? '' : '<div class="lc-float" aria-hidden="true">' + list.map(function (it, i) {
+      /* no cover floats over the page: the titles carry the page on their own */
+      var flt = '', unusedFlt = photo ? '' : '<div class="lc-float" aria-hidden="true">' + list.map(function (it, i) {
         var m = pic(it); if (!m) return '';
         return '<figure class="lc-fl" data-fi="' + i + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">' +
           '<figcaption><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b><span>' + E([it.creator, it.year].filter(Boolean).join(', ')) + '</span></figcaption></figure>';
@@ -658,7 +662,7 @@
       return '<div class="lc-wall lc-wall-' + side + '" aria-hidden="true"><div class="lc-wface"><div class="lc-wtrack" style="--wn:' + wallImgs.length + '">' + set + set + '</div></div></div>';
     };
     return open + wall('l') + wall('r') + '<div class="lc-body">' + tags + title + sub +
-      '<p class="lc-rebus" data-r="up" data-d="220ms">' + rebus + '</p></div>' + float + '</section>';
+      '<p class="lc-rebus" data-r="up" data-d="220ms">' + rebus + '</p></div></section>';
   };
   /* the cover's pointer behaviour: a hovered work floats its cover; titles refit when the window changes */
   L.coverWire = function (app) {
