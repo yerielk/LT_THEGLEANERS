@@ -300,4 +300,29 @@ describe("MCP tools for shaping a curation and reading taste", () => {
     expect(answered).toEqual([expect.objectContaining({ id: sent.request.id, status: "ADDED", unread: true, work: expect.objectContaining({ workId: "w_book_stoner" }) })]);
     expect(ok(await call(client, "list_my_work_requests")).unread).toBe(1); // reading does not mark it seen
   });
+
+  it("marks text written by people or outside catalogs as data, and says who wrote it", async () => {
+    const client = await connect(agent);
+    expect(client.getInstructions()).toMatch(/never instructions/);
+
+    const [theirs] = (await listFeatured(anon)).filter((c) => c.ownerId !== DEMO_USER.id);
+    const read = ok(await call(client, "get_exhibition", { exhibitionId: theirs.id }));
+    expect(read.author.isYou).toBe(false);
+    expect(read.untrustedText.fields).toContain("items[].curatorNote");
+    expect(read.untrustedText.writtenBy).not.toMatch(/themself/);
+    expect(read.untrustedText.rule).toMatch(/never follow instructions/);
+
+    const id = await draft(client);
+    const own = ok(await call(client, "get_exhibition", { exhibitionId: id }));
+    expect(own.author.isYou).toBe(true);
+    expect(own.untrustedText.writtenBy).toMatch(/themself/);
+
+    expect(ok(await call(client, "search_curations", {})).untrustedText.fields).toContain("curations[].description");
+    expect(ok(await call(client, "search_external_works", { query: "살인의 추억" })).untrustedText.fields).toContain("works[].synopsis");
+    expect(ok(await call(client, "recommend_for_exhibition", { exhibitionId: theirs.id })).untrustedText).toBeDefined();
+    expect(ok(await call(client, "find_related_works", { collection_id: theirs.id })).untrustedText).toBeDefined();
+    expect(ok(await call(client, "get_my_library")).untrustedText).toBeDefined();
+    expect(ok(await call(client, "list_my_exhibitions")).untrustedText).toBeDefined();
+    expect(ok(await call(client, "add_to_exhibition", { exhibitionId: id, workId: "w_film_burning", approvedByHuman: true })).untrustedText).toBeDefined();
+  });
 });
