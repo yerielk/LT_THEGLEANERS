@@ -130,7 +130,7 @@ export function SaveControl({ targetType, targetId, initialSaved, canSave, class
           const active = savedCollectionIds.includes(shelf.id);
           return <button key={shelf.id} type="button" className="save-folder-option" role="menuitem" disabled={busyId !== null || (saved && active)} onClick={() => void chooseShelf(shelf)}>
             <Folder size={15} aria-hidden />
-            <span>{shelf.name}{shelf.isDefault ? " · 기본" : ""}</span>
+            <span>{shelf.name}{shelf.isDefault ? " / 기본" : ""}</span>
             {active && <Check size={15} aria-label="현재 폴더" />}
             {!active && saved && <small>이동</small>}
           </button>;
