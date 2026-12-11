@@ -18,6 +18,7 @@ const REQUIRED = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
   "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
   "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me", "list_my_exhibitions",
+  "request_missing_work", "list_my_work_requests",
 ];
 
 let passed = 0;
@@ -185,6 +186,14 @@ async function main() {
     const tasteIds = taste.data.works.map((w: any) => w.workId);
     check(forMe.data.works.every((w: any) => !tasteIds.includes(w.workId) && w.reasons?.length), "no liked work comes back, each has reasons");
   }
+
+  console.log("\n13. missing works: request_missing_work (catalog match only, nothing sent), list_my_work_requests");
+  const reqAnon = await call(anon, "request_missing_work", { medium: "FILM", title: "Burning", approvedByHuman: true });
+  check(reqAnon.isError && reqAnon.data.error?.code === "UNAUTHORIZED", "anonymous request → UNAUTHORIZED");
+  const reqKnown = await call(authed, "request_missing_work", { medium: "FILM", title: "Burning", approvedByHuman: true });
+  check(!reqKnown.isError && reqKnown.data.sent === false && reqKnown.data.inCatalog.some((w: any) => w.workId === "w_film_burning"), "a work already in Lecta is shown, not requested", reqKnown.data);
+  const myReqs = await call(authed, "list_my_work_requests", {});
+  check(!myReqs.isError && Array.isArray(myReqs.data.requests), `my requests read: ${myReqs.data.requests?.length}, unread ${myReqs.data.unread}`, myReqs.data);
 
   await anon.close();
   await authed.close();

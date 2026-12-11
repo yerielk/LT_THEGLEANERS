@@ -8,7 +8,9 @@ import { saveCuration } from "./curation-editor";
 import { buildProfile, getTaste, type TasteProfile } from "./taste";
 import { likedWorkIds } from "./library";
 import { tasteMatch, tasteSeeds, tasteVector } from "./home";
-import { getWorksByIds, type WorkView } from "./works";
+import { getWorksByIds, searchWorks, type WorkView } from "./works";
+import { createWorkRequest, type WorkRequestView } from "./work-requests";
+import { titleKeys } from "./work-twins";
 import { LectaError } from "./errors";
 import type { Actor } from "./actor";
 import type { Medium } from "../data/catalog";
@@ -167,4 +169,34 @@ export async function recommendForMe(actor: Actor, opts: { medium?: Medium; limi
     .sort((a, b) => b.match - a.match)
     .slice(0, Math.min(limit, 5));
   return { personalised: true, basedOn: seeds.map((w) => w.id), works: result.recommendations, curations };
+}
+
+export interface MissingWorkInput {
+  medium: Medium;
+  title: string;
+  creator?: string;
+  releaseYear?: number;
+  note?: string;
+  /** The person looked at the catalog works with this title and none is the one they mean. */
+  differentWork?: boolean;
+}
+
+/**
+ * Asks the team to add a work Lecta does not have (the web's "찾는 작품이 없나요?").
+ * A work with the same title and medium already in the catalog is shown instead of sending a request, unless the
+ * person said it is a different work. Asking again for the same open request returns it (created=false).
+ */
+export async function requestMissingWork(input: MissingWorkInput, actor: Actor, db: Db = getDb()):
+  Promise<{ inCatalog: WorkView[]; request: WorkRequestView | null; created: boolean }> {
+  if (!actor.userId) throw new LectaError("UNAUTHORIZED", "Sign in to ask for a work.");
+  if (!input.differentWork) {
+    const keys = new Set(titleKeys({ title: input.title, originalTitle: null }));
+    const { works } = await searchWorks({ q: input.title, medium: input.medium, limit: 20 }, db);
+    const inCatalog = works.filter((w) => titleKeys(w).some((k) => keys.has(k)));
+    if (inCatalog.length) return { inCatalog, request: null, created: false };
+  }
+  const { request, created } = await createWorkRequest({
+    medium: input.medium, title: input.title, creator: input.creator ?? "", releaseYear: input.releaseYear ?? null, note: input.note ?? "",
+  }, actor, db);
+  return { inCatalog: [], request, created };
 }

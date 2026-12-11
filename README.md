@@ -13,7 +13,7 @@ This branch (`feat/uat-editorial-mcp`) is the first-UAT MVP (2026-10-31).
 | Web | Magazine home, Discover (search, medium filter, selection shelf), work detail, exhibition builder with live preview, exhibition page with recommendations you can add, My exhibitions, Agent lab |
 | Data | 132 real works (35 films, 30 series, 33 books, 34 albums) and 4 editorial sample exhibitions in PostgreSQL (Drizzle ORM, versioned migrations) |
 | Recommendation | `coldstart-v1`: deterministic, explainable cross-medium recommendations that need no user history and no API key |
-| MCP | Standalone Streamable HTTP server at `127.0.0.1:3333/mcp` with 15 tools; writes need a bearer key **and** human approval |
+| MCP | Standalone Streamable HTTP server at `127.0.0.1:3333/mcp` with 17 tools; writes need a bearer key **and** human approval |
 | Agent | `agent:demo` runs a real LLM tool-calling loop over MCP when `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` is set (not verified in this environment, see Limitations) |
 
 ## Quick start
@@ -167,6 +167,8 @@ Browse work can suggest curations containing the selected works. The Curation pa
 | `get_my_taste` | read (key) | The works your taste rests on (likes + first-run picks), top mood tags and media, and your own "why I loved it" lines |
 | `recommend_for_me` | read (key) | `{medium?, limit?}`. Works and other people's curations for your taste, same signals as the home page; `personalised: false` when nothing is on record |
 | `list_my_exhibitions` | read (key) | `{query?, visibility?}`. Your own curations, newest first, drafts included, with their IDs and versions, to find the one to read or edit |
+| `request_missing_work` | **write** | `{medium, title, creator?, releaseYear?, note?, differentWork?}` + key + `approvedByHuman: true`. Sends a request to the team inbox ("찾는 작품이 없나요?"). A same-title work already in the catalog comes back in `inCatalog` and nothing is sent, unless `differentWork: true`; an open request is not sent twice |
+| `list_my_work_requests` | read (key) | `{status?}`. Your requests with the team's answer (PENDING / ADDED with the work / DECLINED with a reply); reading does not mark them seen |
 
 Errors come back as `isError: true` with `{error: {code, message, retryable}}`. The codes are `WORK_NOT_FOUND`, `EXHIBITION_NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN`, `VALIDATION_ERROR`, `CONFLICT`, `RECOMMENDATION_EMPTY` and `SERVICE_UNAVAILABLE`. Every call is logged to `agent_activity`, without secrets, and shown in `/agent-lab`.
 
