@@ -12,6 +12,7 @@ import type { Actor } from "../src/lib/services/actor";
 import { LectaError } from "../src/lib/services/errors";
 import { getExhibition, listFeatured } from "../src/lib/services/exhibitions";
 import { createCuration } from "../src/lib/services/curation-editor";
+import { resolveWorkRequest } from "../src/lib/services/work-requests";
 import { stamp, type ExternalProvider, type ExternalWork } from "../src/lib/external/types";
 
 const agent: Actor = { userId: DEMO_USER.id, kind: "agent", label: "agent (demo)" };
@@ -268,5 +269,35 @@ describe("MCP tools for shaping a curation and reading taste", () => {
     expect(hit.exhibitions.every((e: { title: string; description: string | null }) => `${e.title} ${e.description ?? ""}`.includes("겨울"))).toBe(true);
     expect(ok(await call(client, "list_my_exhibitions", { query: "여름의" })).exhibitions.map((e: { title: string }) => e.title)).toEqual(["Summer light"]);
     expect(ok(await call(client, "list_my_exhibitions", { visibility: "PUBLIC" })).exhibitions.every((e: { visibility: string }) => e.visibility === "PUBLIC")).toBe(true);
+  });
+
+  it("request_missing_work shows a catalog match first, sends once, and list_my_work_requests reads the answer", async () => {
+    const ask = { medium: "FILM", title: "우리들", creator: "윤가은", releaseYear: 2016, note: "독립영화" };
+    expect((await call(await connect(anon), "request_missing_work", { ...ask, approvedByHuman: true })).data.error.code).toBe("UNAUTHORIZED");
+    expect((await call(await connect(anon), "list_my_work_requests")).data.error.code).toBe("UNAUTHORIZED");
+    const client = await connect(agent);
+    expect((await call(client, "request_missing_work", { ...ask, approvedByHuman: false })).data.error.code).toBe("FORBIDDEN");
+
+    // already in the catalog: nothing is sent, the match comes back instead
+    const known = ok(await call(client, "request_missing_work", { medium: "FILM", title: "Burning", approvedByHuman: true }));
+    expect(known).toMatchObject({ sent: false, inCatalog: [expect.objectContaining({ workId: "w_film_burning" })] });
+    expect(ok(await call(client, "list_my_work_requests")).requests).toEqual([]);
+    // the person says it is another film with that title
+    const other = ok(await call(client, "request_missing_work", { medium: "FILM", title: "Burning", releaseYear: 1981, differentWork: true, approvedByHuman: true }));
+    expect(other).toMatchObject({ sent: true, created: true });
+
+    const sent = ok(await call(client, "request_missing_work", { ...ask, approvedByHuman: true }));
+    expect(sent).toMatchObject({ sent: true, created: true, request: { title: "우리들", creator: "윤가은", status: "PENDING" } });
+    const again = ok(await call(client, "request_missing_work", { ...ask, approvedByHuman: true }));
+    expect(again).toMatchObject({ sent: true, created: false, request: { id: sent.request.id } });
+
+    // the team links it to a catalog work; the agent can see the answer
+    await resolveWorkRequest(sent.request.id, { action: "link", workId: "w_book_stoner" }, { userId: "u_team", kind: "user", label: "team" });
+    const mine = ok(await call(client, "list_my_work_requests"));
+    expect(mine.requests).toHaveLength(2);
+    expect(mine.unread).toBe(1);
+    const answered = ok(await call(client, "list_my_work_requests", { status: "ADDED" })).requests;
+    expect(answered).toEqual([expect.objectContaining({ id: sent.request.id, status: "ADDED", unread: true, work: expect.objectContaining({ workId: "w_book_stoner" }) })]);
+    expect(ok(await call(client, "list_my_work_requests")).unread).toBe(1); // reading does not mark it seen
   });
 });

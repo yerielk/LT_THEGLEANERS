@@ -13,12 +13,14 @@ import { externalSearchQuerySchema, saveExternalWork, withoutSaved } from "../sr
 import { searchExternal } from "../src/lib/external/registry";
 import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, type ExternalProvider } from "../src/lib/external/types";
 import { getLibrary, reactionState, toggleLike, toggleSave } from "../src/lib/services/library";
-import { addWorkToExhibition, editExhibition, myTaste, recommendForMe } from "../src/lib/services/agent-tools";
+import { addWorkToExhibition, editExhibition, myTaste, recommendForMe, requestMissingWork } from "../src/lib/services/agent-tools";
+import { listMyWorkRequests } from "../src/lib/services/work-requests";
 
 export const TOOL_NAMES = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
   "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
   "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me", "list_my_exhibitions",
+  "request_missing_work", "list_my_work_requests",
 ] as const;
 
 const appUrl = () => (process.env.LECTA_APP_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -73,10 +75,11 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         "Lecta is a cultural taste archive. Use search_works to find real catalog IDs, get_exhibition to read an exhibition (curations are exhibitions), " +
         "search_curations to find public curations by keyword, and recommend_for_exhibition for explainable cross-medium recommendations. " +
         "When a work is not in the catalog, search_external_works looks in outside catalogs (TMDB, Kakao books, MusicBrainz, KOPIS) and import_external_work adds one so it gets a Lecta work ID. " +
+        "If it is not there either, request_missing_work asks the Lecta team to add it, and list_my_work_requests shows the answers. " +
         "get_my_library reads the key owner's likes and shelves; get_my_taste reads their taste (tags, media and their own 'why I loved it' lines), and recommend_for_me suggests works and curations for it. " +
         "list_my_exhibitions lists the curations the key owner made (drafts included), to find the one they mean. " +
         "To keep shaping a curation in conversation, add_to_exhibition adds a work with its reason and update_exhibition changes the title, description, order and reasons. " +
-        "Writes (create_exhibition_draft, add_to_exhibition, update_exhibition, import_external_work, save_to_library) require a personal bearer key AND explicit human approval. " +
+        "Writes (create_exhibition_draft, add_to_exhibition, update_exhibition, import_external_work, save_to_library, request_missing_work) require a personal bearer key AND explicit human approval. " +
         "The reasons are the heart of a curation: suggest wording, but let the person decide what it says. " +
         "After writing, read back (get_exhibition, get_my_library) to verify the persisted state.",
     },
@@ -552,6 +555,68 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
           total: mine.length,
         };
         return { data, summary: { query, visibility, returned: data.total } };
+      }),
+  );
+
+  const requestOut = (r: Awaited<ReturnType<typeof listMyWorkRequests>>["requests"][number]) => ({
+    id: r.id, medium: r.medium, title: r.title, creator: r.creator, releaseYear: r.releaseYear, note: r.note, status: r.status,
+    work: r.work ? { workId: r.work.id, title: r.work.title, workUrl: `${appUrl()}/works/${r.work.id}` } : null,
+    reply: r.reply, createdAt: r.createdAt, resolvedAt: r.resolvedAt, unread: r.unread,
+  });
+
+  server.registerTool(
+    "request_missing_work",
+    {
+      title: "Ask the team for a missing work (WRITE — needs human approval)",
+      description:
+        "WRITE. Last step when a work cannot be found: not by search_works, and not by search_external_works (or the source is not set up). " +
+        "Sends the person's request to the Lecta team's inbox, the same as \"찾는 작품이 없나요?\" on the web; the team adds or links the work, or declines with a reply, and the answer shows in My rooms and in list_my_work_requests. " +
+        "If works with the same title and medium are already in the catalog, they come back in inCatalog and nothing is sent: show them, and only if none is the one meant, call again with differentWork=true. " +
+        "Asking again for an open request returns it (created=false). Each person may have at most 20 open requests. " +
+        "Requires `Authorization: Bearer <personal MCP key>` AND approvedByHuman=true after the human confirmed the request.",
+      inputSchema: z.object({
+        medium: z.enum(MEDIA),
+        title: z.string().trim().min(1).max(120),
+        creator: z.string().trim().max(120).optional().describe("Director, author or artist, if known"),
+        releaseYear: z.number().int().min(1000).max(2100).optional(),
+        note: z.string().trim().max(500).optional().describe("Anything that helps the team find it, e.g. a link or the original title"),
+        differentWork: z.boolean().optional().describe("True only after the person said none of the inCatalog works is the one they mean"),
+        approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
+      }),
+      outputSchema: loose({ sent: z.boolean(), inCatalog: z.array(loose({ workId: z.string() })) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ approvedByHuman, ...input }) =>
+      run(actor, "request_missing_work", async () => {
+        requireKeyAndApproval(actor, "request_missing_work", approvedByHuman);
+        const r = await requestMissingWork(input, actor);
+        const data = r.request
+          ? { sent: true, created: r.created, inCatalog: [], request: requestOut(r.request),
+              next: r.created ? "The team will answer in the person's My rooms; check later with list_my_work_requests." : "This request was already open; it was not sent twice." }
+          : { sent: false, created: false, request: null,
+              inCatalog: r.inCatalog.map((w) => ({ workId: w.id, title: w.title, creator: w.creator, medium: w.medium, releaseYear: w.releaseYear })),
+              next: "Already in Lecta. Use one of these workIds; if none is the one the person means, call again with differentWork=true." };
+        return { data, target: r.request ? ["work_request", r.request.id] : undefined, summary: { sent: data.sent, created: r.created, medium: input.medium } };
+      }),
+  );
+
+  server.registerTool(
+    "list_my_work_requests",
+    {
+      title: "List my work requests",
+      description:
+        "The key owner's requests for missing works, newest first, with the team's answer: PENDING (waiting), ADDED (with the Lecta work to use) or DECLINED (with the team's reply). " +
+        "unread marks answers they have not seen on the web yet; reading them here does not mark them seen. Requires `Authorization: Bearer <personal MCP key>`.",
+      inputSchema: z.object({ status: z.enum(["PENDING", "ADDED", "DECLINED"]).optional() }),
+      outputSchema: loose({ requests: z.array(loose({ id: z.string() })), unread: z.number() }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ status }) =>
+      run(actor, "list_my_work_requests", async () => {
+        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "list_my_work_requests requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        const { requests, unread } = await listMyWorkRequests(actor);
+        const data = { requests: requests.filter((r) => !status || r.status === status).map(requestOut), unread };
+        return { data, summary: { status, returned: data.requests.length, unread } };
       }),
   );
 
