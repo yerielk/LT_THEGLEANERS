@@ -1,5 +1,4 @@
 "use client";
-import type { CurationCard } from "@/lib/curation/document";
 import type { CoverLike } from "@/lib/curation/card-cover";
 import { Link } from "next-view-transitions";
 import { useEffect, useState } from "react";
@@ -10,7 +9,7 @@ import type { Medium as WorkMedium } from "@/lib/media";
 
 type Medium = "CURATION" | WorkMedium;
 
-type CurationResult = { id: string; number: number; title: string; description: string | null; curationData?: { curator?: string; coverPage?: CoverLike; card?: CurationCard | null; subtitle?: string } | null; items?: { workId: string; work: CoverWork & { id: string } }[] };
+type CurationResult = { id: string; number: number; title: string; description: string | null; curationData?: { curator?: string; coverPage?: CoverLike } | null; items?: { workId: string; work: CoverWork & { id: string } }[] };
 type Item = CurationResult & { items: { workId: string; work: CoverWork & { id: string } }[] };
 type Payload = { exhibitions: Item[] };
 type WorkPreviewItem = { workId: string; work: CoverWork & { id: string } };
@@ -81,7 +80,7 @@ export function CurationResultList({ items, medium, query, showWorks = true }: {
     const works = item.items ?? [];
     return <article className={`curation-search-card${showWorks ? "" : " curation-search-card-text-only"}`} key={item.id}>
       <Link className="curation-search-main" href={`/exhibitions/${item.id}`}>
-        <CurationCover number={item.number} title={item.title} works={works} cover={item.curationData?.coverPage} card={item.curationData?.card} subtitle={item.curationData?.subtitle} curator={item.curationData?.curator} />
+        <CurationCover number={item.number} title={item.title} works={works} cover={item.curationData?.coverPage} curator={item.curationData?.curator} />
         <span className="curation-search-copy">
           <span className="curation-search-title">{curationDisplayTitle(item.title)}</span>
           {item.description && <span className="curation-search-description">{item.description}</span>}

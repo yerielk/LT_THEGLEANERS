@@ -1,6 +1,5 @@
 "use client";
 
-import type { CurationCard } from "@/lib/curation/document";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "next-view-transitions";
 import { CurationCover, curationDisplayTitle } from "@/components/CurationCover";
@@ -10,7 +9,7 @@ import type { CoverLike } from "@/lib/curation/card-cover";
 import { CurationWorkPreviews } from "./CurationSearchResults";
 
 type IncludedWork = { workId: string; work: CoverWork & { id: string } };
-type PopularCuration = { id: string; number: number; title: string; description: string | null; ownerName: string; updatedAt: string; items: IncludedWork[]; cover?: CoverLike; card?: CurationCard | null; subtitle?: string | null };
+type PopularCuration = { id: string; number: number; title: string; description: string | null; ownerName: string; updatedAt: string; items: IncludedWork[]; cover?: CoverLike };
 type Payload = { curations: PopularCuration[]; popularIds: string[]; suggestedIds: string[] };
 
 function isPopular(value: unknown): value is PopularCuration {
@@ -48,7 +47,7 @@ function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onTog
   cardRef: (element: HTMLElement | null) => void;
 }) {
   const face = <>
-    <CurationCover number={item.number} title={item.title} works={item.items} cover={item.cover} card={item.card} subtitle={item.subtitle} curator={item.ownerName} className="curation-popular-cover" />
+    <CurationCover number={item.number} title={item.title} works={item.items} cover={item.cover} curator={item.ownerName} className="curation-popular-cover" />
     <span className={`curation-popular-caption${listLayout ? " curation-search-copy" : ""}`}>
       <span className="curation-popular-name">{curationDisplayTitle(item.title)}</span>
       {listLayout && item.description && <span className="curation-search-description curation-popular-description">{item.description}</span>}

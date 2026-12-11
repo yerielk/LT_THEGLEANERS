@@ -932,15 +932,3 @@ a:hover .curation-mag .cc-bg, .curation-mag:hover .cc-bg { transform: scale(1.04
 
 /* Hangul is gothic and upright: italics stay on Latin (Instrument Serif has a real italic), never faked on Pretendard */
 html { font-synthesis-style: none; }
-
-/* ---------- poster cards (lecta-card.js draws them; see docs/curation-editor.md) ---------- */
-.poster-card { position: relative; display: block; width: 100%; overflow: hidden; }
-.curation-cover-poster { transition: transform .35s cubic-bezier(.2,.7,.2,1); }
-a:hover > .curation-cover-poster, .popular-card:hover .curation-cover-poster, .curations-card-link:hover .curation-cover-poster { transform: translateY(-4px); }
-.curations-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-6) var(--gutter); }
-.curations-card { display: grid; gap: var(--sp-1); align-content: start; min-width: 0; }
-.curations-card-link { display: block; margin-bottom: var(--sp-1); }
-.curations-card-title { font-family: var(--display); font-size: clamp(22px, 1.9vw, 28px); line-height: 1.05; color: var(--ink); }
-.curations-card-desc { margin: 0; color: var(--grey); font-size: 14px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-@media (max-width: 1000px) { .curations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .curations-grid { grid-template-columns: minmax(0, 1fr); } }

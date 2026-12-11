@@ -41,7 +41,7 @@
   --radius-pill: 999px;
 
   /* Shadow: three steps only */
-  --shadow-hang: 0 1px 1px rgb(27 26 23 / .06), 0 22px 38px -22px rgb(27 26 23 / .45);
+  --shadow-hang: none; /* pictures in a curation sit flat: no shadow, no lift */
   --shadow-lift: 0 8px 20px rgb(27 26 23 / .12);
   --shadow-overlay: 0 30px 60px -28px rgb(27 26 23 / .55);
 
