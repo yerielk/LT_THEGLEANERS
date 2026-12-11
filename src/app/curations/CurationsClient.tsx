@@ -50,7 +50,7 @@ export function CurationsClient({ initial, initialQ }: { initial: CurationHit[];
             <span className="sr-only">Search curations</span>
             <input value={q} onChange={(e) => setQ(e.target.value)}
               onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
-              placeholder="큐레이션 제목, 담긴 작품, 분위기로 검색 — 그리움, Aftersun" />
+              placeholder="큐레이션 제목, 담긴 작품, 분위기로 검색 (그리움, Aftersun)" />
             {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search"><X size={16} /></button>}
           </label>
           <span className="caption" aria-live="polite">{state === "loading" ? "Searching…" : `${hits.length} curations`}</span>

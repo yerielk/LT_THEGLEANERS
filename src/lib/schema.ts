@@ -73,7 +73,7 @@ export const apiKeys = pgTable("api_keys", {
 // ── catalog ───────────────────────────────────────────────────────────────
 export const mediumEnum = pgEnum("medium", ["FILM", "SERIES", "BOOK", "ALBUM", "TRACK", "PERFORMANCE", "EXHIBITION"]);
 export const metadataStatusEnum = pgEnum("metadata_status", ["VERIFIED", "CURATED", "INCOMPLETE"]);
-export const tagCategoryEnum = pgEnum("tag_category", ["MOOD", "THEME", "AESTHETIC", "NARRATIVE", "PACE"]);
+export const tagCategoryEnum = pgEnum("tag_category", ["MOOD", "THEME", "AESTHETIC", "NARRATIVE", "PACE", "SETTING", "FORM"]);
 export const tagProvenanceEnum = pgEnum("tag_provenance", ["HUMAN_CURATED", "EXTERNAL", "LLM_SUGGESTED"]);
 
 export const works = pgTable("works", {

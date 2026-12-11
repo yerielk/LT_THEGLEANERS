@@ -6,10 +6,10 @@
 <title>Lecta, THE SPREAD</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Serif+Display&family=Noto+Serif+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
-<link href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" rel="stylesheet">
-<link href="shared/tokens.css?v=2026120501" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<link href="shared/tokens.css?v=2026121102" rel="stylesheet">
 <style>
 :root{
   /* short names used below, mapped onto the design tokens (shared/tokens.css) */
@@ -58,7 +58,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .im:hover .cap{opacity:1}
 .cvw{cursor:zoom-in;display:block}
 .cvw .cv{box-shadow:var(--sh);transition:transform .5s var(--ease)}
-.cvw:hover .cv{transform:translateY(-6px)}
+.cvw:hover .cv{opacity:.9}
 .meta{display:grid;grid-template-columns:auto 1fr;gap:6px 22px;font:400 12.5px/1.5 var(--sans);color:var(--mute)}
 .meta dt{color:var(--faint)}
 
@@ -164,7 +164,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .meta a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .k-full .cvw{display:flex;justify-content:center;background:var(--tint);padding:clamp(28px,5svh,56px) 0;cursor:zoom-in}
 .k-full .cvw .cv{--ch:min(52svh,560px);--cw:60%}
-.k-quote .qm .cv{--ch:min(28svh,260px);--cw:100%;box-shadow:0 22px 40px -16px rgba(0,0,0,.45)}
+.k-quote .qm .cv{--ch:min(28svh,260px);--cw:100%;box-shadow:none}
 
 /* end */
 .after{padding:clamp(100px,16svh,170px) var(--pad) 70px;background:#fff}
@@ -172,7 +172,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .arow{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:clamp(36px,6vh,72px) clamp(20px,2.4vw,40px);align-items:center}
 .arow a{display:flex;flex-direction:column;align-items:flex-start}
 .arow .cv{--cw:min(100%,260px);box-shadow:var(--sh);transition:transform .5s var(--ease)}
-.arow li:hover .cv{transform:translateY(-8px)}
+.arow li:hover .cv{opacity:.86}
 .arow .at{margin-top:16px;font:400 clamp(18px,1.6vw,24px)/1.15 var(--serif);overflow-wrap:anywhere}
 .arow .at.hk{font-family:var(--kr);font-weight:300;font-size:clamp(15px,1.3vw,19px)}
 .arow .ac{margin-top:5px;font:400 12px/1.3 var(--sans);color:var(--faint)}
@@ -204,13 +204,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 @media (prefers-reduced-motion:reduce){.im img,.cvw .cv,.arow .cv,.ct a,.lb{transition:none!important}}
 </style>
-<link href="shared/curation.css?v=2026120501" rel="stylesheet">
+<link href="shared/curation.css?v=2026121102" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
-<script src="shared/lecta-palette.js?v=2026120501"></script>
-<script src="shared/lecta-samples.js?v=2026120501"></script>
-<script src="shared/lecta-core.js?v=2026120501"></script>
+<script src="shared/lecta-palette.js?v=2026121102"></script>
+<script src="shared/lecta-samples.js?v=2026121102"></script>
+<script src="shared/lecta-card.js?v=2026121201"></script>
+<script src="shared/lecta-core.js?v=2026121102"></script>
 <script>
 (function () {
   'use strict';

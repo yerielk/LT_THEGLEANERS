@@ -23,10 +23,14 @@
   /* Template typefaces. Deliberately different from the site set (DESIGN.md 2.2). SIL OFL only.
      'SUIT Variable' is the family name the SUIT variable stylesheet declares, so it comes first. */
   --font-brand: "DM Serif Display", "Instrument Serif", serif;
-  --font-curation-display: "Instrument Serif", "MaruBuri", "Noto Serif KR", serif;
-  --font-curation-display-dark: "Cormorant Garamond", "MaruBuri", "Noto Serif KR", serif;
-  --font-curation-kserif: "MaruBuri", "Noto Serif KR", serif;
+  /* Latin keeps its serif display faces (Instrument Serif, Cormorant on dark). Hangul always falls through to
+     Pretendard gothic: no myeongjo by default. Serif Hangul faces stay available as the author's own choice (L.FACES).
+     The -kserif name is kept so older rules still resolve; it is gothic now. */
+  --font-curation-display: "Instrument Serif", "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+  --font-curation-display-dark: "Cormorant Garamond", "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", sans-serif;
+  --font-curation-kserif: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --font-curation-sans: "SUIT Variable", "SUIT", "Pretendard Variable", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-curation-mono: "IBM Plex Mono", "Pretendard Variable", "Pretendard", ui-monospace, monospace;
 
   /* The author's own type choices (13 faces, seven text roles) live in lecta-core.js (L.FACES, L.ROLES). They are
      the curation set's options: DESIGN.md says user font options grow there, never in the site set. */
@@ -37,7 +41,7 @@
   --radius-pill: 999px;
 
   /* Shadow: three steps only */
-  --shadow-hang: 0 1px 1px rgb(27 26 23 / .06), 0 22px 38px -22px rgb(27 26 23 / .45);
+  --shadow-hang: none; /* pictures in a curation sit flat: no shadow, no lift */
   --shadow-lift: 0 8px 20px rgb(27 26 23 / .12);
   --shadow-overlay: 0 30px 60px -28px rgb(27 26 23 / .55);
 

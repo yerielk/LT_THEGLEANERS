@@ -132,7 +132,7 @@ export function ExhibitionEditor({ mode, init, canWrite }: { mode: "new" | "edit
         </div>
 
         <div>
-          <div className="step-label"><span className="n">2</span><span className="caption">Works and order — {items.length} selected</span></div>
+          <div className="step-label"><span className="n">2</span><span className="caption">Works and order, {items.length} selected</span></div>
           <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
             {items.map((w, i) => (
               <li key={w.id} className="item-row">
@@ -171,7 +171,7 @@ export function ExhibitionEditor({ mode, init, canWrite }: { mode: "new" | "edit
       </form>
 
       <section className="preview-pane" aria-label="Live preview" style={{ "--room": wall.hex, "--room-ink": wall.ink } as CSSProperties}>
-        <p className="caption" style={{ margin: 0 }}>Live preview — your room, wall colour {wall.name}</p>
+        <p className="caption" style={{ margin: 0 }}>Live preview: your room, wall colour {wall.name}</p>
         <div className="preview-wall">
           <div className="p-panel">
             <span style={{ fontSize: 11 }}>Room {String(roomNo).padStart(2, "0")}</span>

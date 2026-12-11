@@ -175,7 +175,7 @@ function SearchBox({ boxRef, picked, onPick }: { boxRef: React.RefObject<HTMLDiv
       <label className="search">
         <Search size={17} aria-hidden />
         <span className="sr-only">작품 검색</span>
-        <input value={q} placeholder="작품이나 창작자 검색 — Aftersun, 이시구로" role="combobox" aria-expanded={open && hits.length > 0} aria-controls="onboard-hits"
+        <input value={q} placeholder="작품이나 창작자 검색 (Aftersun, 이시구로)" role="combobox" aria-expanded={open && hits.length > 0} aria-controls="onboard-hits"
           onChange={(e) => setQ(e.target.value)} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)}
           onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
           onKeyDown={(e) => {

@@ -18,6 +18,7 @@ import { CurationDiscovery } from "./CurationDiscovery";
 import { CurationSearchResults } from "./CurationSearchResults";
 
 type Filter = "CURATION" | WorkMedium;
+type TagGroup = { key: string; ko: string; tags: { key: string; ko: string }[] };
 // tracks sit next to albums so music reads as one group
 const TAB_ORDER: WorkMedium[] = [...MEDIA].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
 
@@ -28,7 +29,7 @@ function rehang(update: () => void) {
   else update();
 }
 
-export function DiscoverClient({ initial, initialMedium, initialQ = "", initialTag = "", tagLabels, mode = "works" }: { initial: WorkView[]; initialMedium: Filter; initialQ?: string; initialTag?: string; tagLabels: Record<string, string>; mode?: "works" | "curation" }) {
+export function DiscoverClient({ initial, initialMedium, initialQ = "", initialTag = "", tagLabels, tagGroups = [], mode = "works" }: { initial: WorkView[]; initialMedium: Filter; initialQ?: string; initialTag?: string; tagLabels: Record<string, string>; tagGroups?: TagGroup[]; mode?: "works" | "curation" }) {
   const [q, setQ] = useState(initialQ);
   const [tag, setTag] = useState(initialTag);
   const [medium, setMedium] = useState<Filter>(initialMedium);
@@ -123,6 +124,19 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
           <span className="caption" aria-live="polite">{q.trim() || medium !== "CURATION" ? state === "loading" ? "Searching…" : medium === "CURATION" ? "Curation" : `${total} works` : ""}</span>
         </div>
       </div>
+      {mode === "works" && tagGroups.length > 0 && (
+        <div className="wrap">
+          <details className="tag-browser">
+            <summary>태그로 둘러보기</summary>
+            {tagGroups.map((g) => (
+              <div key={g.key} className="tag-group" role="group" aria-label={g.ko}>
+                <span className="tag-group-k">{g.ko}</span>
+                <p>{g.tags.map((t) => <button key={t.key} type="button" className="tag-link" aria-pressed={tag === t.key} onClick={() => pick(() => changeTag(tag === t.key ? "" : t.key))}>{t.ko}</button>)}</p>
+              </div>
+            ))}
+          </details>
+        </div>
+      )}
       {mode === "curation" && <CurationDiscovery active={medium === "CURATION" && !q.trim()} />}
       {mode === "curation" && medium === "CURATION" && q.trim() && <CurationSearchResults query={q} medium={medium} />}
       {/* Related curations sit in their own band above the grid, so the rows of works are never split. */}

@@ -30,7 +30,7 @@ export default async function MePage() {
       <header className="page-head intro-stack">
         <h1 className="display">My rooms.</h1>
         <p className="muted">
-          {actor.kind === "user" ? `${actor.label}님의 큐레이션이에요.` : actor.kind === "demo" ? `${actor.label} — 로그인하지 않으면 모든 저장이 하나의 데모 사용자에게 기록돼요.` : "로그인하면 내 전시와 MCP 키를 관리할 수 있어요."}
+          {actor.kind === "user" ? `${actor.label}님의 큐레이션이에요.` : actor.kind === "demo" ? `${actor.label}. 로그인하지 않으면 모든 저장이 하나의 데모 사용자에게 기록돼요.` : "로그인하면 내 전시와 MCP 키를 관리할 수 있어요."}
         </p>
         {actor.kind !== "user" && <AuthButton user={null} />}
         {actor.userId && <Link className="btn-ghost" href="/welcome?next=/me">Choose your favorites again</Link>}
@@ -87,7 +87,7 @@ function ShelfRow({ works, curations }: { works: WorkView[]; curations: Exhibiti
     <div className="shelf-row">
       {curations.map((ex) => (
         <Link key={ex.id} href={`/exhibitions/${ex.id}`} className="shelf-item">
-          <CurationCover number={ex.number} title={ex.title} works={ex.items} />
+          <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator} />
           <b>{curationDisplayTitle(ex.title)}</b><small>Curation / {ex.items.length} works</small>
         </Link>
       ))}
