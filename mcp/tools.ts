@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { searchWorks } from "../src/lib/services/works";
-import { createExhibition, getExhibition } from "../src/lib/services/exhibitions";
+import { createExhibition, getExhibition, listMine } from "../src/lib/services/exhibitions";
 import { recommend } from "../src/lib/recommendation/engine";
 import { LectaError, asLectaError } from "../src/lib/services/errors";
 import type { Actor } from "../src/lib/services/actor";
@@ -18,7 +18,7 @@ import { addWorkToExhibition, editExhibition, myTaste, recommendForMe } from "..
 export const TOOL_NAMES = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
   "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
-  "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me",
+  "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me", "list_my_exhibitions",
 ] as const;
 
 const appUrl = () => (process.env.LECTA_APP_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -74,6 +74,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         "search_curations to find public curations by keyword, and recommend_for_exhibition for explainable cross-medium recommendations. " +
         "When a work is not in the catalog, search_external_works looks in outside catalogs (TMDB, Kakao books, MusicBrainz, KOPIS) and import_external_work adds one so it gets a Lecta work ID. " +
         "get_my_library reads the key owner's likes and shelves; get_my_taste reads their taste (tags, media and their own 'why I loved it' lines), and recommend_for_me suggests works and curations for it. " +
+        "list_my_exhibitions lists the curations the key owner made (drafts included), to find the one they mean. " +
         "To keep shaping a curation in conversation, add_to_exhibition adds a work with its reason and update_exhibition changes the title, description, order and reasons. " +
         "Writes (create_exhibition_draft, add_to_exhibition, update_exhibition, import_external_work, save_to_library) require a personal bearer key AND explicit human approval. " +
         "The reasons are the heart of a curation: suggest wording, but let the person decide what it says. " +
@@ -405,7 +406,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
       title: "Add a work to my curation (WRITE — needs human approval)",
       description:
         "WRITE. Adds one catalog work, with an optional 'why I loved it' line, to the end of a curation the key owner made (draft or published). " +
-        "Get workId from search_works, find_related_works, recommend_for_exhibition or import_external_work, and exhibitionId from create_exhibition_draft or the curation's link (/exhibitions/<id>). " +
+        "Get workId from search_works, find_related_works, recommend_for_exhibition or import_external_work, and exhibitionId from list_my_exhibitions or create_exhibition_draft. " +
         "Safe to repeat: a work already in the curation is not added twice (alreadyThere=true). " +
         "Requires `Authorization: Bearer <personal MCP key>` AND approvedByHuman=true after the human confirmed this work and its line.",
       inputSchema: z.object({
@@ -517,6 +518,40 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
           ...(r.personalised ? {} : { next: `No taste on record yet. Ask what they love, or point them to ${appUrl()}/welcome.` }),
         };
         return { data, summary: { personalised: r.personalised, works: data.works.length, curations: data.curations.length } };
+      }),
+  );
+
+  server.registerTool(
+    "list_my_exhibitions",
+    {
+      title: "List my curations",
+      description:
+        "Lists the curations the key owner made, newest first, drafts included: title, visibility (DRAFT = only them, UNLISTED = anyone with the link, PUBLIC = listed), " +
+        "number of works, the first works and the version. Use it to find the curation the person means (\"my winter one\"), then read it with get_exhibition " +
+        "or edit it with add_to_exhibition / update_exhibition. Requires `Authorization: Bearer <personal MCP key>`.",
+      inputSchema: z.object({
+        query: z.string().trim().max(80).optional().describe("Only curations whose title or description contains this, e.g. '겨울'"),
+        visibility: z.enum(["DRAFT", "UNLISTED", "PUBLIC"]).optional(),
+      }),
+      outputSchema: loose({ exhibitions: z.array(loose({ id: z.string() })), total: z.number() }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ query, visibility }) =>
+      run(actor, "list_my_exhibitions", async () => {
+        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "list_my_exhibitions requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        const q = query?.toLowerCase();
+        const mine = (await listMine(actor)).filter((e) =>
+          (!visibility || e.visibility === visibility) && (!q || e.title.toLowerCase().includes(q) || (e.description ?? "").toLowerCase().includes(q)));
+        const data = {
+          exhibitions: mine.map((e) => ({
+            id: e.id, number: e.number, title: e.title, description: clip(e.description, 200), visibility: e.visibility,
+            itemCount: e.items.length, version: e.version, updatedAt: e.updatedAt, madeInEditor: e.curationData !== null,
+            works: e.items.slice(0, 8).map((i) => ({ workId: i.workId, title: i.work.title, medium: i.work.medium })),
+            url: `${appUrl()}/exhibitions/${e.id}`,
+          })),
+          total: mine.length,
+        };
+        return { data, summary: { query, visibility, returned: data.total } };
       }),
   );
 
