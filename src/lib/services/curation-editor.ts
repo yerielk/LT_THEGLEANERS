@@ -19,7 +19,7 @@ const createSchema = z.object({ document: curationDocumentSchema, requestId: z.s
 async function canonicalize(document: CurationDocument, db: Db, exhibitionId?: string): Promise<CurationDocument> {
   const catalog = await getWorksByIds(document.items.map((item) => item.id), db);
   if (catalog.length !== document.items.length) throw new LectaError("WORK_NOT_FOUND", "선택한 작품을 찾을 수 없어요. 작품 검색에서 다시 선택해 주세요.");
-  const assetIds = [...new Set([document.coverPage?.image?.src, ...document.items.flatMap((i) => [i.cover?.src, ...i.scenes.map((s) => s.src)])]
+  const assetIds = [...new Set([document.coverPage?.image?.src, ...(document.card?.objects ?? []).map((o) => o.src), ...document.items.flatMap((i) => [i.cover?.src, ...i.scenes.map((s) => s.src)])]
     .filter((s): s is string => !!s && s.startsWith("/api/curation-assets/")).map((s) => s.split("/").at(-1)!))];
   const assets = assetIds.length ? await db.select({ id: curationAssets.id, exhibitionId: curationAssets.exhibitionId, palette: curationAssets.palette }).from(curationAssets).where(inArray(curationAssets.id, assetIds)) : [];
   if (assetIds.some((id) => !assets.some((a) => a.id === id && a.exhibitionId === exhibitionId))) {
