@@ -4,9 +4,15 @@
   var active = /[?&]service=1/.test(location.search), hooks, initialized = false;
   var id = null, version = 0, pending = null, running = false, stopped = false, lastSaved = '', saving = null;
   var requestId = 'editor_' + crypto.randomUUID().replace(/-/g, '');
-  var dirty = false, uploadCount = 0, searchTimer, readyTimer, finishing = false;
+  var dirty = false, uploadCount = 0, searchTimer, readyTimer, finishing = false, exiting = false;
   /* Save is the author saying "done": once everything is stored, the finished curation opens. */
-  function finish() { if (finishing && id && !dirty && !pending && !uploadCount) { finishing = false; parent.postMessage({ type: 'lecta:editor:done', id: id }, location.origin); } }
+  function finish() {
+    if (!finishing || !id || dirty || pending || uploadCount) return;
+    finishing = false;
+    api('/api/curations/' + id + '/complete', { method: 'POST' }).then(function () {
+      parent.postMessage({ type: 'lecta:editor:done', id: id }, location.origin);
+    }).catch(function (error) { hooks.setStatus('Save failed', true, error.message); hooks.toast(error.message); });
+  }
 
   async function api(url, options) {
     var response = await fetch(url, options), body = await response.json();
@@ -52,8 +58,9 @@
       hooks.toast(error.message);
     } finally {
       running = false;
-      if (failed || stopped) finishing = false;
+      if (failed || stopped) { finishing = false; exiting = false; }
       else if (finishing && dirty) { pending = JSON.parse(JSON.stringify(hooks.getData())); setTimeout(drain, 0); }
+      else if (exiting && !dirty && !pending && !uploadCount) { exiting = false; parent.postMessage({ type: 'lecta:editor:exit', drafts: true }, location.origin); }
       else finish();
     }
   }
@@ -72,7 +79,7 @@
         clearInterval(readyTimer);
         if (id) lastSaved = fingerprint(event.data.document);
         window.LECTA_NUMBER = event.data.number || 0;
-        hooks.initialize(event.data.document, id);
+        hooks.initialize(event.data.document, id, !!event.data.isInProgress);
         if (id) hooks.saved(id);
       });
       parent.postMessage({ type: 'lecta:editor:ready' }, location.origin);
@@ -92,6 +99,15 @@
       dirty = fingerprint(pending) !== lastSaved;
       if (manual) finishing = true;
       if (!dirty && !running) { pending = null; if (id) finish(); else drain(); return; }
+      drain();
+    },
+    saveTempAndExit: function (document) {
+      if (!initialized || stopped) { hooks.toast('저장할 수 없어요. 연결을 확인하고 다시 시도해 주세요.'); return; }
+      if (uploadCount) { hooks.toast('이미지를 올리는 중이에요. 잠시 뒤 다시 나가 주세요.'); return; }
+      exiting = true;
+      pending = JSON.parse(JSON.stringify(document));
+      dirty = fingerprint(pending) !== lastSaved;
+      if (!dirty && !running) { pending = null; exiting = false; parent.postMessage({ type: 'lecta:editor:exit', drafts: true }, location.origin); return; }
       drain();
     },
     upload: async function (file) {

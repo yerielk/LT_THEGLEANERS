@@ -14,6 +14,7 @@ import { getExhibition, type ExhibitionView } from "./exhibitions";
  */
 export const DEFAULT_SHELF_NAME = "보관함";
 export type TargetType = "WORK" | "CURATION";
+const saveActionSchema = z.enum(["toggle", "save", "move", "remove"]);
 
 const targetSchema = z.object({
   targetType: z.enum(["WORK", "CURATION"]),
@@ -60,20 +61,84 @@ export async function toggleLike(input: unknown, actor: Actor, db: Db = getDb())
   return { liked: !removed.length, likes: await likeCount(targetType, targetId, db) };
 }
 
-export async function toggleSave(input: unknown, actor: Actor, db: Db = getDb()): Promise<{ saved: boolean; shelf: { id: string; name: string } }> {
+export async function toggleSave(input: unknown, actor: Actor, db: Db = getDb()) {
   const userId = requireUser(actor);
-  const { targetType, targetId } = await parseTarget(input, actor, db);
-  const shelf = await defaultShelf(db, userId);
-  const mine = and(eq(collectionItems.collectionId, shelf.id), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId));
-  const removed = await db.delete(collectionItems).where(mine).returning({ id: collectionItems.targetId });
-  if (!removed.length) await db.insert(collectionItems).values({ collectionId: shelf.id, targetType, targetId }).onConflictDoNothing();
-  return { saved: !removed.length, shelf: { id: shelf.id, name: shelf.name } };
+  const parsed = z.object({ ...targetSchema.shape, action: saveActionSchema.optional(), collectionId: z.string().trim().min(3).max(80).optional() }).safeParse(input);
+  if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
+  const { targetType, targetId } = await parseTarget(parsed.data, actor, db);
+  const action = parsed.data.action ?? "toggle";
+  const ownShelves = await db.select({ id: collections.id }).from(collections).where(eq(collections.userId, userId));
+  const ownIds = ownShelves.map((shelf) => shelf.id);
+  const existing = ownIds.length ? await db.select({ collectionId: collectionItems.collectionId }).from(collectionItems)
+    .where(and(inArray(collectionItems.collectionId, ownIds), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId))) : [];
+  if (action === "remove" || (action === "toggle" && existing.length > 0)) {
+    if (ownIds.length) await db.delete(collectionItems).where(and(inArray(collectionItems.collectionId, ownIds), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId)));
+    const fallback = await defaultShelf(db, userId);
+    return { saved: false, shelf: { id: fallback.id, name: fallback.name }, collectionIds: [] as string[] };
+  }
+  let shelf = parsed.data.collectionId
+    ? (await db.select().from(collections).where(and(eq(collections.id, parsed.data.collectionId), eq(collections.userId, userId))))[0]
+    : await defaultShelf(db, userId);
+  if (!shelf && action === "save" && ownShelves.length === 0) shelf = await defaultShelf(db, userId);
+  if (!shelf) throw new LectaError("VALIDATION_ERROR", "No such folder");
+  if (action === "move" && ownIds.length) {
+    await db.delete(collectionItems).where(and(inArray(collectionItems.collectionId, ownIds), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId)));
+  }
+  await db.insert(collectionItems).values({ collectionId: shelf.id, targetType, targetId }).onConflictDoNothing();
+  const collectionIds = action === "move" ? [shelf.id] : [...new Set([...existing.map((item) => item.collectionId), shelf.id])];
+  return { saved: true, shelf: { id: shelf.id, name: shelf.name }, collectionIds };
 }
 
+export async function createShelf(input: unknown, actor: Actor, db: Db = getDb()) {
+  const userId = requireUser(actor);
+  const parsed = nameSchema.safeParse(input);
+  if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
+  const existing = await db.select({ name: collections.name }).from(collections).where(eq(collections.userId, userId));
+  const usedNames = new Set(existing.map((shelf) => shelf.name.toLocaleLowerCase()));
+  let name = parsed.data.name;
+  if (usedNames.has(name.toLocaleLowerCase())) {
+    let suffix = 1;
+    while (true) {
+      const marker = `(${suffix})`;
+      const base = parsed.data.name.slice(0, 40 - marker.length).trimEnd();
+      name = `${base}${marker}`;
+      if (!usedNames.has(name.toLocaleLowerCase())) break;
+      suffix += 1;
+    }
+  }
+  const [created] = await db.insert(collections).values({ id: newId("col"), userId, name, isDefault: false }).returning();
+  return { id: created.id, name: created.name, isDefault: created.isDefault };
+}
+
+export async function deleteShelf(id: string, actor: Actor, db: Db = getDb()) {
+  const userId = requireUser(actor);
+  const [folder] = await db.select().from(collections).where(and(eq(collections.id, id), eq(collections.userId, userId)));
+  if (!folder) throw new LectaError("VALIDATION_ERROR", "No such folder");
+  if (folder.isDefault) throw new LectaError("VALIDATION_ERROR", "The default folder cannot be deleted.");
+  const fallback = await defaultShelf(db, userId);
+  const items = await db.select().from(collectionItems).where(eq(collectionItems.collectionId, folder.id));
+  for (const item of items) await db.insert(collectionItems).values({ collectionId: fallback.id, targetType: item.targetType, targetId: item.targetId }).onConflictDoNothing();
+  await db.delete(collections).where(and(eq(collections.id, folder.id), eq(collections.userId, userId)));
+  return { id: folder.id, movedTo: fallback.id, movedCount: items.length };
+}
+
+export async function listShelves(actor: Actor, targetType?: TargetType, targetId?: string, db: Db = getDb()) {
+  const userId = requireUser(actor);
+  const fallback = await defaultShelf(db, userId);
+  const shelves = await db.select({ id: collections.id, name: collections.name, isDefault: collections.isDefault })
+    .from(collections).where(eq(collections.userId, userId)).orderBy(desc(collections.isDefault), collections.createdAt);
+  const savedCollectionIds = targetType && targetId
+    ? (await db.select({ id: collectionItems.collectionId }).from(collectionItems).innerJoin(collections, eq(collections.id, collectionItems.collectionId))
+      .where(and(eq(collections.userId, userId), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId)))).map((row) => row.id)
+    : [];
+  return { shelves: shelves.length ? shelves : [{ id: fallback.id, name: fallback.name, isDefault: true }], savedCollectionIds };
+}
 export async function renameShelf(id: string, input: unknown, actor: Actor, db: Db = getDb()): Promise<{ id: string; name: string }> {
   const userId = requireUser(actor);
   const parsed = nameSchema.safeParse(input);
   if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
+  const existing = await db.select({ id: collections.id, name: collections.name }).from(collections).where(eq(collections.userId, userId));
+  if (existing.some((shelf) => shelf.id !== id && shelf.name.toLocaleLowerCase() === parsed.data.name.toLocaleLowerCase())) throw new LectaError("VALIDATION_ERROR", "A folder with that name already exists.");
   const [row] = await db.update(collections).set({ name: parsed.data.name }).where(and(eq(collections.id, id), eq(collections.userId, userId))).returning();
   if (!row) throw new LectaError("VALIDATION_ERROR", "No such shelf");
   return { id: row.id, name: row.name };
@@ -126,6 +191,7 @@ async function resolve(rows: { targetType: TargetType; targetId: string }[], act
 
 export async function getLibrary(actor: Actor, db: Db = getDb()): Promise<LibraryView> {
   if (!actor.userId) return { shelves: [], liked: { works: [], curations: [] } };
+  await defaultShelf(db, actor.userId);
   const shelfRows = await db.select().from(collections).where(eq(collections.userId, actor.userId)).orderBy(desc(collections.isDefault), collections.createdAt);
   const shelves = [];
   for (const shelf of shelfRows) {
