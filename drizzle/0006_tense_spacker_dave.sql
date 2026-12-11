@@ -1,0 +1,1 @@
+ALTER TABLE "exhibitions" ADD COLUMN "is_in_progress" boolean DEFAULT false NOT NULL;

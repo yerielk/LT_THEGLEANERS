@@ -2,7 +2,7 @@ import { and, count, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import sharp from "sharp";
 import { getDb, newId, type Db } from "../db";
-import { curationAssets, exhibitionItems, exhibitions, tasteSignals, works } from "../schema";
+import { collectionItems, curationAssets, exhibitionItems, exhibitions, likes, tasteSignals, works } from "../schema";
 import { curationDocumentSchema, type CurationDocument } from "../curation/document";
 import { curationView, curationWork } from "../curation/view";
 import paletteEngine from "../curation/palette.cjs";
@@ -65,7 +65,7 @@ export async function createCuration(input: unknown, actor: Actor, db: Db = getD
     const [{ n }] = await tx.select({ n: max(exhibitions.number) }).from(exhibitions);
     const inserted = await tx.insert(exhibitions).values({ id, ownerId: actor.userId!, title: document.title,
       description: document.intro.slice(0, 400) || null, visibility: "DRAFT", number: (n ?? 0) + 1,
-      requestKey: requestId, layoutTemplate: document.template, curationData: document }).onConflictDoNothing().returning({ id: exhibitions.id });
+      requestKey: requestId, layoutTemplate: document.template, curationData: document, isInProgress: true }).onConflictDoNothing().returning({ id: exhibitions.id });
     if (inserted.length && document.items.length) await tx.insert(exhibitionItems).values(document.items.map((item, position) => ({
       id: newId("exi"), exhibitionId: id, workId: item.id, position, curatorNote: item.reason || null,
     })));
@@ -104,7 +104,7 @@ export async function saveCuration(id: string, input: unknown, actor: Actor, db:
   await db.transaction(async (tx) => {
     // Compare-and-swap in SQL, rather than a check before the transaction: two tabs cannot overwrite each other.
     const rows = await tx.update(exhibitions).set({ title: document.title, description: document.intro.slice(0, 400) || null,
-      layoutTemplate: document.template, curationData: document, version: sql`${exhibitions.version} + 1`, updatedAt: new Date() })
+      layoutTemplate: document.template, curationData: document, isInProgress: true, version: sql`${exhibitions.version} + 1`, updatedAt: new Date() })
       .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId!), eq(exhibitions.version, parsed.data.expectedVersion))).returning({ id: exhibitions.id });
     if (!rows.length) throw new LectaError("CONFLICT", "다른 창에서 수정했어요. 글을 JSON으로 내려받은 뒤 새로고침해 주세요.");
     await tx.delete(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
@@ -116,6 +116,31 @@ export async function saveCuration(id: string, input: unknown, actor: Actor, db:
   });
   await afterSave(document, db).catch(() => undefined);
   return getExhibition(id, actor, db);
+}
+
+export async function completeCurationEdit(id: string, actor: Actor, db: Db = getDb()) {
+  if (!actor.userId) throw new LectaError("UNAUTHORIZED", "로그인하면 큐레이션을 저장할 수 있어요.");
+  const current = await getExhibition(id, actor, db);
+  if (!current.isOwner) throw new LectaError("FORBIDDEN", "만든 사람만 큐레이션을 저장할 수 있어요.");
+  await db.update(exhibitions).set({ isInProgress: false, updatedAt: new Date() })
+    .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId)));
+  return getExhibition(id, actor, db);
+}
+
+export async function deleteTemporaryCuration(id: string, actor: Actor, db: Db = getDb()) {
+  if (!actor.userId) throw new LectaError("UNAUTHORIZED", "로그인하면 임시저장 큐레이션을 삭제할 수 있어요.");
+  const [row] = await db.select({ ownerId: exhibitions.ownerId, isInProgress: exhibitions.isInProgress })
+    .from(exhibitions).where(eq(exhibitions.id, id));
+  if (!row) throw new LectaError("EXHIBITION_NOT_FOUND", `No exhibition with id "${id}"`);
+  if (row.ownerId !== actor.userId) throw new LectaError("FORBIDDEN", "만든 사람만 삭제할 수 있어요.");
+  if (!row.isInProgress) throw new LectaError("FORBIDDEN", "임시저장 중인 큐레이션만 삭제할 수 있어요.");
+  await db.transaction(async (tx) => {
+    const deleted = await tx.delete(exhibitions).where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId!), eq(exhibitions.isInProgress, true))).returning({ id: exhibitions.id });
+    if (!deleted.length) throw new LectaError("CONFLICT", "이 큐레이션은 더 이상 임시저장 상태가 아니에요.");
+    await tx.delete(likes).where(and(eq(likes.targetType, "CURATION"), eq(likes.targetId, id)));
+    await tx.delete(collectionItems).where(and(eq(collectionItems.targetType, "CURATION"), eq(collectionItems.targetId, id)));
+  });
+  return { id };
 }
 
 export async function uploadCurationImage(id: string, bytes: Uint8Array, actor: Actor, db: Db = getDb()) {

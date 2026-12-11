@@ -49,6 +49,13 @@ a{color:inherit;text-decoration:none}
 .box.line{background:#fff;color:var(--ink)}
 .box.line:hover{background:var(--tone)}
 .lnk{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.exit-dialog{width:min(420px,calc(100vw - 32px));margin:auto;padding:28px;border:1px solid var(--line2);background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(20,23,28,.18)}
+.exit-dialog::backdrop{background:rgba(20,23,28,.36);backdrop-filter:blur(1px)}
+.exit-dialog .cap{display:block;margin-bottom:12px}
+.exit-dialog h2{font:400 28px/1.1 var(--serif);letter-spacing:-.01em}
+.exit-dialog p{margin-top:12px;color:var(--mute);font-size:13.5px;line-height:1.65}
+.exit-dialog .exit-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px}
+.exit-dialog .exit-dialog-actions button{padding-inline:14px}
 
 /* ---------- top bar ---------- */
 .bar{height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 20px 0 24px;border-bottom:1px solid var(--line)}
@@ -165,7 +172,7 @@ body.dragging-seq,body.dragging-seq *{cursor:grabbing!important;user-select:none
 
 /* stage */
 .stage{position:absolute;inset:0;background:var(--tone);overflow:hidden}
-.stage iframe{position:absolute;border:0;background:#fff;transform-origin:0 0;outline:1px solid var(--line)}
+  .stage iframe{position:absolute;border:0;background:#fff;transform-origin:0 0;outline:1px solid var(--line)}
 /* while writing, the preview keeps rendering off stage. fixed, so a scrollIntoView inside the iframe cannot scroll the workspace */
 body.mode-write .stage{position:fixed;inset:auto;left:0;top:0;width:1100px;height:720px;visibility:hidden;pointer-events:none;z-index:-1}
 body:not(.mode-write) .write{display:none}
@@ -288,6 +295,9 @@ body.mode-preview{--rail:0px;--det:0px}
 body.mode-preview .bar,body.mode-preview .rail{display:none}
 body.mode-preview .ws{height:100svh}
 body.mode-preview .w-only,body.mode-preview .d-only{display:none!important}
+body.mode-preview .tabs{display:none}
+.exit-preview{display:none}
+body.mode-preview .exit-preview{display:inline-flex}
 body.mode-write .d-only,body.mode-write .p-only{display:none!important}
 body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
@@ -339,15 +349,24 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 <body class="mode-write">
 <a class="sr" href="#workspace">Skip to workspace</a>
 <header class="bar">
-  <div class="l"><a class="brand" href="/me" target="_top" aria-label="My rooms">Lecta</a><span class="crumb"><a class="rooms" href="/me" target="_top">My rooms<span class="sl">/</span></a><b id="crumb-t">Untitled</b></span></div>
+  <div class="l"><button class="tx" type="button" data-act="exit" aria-label="Exit to My Room">← <span>Exit</span></button><a class="brand" href="/me" target="_top" aria-label="My rooms">Lecta</a><span class="crumb"><a class="rooms" href="/me" target="_top">My rooms<span class="sl">/</span></a><b id="crumb-t">Untitled</b></span></div>
   <div class="acts">
     <span class="status" id="saved" role="status" aria-live="polite">Draft</span>
     <a id="service-view" class="tx hide-phone" target="_top" hidden>View</a>
-    <button class="box line hide-phone" type="button" data-act="mode" data-v="preview">Preview</button>
     <button class="tx" type="button" data-act="more" aria-haspopup="menu" aria-expanded="false" id="more-btn">More</button>
     <button class="box" type="button" data-act="save">Save</button>
   </div>
 </header>
+
+<dialog class="exit-dialog" id="exit-dialog" aria-labelledby="exit-dialog-title">
+  <span class="cap">CURATION</span>
+  <h2 id="exit-dialog-title">나가기 전에 임시 저장할까요?</h2>
+  <p>변경사항을 임시 저장하면 My Room에서 이어서 편집할 수 있어요.</p>
+  <div class="exit-dialog-actions">
+    <button type="button" class="box line" data-act="exit-cancel">계속 편집</button>
+    <button type="button" class="box" data-act="exit-save">임시 저장하고 나가기</button>
+  </div>
+</dialog>
 
 <main class="ws">
   <nav class="rail" id="rail" aria-label="Sequence">
@@ -366,6 +385,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
           <button type="button" role="tab" data-act="mode" data-v="design" id="tab-design">Design</button>
           <button type="button" role="tab" data-act="mode" data-v="preview" id="tab-preview">Preview</button>
         </div>
+        <button type="button" class="tx exit-preview" data-act="exit-preview">Exit Preview</button>
       </div>
       <div class="grp">
         <span class="counts w-only" id="counts" aria-live="off"></span>
@@ -719,7 +739,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   var S = {
     title: 'Longing & Other Quiet Things', subtitle: '', intro: '', curator: '', template: 'the-spread', accent: null,
     sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, typo: null, plan: [], kinds: null, focusPending: false,
-    mode: 'write', prevMode: 'write', focus: false, writeStale: false, previewDirty: false, store: { ok: true, dropped: 0 }, warned: false,
+    mode: 'write', prevMode: 'write', focus: false, isInProgress: false, initialSnapshot: null, writeStale: false, previewDirty: false, store: { ok: true, dropped: 0 }, warned: false,
     works: [
       newWork({ title: 'Aftersun', creator: 'Charlotte Wells', year: '2022', medium: 'film', art: { kind: 'sea', colors: ['#2F5D8A', '#E0875A', '#1F3F63', '#0F2540', '#F2B27A'] },
         reason: '영화가 끝나도 끝나지 않는 장면이 있다.',
@@ -754,9 +774,11 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     };
   }
   function getData() { return Object.assign(curation(), { template: S.template }); }
+  function dataFingerprint() { var d = getData(); delete d.focus; return JSON.stringify(d); }
   window.LectaEditor = {
     getData: getData,
-    setData: function (d) { load(d); loadFrame(); S.writeStale = true; renderAll(); if (S.mode === 'write') { renderWrite(); } },
+    hasChanges: function () { return S.initialSnapshot !== null && S.initialSnapshot !== dataFingerprint(); },
+    setData: function (d) { load(d); S.initialSnapshot = dataFingerprint(); loadFrame(); S.writeStale = true; renderAll(); clearTimeout(saveTimer); saveTimer = 0; if (S.mode === 'write') { renderWrite(); } },
     onSave: null,
     /* v5 addition: the same reorder the drag UI uses, by stable id */
     reorder: function (id, to) { return reorderTo(id, to, 'api'); }
@@ -1077,6 +1099,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     if (m !== 'write') S.focus = false;
     closeDrawers(true);
     renderBars();
+    if (m === 'preview') $('#exit-preview').focus({ preventScroll: true });
     if (m === 'write') {
       if (S.writeStale || $('#write').getAttribute('data-for') !== S.sel) renderWrite();
       lockCatalogFields(); restoreWrite(true);
@@ -1337,7 +1360,19 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     if (pick) { select(pick.getAttribute('data-sel')); return; }
     var a = e.target.closest('[data-act]'); if (!a) return;
     var act = a.getAttribute('data-act'), w = selWork(), v = a.getAttribute('data-v');
-    if (act === 'mode') setMode(v);
+    if (act === 'exit') {
+      if (window.LectaEditor.hasChanges()) {
+        $('#exit-dialog').showModal();
+      } else window.parent.postMessage({ type: 'lecta:editor:exit', drafts: S.isInProgress }, ORIGIN);
+    }
+    else if (act === 'exit-cancel') { $('#exit-dialog').close(); $('[data-act="exit"]').focus({ preventScroll: true }); }
+    else if (act === 'exit-save') {
+      $('#exit-dialog').close(); clearTimeout(saveTimer); saveTimer = 0;
+      if (SERVICE) window.LectaService.saveTempAndExit(getData());
+      else { save(false); window.parent.postMessage({ type: 'lecta:editor:exit' }, ORIGIN); }
+    }
+    else if (act === 'exit-preview') { setMode(S.prevMode === 'preview' ? 'design' : S.prevMode); $('#tab-' + S.mode).focus({ preventScroll: true }); }
+    else if (act === 'mode') setMode(v);
     else if (act === 'focus') setFocus(!S.focus);
     else if (act === 'more') { if (menuAnchor === a) closeMenu(true); else moreMenu(a); }
     else if (act === 'row-more') { if (menuAnchor === a) closeMenu(true); else rowMenu(a, a.closest('.row').getAttribute('data-id')); }
@@ -1512,12 +1547,12 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       if ($('#add').open) return;
       if (document.body.classList.contains('rail-open') || document.body.classList.contains('det-open')) { closeDrawers(); return; }
       if (S.focus) { setFocus(false); return; }
-      if (S.mode === 'preview') { setMode(S.prevMode === 'preview' ? 'design' : S.prevMode); return; }
+      if (S.mode === 'preview') { setMode(S.prevMode === 'preview' ? 'design' : S.prevMode); $('#tab-' + S.mode).focus({ preventScroll: true }); return; }
     }
     /* tablist arrow keys */
     if (t.getAttribute && t.getAttribute('role') === 'tab' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       var order = ['write', 'design', 'preview'], i = order.indexOf(S.mode) + (e.key === 'ArrowRight' ? 1 : -1);
-      var m = order[(i + 3) % 3]; setMode(m); $('#tab-' + m).focus();
+      var m = order[(i + 3) % 3]; setMode(m); (m === 'preview' ? $('#exit-preview') : $('#tab-' + m)).focus({ preventScroll: true });
     }
   });
 
@@ -1698,8 +1733,9 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   if (SERVICE) {
     window.LectaService.connect({
       setStatus: setStatus, toast: toast, getData: getData,
-      initialize: function (d, id) {
+      initialize: function (d, id, isInProgress) {
         SID = id || null;
+        S.isInProgress = !!isInProgress;
         window.LectaEditor.setData(d);
         /* coming back from the finished view lands on the page and mode that were open */
         try {

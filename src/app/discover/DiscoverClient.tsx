@@ -1,18 +1,16 @@
 "use client";
-import { Link } from "next-view-transitions";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Search, X } from "lucide-react";
 import type { WorkView } from "@/lib/services/works";
-import { MEDIUM_KO, MEDIUM_PLURAL } from "@/components/WorkCover";
-import { WorkImage } from "@/components/WorkImage";
-import { SelectButton } from "@/components/SelectButton";
-import { useSelection } from "@/lib/selection";
+import { MEDIUM_PLURAL } from "@/components/WorkCover";
 import { useRecommendationSelection } from "@/lib/recommendation/selection";
 import { MEDIA, type Medium as WorkMedium } from "@/lib/media";
 import { ExternalResults } from "./ExternalResults";
+import { DiscoverWorkCard } from "@/components/DiscoverWorkCard";
 
 const ORDER = ["FILM", "SERIES", "BOOK", "ALBUM", "TRACK", "PERFORMANCE", "EXHIBITION"];
+const DISCOVER_SCROLL_KEY = "lecta.discover.return-scroll.v1";
 import { CurationRecommendations } from "./CurationRecommendations";
 import { CurationDiscovery } from "./CurationDiscovery";
 import { CurationSearchResults } from "./CurationSearchResults";
@@ -28,11 +26,28 @@ function rehang(update: () => void) {
   else update();
 }
 
+function restoreDiscoverScroll() {
+  try {
+    const raw = sessionStorage.getItem(DISCOVER_SCROLL_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw) as { href?: string; top?: number; at?: number };
+    if (saved.href !== `${location.pathname}${location.search}` || typeof saved.top !== "number" || Date.now() - (saved.at ?? 0) > 15 * 60_000) {
+      sessionStorage.removeItem(DISCOVER_SCROLL_KEY);
+      return;
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      window.scrollTo(0, saved.top!);
+      sessionStorage.removeItem(DISCOVER_SCROLL_KEY);
+    }));
+  } catch { /* ignore unavailable or malformed session storage */ }
+}
+
 export function DiscoverClient({ initial, initialMedium, initialQ = "", initialTag = "", tagLabels, mode = "works" }: { initial: WorkView[]; initialMedium: Filter; initialQ?: string; initialTag?: string; tagLabels: Record<string, string>; mode?: "works" | "curation" }) {
   const [q, setQ] = useState(initialQ);
   const [tag, setTag] = useState(initialTag);
   const [medium, setMedium] = useState<Filter>(initialMedium);
   const [works, setWorks] = useState<WorkView[]>(initial);
+  const [reactions, setReactions] = useState<Record<string, { liked: boolean; saved: boolean; likes: number; canReact: boolean }>>({});
   const [total, setTotal] = useState(initial.length);
   const [state, setState] = useState<"idle" | "loading" | "error">(
     initial.length === 0 && initialMedium !== "CURATION" ? "loading" : "idle",
@@ -41,12 +56,18 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
   const first = useRef(true);
   const composing = useRef(false);
   const animate = useRef(false);
-  const { has } = useSelection();
+  const selectionViewportAnchor = useRef<{ card: HTMLElement; top: number } | null>(null);
   const recommendationSelection = useRecommendationSelection(q, medium);
   const pick = (next: () => void) => { animate.current = true; next(); };
-  const changeQuery = (next: string) => { recommendationSelection.changeContext(next, medium); setState("loading"); setQ(next); };
-  const changeMedium = (next: Filter) => { recommendationSelection.changeContext(q, next); setState("loading"); setMedium(next); };
-  const changeTag = (next: string) => { if (next === tag) return; setState("loading"); setTag(next); };
+  const changeQuery = (next: string) => { selectionViewportAnchor.current = null; recommendationSelection.changeContext(next, medium); setState("loading"); setQ(next); };
+  const changeMedium = (next: Filter) => { selectionViewportAnchor.current = null; recommendationSelection.changeContext(q, next); setState("loading"); setMedium(next); };
+  const changeTag = (next: string) => { if (next === tag) return; selectionViewportAnchor.current = null; setState("loading"); setTag(next); };
+
+  useEffect(() => {
+    const onPopState = () => window.setTimeout(restoreDiscoverScroll, 0);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     const isInitialLoad = first.current;
@@ -79,10 +100,16 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
         const res = await fetch(`/api/works?${sp}`, { signal: ctl.signal });
         const body = await res.json();
         if (!res.ok) throw new Error(body?.error?.message ?? "Search failed");
-        const apply = () => { setWorks(body.works); setTotal(body.total); setState("idle"); };
+        const apply = () => { setWorks(body.works); setTotal(body.total); setState("idle"); restoreDiscoverScroll(); };
         // re-hang only for filter clicks; typing swaps results in place
         if (animate.current) rehang(apply); else apply();
         animate.current = false;
+        if (body.works.length) {
+          const reactionUrl = new URLSearchParams();
+          body.works.forEach((work: WorkView) => reactionUrl.append("id", work.id));
+          const reactionResponse = await fetch(`/api/works/reactions?${reactionUrl}`, { signal: ctl.signal });
+          if (reactionResponse.ok) setReactions((await reactionResponse.json()).reactions ?? {});
+        } else setReactions({});
       } catch (e) {
         if ((e as Error).name !== "AbortError") setState("error");
       }
@@ -126,7 +153,18 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
       {mode === "curation" && <CurationDiscovery active={medium === "CURATION" && !q.trim()} />}
       {mode === "curation" && medium === "CURATION" && q.trim() && <CurationSearchResults query={q} medium={medium} />}
       {/* Related curations sit in their own band above the grid, so the rows of works are never split. */}
-      {medium !== "CURATION" && <div className="wrap"><CurationRecommendations query={q} medium={medium} /></div>}
+      {medium !== "CURATION" && <div className="wrap"><CurationRecommendations query={q} medium={medium} onVisibilityChange={() => {
+        const anchor = selectionViewportAnchor.current;
+        if (!anchor) return;
+        window.requestAnimationFrame(() => {
+          if (!anchor.card.isConnected || selectionViewportAnchor.current !== anchor) return;
+          const delta = anchor.card.getBoundingClientRect().top - anchor.top;
+          if (Math.abs(delta) > 1) {
+            window.scrollTo(0, window.scrollY + delta);
+            selectionViewportAnchor.current = null;
+          }
+        });
+      }} /></div>}
       {medium === "TRACK" && !q.trim() && !tag && works.length === 0 && state === "idle" && <div className="wrap"><p className="muted" style={{ margin: "40px 0 0" }}>곡은 제목이나 가수 이름으로 검색하면 찾아 와요. 찾은 곡에 + 를 누르면 담겨요.</p></div>}
       {medium !== "CURATION" && <section className="wrap" aria-label="Works">
         {state === "error" ? (
@@ -144,22 +182,12 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
           </div>
         ) : works.length === 0 ? null : (
           <div className="catalog" style={{ opacity: state === "loading" ? 0.6 : 1, transition: "opacity .25s" }}>
-            {works.map((w) => {
-              return <article key={w.id} className="tile" data-medium={w.medium} data-selected={has(w.id)}>
-                  <Link href={detailHref(w.id)} aria-label={`${w.title}, details`} style={{ display: "block" }}>
-                    <WorkImage work={w} vt={`work-${w.id}`} />
-                  </Link>
-                  <div className="meta">
-                    <div>
-                      <Link href={detailHref(w.id)} className="t-title">{w.title}</Link>
-                      <div className="t-sub">{MEDIUM_KO[w.medium]} / {[w.creator.replace(/\s*\(.*?\)/g, ""), w.releaseYear].filter(Boolean).join(", ")}</div>
-                      {w.medium === "TRACK" && w.album && <div className="t-sub">수록: {w.album}</div>}
-                    </div>
-                    <SelectButton work={{ id: w.id, title: w.title, originalTitle: w.originalTitle, creator: w.creator, medium: w.medium, releaseYear: w.releaseYear, coverTone: w.coverTone, artwork: w.artwork }} onAction={() => recommendationSelection.toggle({ id: w.id, title: w.title, originalTitle: w.originalTitle, creator: w.creator, medium: w.medium, releaseYear: w.releaseYear, coverTone: w.coverTone, artwork: w.artwork })} />
-                  </div>
-                  <div className="tags">{w.tagKeys.slice(0, 3).map((k) => <span key={k}><button type="button" className="tag-link" aria-pressed={tag === k} onClick={() => pick(() => changeTag(k))}>{tagLabels[k] ?? k}</button></span>)}</div>
-                </article>
-            })}
+            {works.map((w) => <DiscoverWorkCard key={w.id} work={w} detailHref={detailHref(w.id)} tagLabels={tagLabels} activeTag={tag}
+              reaction={reactions[w.id] ?? { liked: false, saved: false, likes: 0, canReact: false }}
+              onSelect={(work, card) => {
+                if (card) selectionViewportAnchor.current = { card, top: card.getBoundingClientRect().top };
+                recommendationSelection.toggle(work);
+              }} onTag={(key) => pick(() => changeTag(key))} />)}
           </div>
         )}
       </section>}

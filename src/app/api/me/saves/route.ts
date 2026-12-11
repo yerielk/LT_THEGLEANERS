@@ -1,6 +1,7 @@
 import { ok, fail, readJson, rateLimit } from "@/lib/http";
 import { toggleSave } from "@/lib/services/library";
 import { webActor } from "@/lib/services/web-actor";
+import { revalidatePath } from "next/cache";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,9 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     rateLimit(req, "library:write", 60);
-    return ok(await toggleSave(await readJson(req), await webActor()));
+    const result = await toggleSave(await readJson(req), await webActor());
+    revalidatePath("/me");
+    return ok(result);
   } catch (e) {
     return fail(e);
   }

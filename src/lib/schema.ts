@@ -133,6 +133,7 @@ export const exhibitions = pgTable("exhibitions", {
   visibility: visibilityEnum("visibility").notNull(),
   layoutTemplate: text("layout_template").notNull().default("EDITORIAL_01"),
   curationData: jsonb("curation_data").$type<CurationDocument>(),
+  isInProgress: boolean("is_in_progress").notNull().default(false),
   isEditorial: boolean("is_editorial").notNull().default(false),
   number: integer("number").notNull(),
   requestKey: text("request_key"),

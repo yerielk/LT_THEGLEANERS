@@ -27,6 +27,7 @@ export interface ExhibitionView {
   visibility: Visibility;
   layoutTemplate: string;
   curationData: CurationDocument | null;
+  isInProgress: boolean;
   isEditorial: boolean;
   ownerId: string;
   ownerName: string;
@@ -64,6 +65,7 @@ async function load(db: Db, row: Row, actor: Actor): Promise<ExhibitionView> {
     visibility: row.visibility,
     layoutTemplate: row.layoutTemplate,
     curationData: row.curationData,
+    isInProgress: row.isInProgress,
     isEditorial: row.isEditorial,
     ownerId: row.ownerId,
     ownerName: owner?.name ?? "unknown",
@@ -134,6 +136,7 @@ async function loadMany(db: Db, rows: Row[], actor: Actor): Promise<ExhibitionVi
     visibility: row.visibility,
     layoutTemplate: row.layoutTemplate,
     curationData: row.curationData,
+    isInProgress: row.isInProgress,
     isEditorial: row.isEditorial,
     ownerId: row.ownerId,
     ownerName: ownerNames.get(row.ownerId) ?? "unknown",
