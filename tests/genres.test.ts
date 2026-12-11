@@ -23,7 +23,7 @@ describe("genre labels as taste evidence", () => {
     expect(keys(tagsFromGenres(["indie folk"]))).toEqual(["intimate", "tender"]);
     expect(keys(tagsFromGenres(["post-rock"]))).toEqual(["atmosphere", "slow_burn"]);
     expect(keys(tagsFromGenres(["서양음악(클래식)"]))).toEqual(["contemplative", "sonic_texture"]);
-    expect(keys(tagsFromGenres(["War & Politics"]))).toEqual(["grief", "history"]);
+    expect(keys(tagsFromGenres(["War & Politics"]))).toEqual(["grief", "history", "war"]);
     expect(tagsFromGenres(["Drama"])[0]).toEqual({ key: "nuanced_characters", genre: "Drama" });
   });
 
@@ -86,6 +86,6 @@ describe("genre labels as taste evidence", () => {
 
     expect(await refreshExpiredWorks({ db, providers: [tmdb], now: () => new Date("2027-04-01T00:00:00.000Z") })).toEqual({ refreshed: 1, failed: 0 });
     const [row] = await db.select().from(works).where(eq(works.externalId, "movie:7"));
-    expect((await db.select().from(workTags).where(eq(workTags.workId, row.id))).map((t) => t.tagKey)).toEqual(["unsettling"]);
+    expect((await db.select().from(workTags).where(eq(workTags.workId, row.id))).map((t) => t.tagKey)).toEqual(["dark", "unsettling"]);
   });
 });

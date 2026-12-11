@@ -11,7 +11,7 @@ import type { CurationDocument } from "../src/lib/curation/document";
 let db: Db;
 beforeEach(async () => { db = await freshDb(); });
 async function document(): Promise<CurationDocument> {
-  return { title: "여운이 남는 장면", subtitle: "11월", curator: "나", intro: "소개\n\n두 번째 문단", template: "the-spread", accentIndex: 1, coverPage: null, typography: null,
+  return { title: "여운이 남는 장면", subtitle: "11월", curator: "나", intro: "소개\n\n두 번째 문단", template: "the-spread", accentIndex: 1, coverPage: null, card: null, page: null, typography: null,
     items: await Promise.all(["w_film_aftersun", "w_book_stoner"].map(async (id) => curationWork(await getWork(id, db)))) };
 }
 

@@ -299,6 +299,105 @@
     };
   }
 
+  /* ---------- Material colour sets for the typographic covers ----------
+     The covers take three flat colours (paper, ink, accent) from the Material Design palette, the way
+     threebu.it's random material palette deals three swatches. Here the deal is not random: the works' colours
+     are snapped to their nearest Material swatches, so the set reads like the covers. The seed only changes
+     which of the works' hues leads and which shade is used, so "another set" stays in the same family. */
+  var MAT_SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', 'A100', 'A200', 'A400', 'A700'];
+  var MAT = [
+    ['Red', 'FFEBEE FFCDD2 EF9A9A E57373 EF5350 F44336 E53935 D32F2F C62828 B71C1C FF8A80 FF5252 FF1744 D50000'],
+    ['Pink', 'FCE4EC F8BBD0 F48FB1 F06292 EC407A E91E63 D81B60 C2185B AD1457 880E4F FF80AB FF4081 F50057 C51162'],
+    ['Purple', 'F3E5F5 E1BEE7 CE93D8 BA68C8 AB47BC 9C27B0 8E24AA 7B1FA2 6A1B9A 4A148C EA80FC E040FB D500F9 AA00FF'],
+    ['Deep Purple', 'EDE7F6 D1C4E9 B39DDB 9575CD 7E57C2 673AB7 5E35B1 512DA8 4527A0 311B92 B388FF 7C4DFF 651FFF 6200EA'],
+    ['Indigo', 'E8EAF6 C5CAE9 9FA8DA 7986CB 5C6BC0 3F51B5 3949AB 303F9F 283593 1A237E 8C9EFF 536DFE 3D5AFE 304FFE'],
+    ['Blue', 'E3F2FD BBDEFB 90CAF9 64B5F6 42A5F5 2196F3 1E88E5 1976D2 1565C0 0D47A1 82B1FF 448AFF 2979FF 2962FF'],
+    ['Light Blue', 'E1F5FE B3E5FC 81D4FA 4FC3F7 29B6F6 03A9F4 039BE5 0288D1 0277BD 01579B 80D8FF 40C4FF 00B0FF 0091EA'],
+    ['Cyan', 'E0F7FA B2EBF2 80DEEA 4DD0E1 26C6DA 00BCD4 00ACC1 0097A7 00838F 006064 84FFFF 18FFFF 00E5FF 00B8D4'],
+    ['Teal', 'E0F2F1 B2DFDB 80CBC4 4DB6AC 26A69A 009688 00897B 00796B 00695C 004D40 A7FFEB 64FFDA 1DE9B6 00BFA5'],
+    ['Green', 'E8F5E9 C8E6C9 A5D6A7 81C784 66BB6A 4CAF50 43A047 388E3C 2E7D32 1B5E20 B9F6CA 69F0AE 00E676 00C853'],
+    ['Light Green', 'F1F8E9 DCEDC8 C5E1A5 AED581 9CCC65 8BC34A 7CB342 689F38 558B2F 33691E CCFF90 B2FF59 76FF03 64DD17'],
+    ['Lime', 'F9FBE7 F0F4C3 E6EE9C DCE775 D4E157 CDDC39 C0CA33 AFB42B 9E9D24 827717 F4FF81 EEFF41 C6FF00 AEEA00'],
+    ['Yellow', 'FFFDE7 FFF9C4 FFF59D FFF176 FFEE58 FFEB3B FDD835 FBC02D F9A825 F57F17 FFFF8D FFFF00 FFEA00 FFD600'],
+    ['Amber', 'FFF8E1 FFECB3 FFE082 FFD54F FFCA28 FFC107 FFB300 FFA000 FF8F00 FF6F00 FFE57F FFD740 FFC400 FFAB00'],
+    ['Orange', 'FFF3E0 FFE0B2 FFCC80 FFB74D FFA726 FF9800 FB8C00 F57C00 EF6C00 E65100 FFD180 FFAB40 FF9100 FF6D00'],
+    ['Deep Orange', 'FBE9E7 FFCCBC FFAB91 FF8A65 FF7043 FF5722 F4511E E64A19 D84315 BF360C FF9E80 FF6E40 FF3D00 DD2C00'],
+    ['Brown', 'EFEBE9 D7CCC8 BCAAA4 A1887F 8D6E63 795548 6D4C41 5D4037 4E342E 3E2723'],
+    ['Grey', 'FAFAFA F5F5F5 EEEEEE E0E0E0 BDBDBD 9E9E9E 757575 616161 424242 212121'],
+    ['Blue Grey', 'ECEFF1 CFD8DC B0BEC5 90A4AE 78909C 607D8B 546E7A 455A64 37474F 263238']
+  ].map(function (row) {
+    var hexes = row[1].split(' ');
+    return { name: row[0], neutral: /Grey/.test(row[0]), warmPale: /Yellow|Amber|Orange|Lime|Brown/.test(row[0]), shades: hexes.map(function (h, k) {
+      var rgb = hexToRgb('#' + h); return { hex: '#' + h.toLowerCase(), shade: MAT_SHADES[k], rgb: rgb, lab: rgbToLab(rgb) };
+    }) };
+  });
+  var MAT_BY = {}; MAT.forEach(function (m) { MAT_BY[m.name] = m; });
+  function matShade(hue, shade) { var m = MAT_BY[hue]; for (var i = 0; m && i < m.shades.length; i++) if (m.shades[i].shade === shade) return { hue: hue, shade: shade, hex: m.shades[i].hex, rgb: m.shades[i].rgb, name: hue + ' ' + shade }; return null; }
+  function nearestMaterial(lab) {
+    var best = null, bd = 1e9;
+    MAT.forEach(function (m) { m.shades.forEach(function (s) { var d = deltaE(lab, s.lab); if (d < bd) { bd = d; best = { hue: m.name, shade: s.shade, d: d }; } }); });
+    return best;
+  }
+  /* the Material hue opposite a hue angle, for works with a single colour */
+  var MAT_ANGLE = { Red: 4, Pink: 340, Purple: 291, 'Deep Purple': 262, Indigo: 231, Blue: 207, 'Light Blue': 199, Cyan: 187, Teal: 174, Green: 122, 'Light Green': 88, Lime: 66, Yellow: 54, Amber: 45, Orange: 36, 'Deep Orange': 14 };
+  function oppositeHue(name, k) {
+    var a = MAT_ANGLE[name]; if (a == null) return ['Deep Orange', 'Lime', 'Pink', 'Light Blue'][k % 4];
+    var want = (a + 150 + (k % 3) * 30) % 360, best = null, bd = 999;
+    Object.keys(MAT_ANGLE).forEach(function (n) { var d = Math.abs(((MAT_ANGLE[n] - want) + 540) % 360 - 180); if (d < bd) { bd = d; best = n; } });
+    return best;
+  }
+  /* mode 'modern': neutral paper, ink from the leading hue, one accent.
+     mode 'bold': the leading hue as a flat field, light or dark ink by contrast, a bright accent from another hue. */
+  function materialSet(swatches, mode, seed) {
+    seed = Math.abs(seed | 0);
+    var hues = {};
+    (swatches || []).slice(0, 18).forEach(function (s) {
+      var n = nearestMaterial(s.lab); if (!n) return;
+      var h = hues[n.hue] || (hues[n.hue] = { name: n.hue, w: 0, shade: n.shade, best: 0 });
+      var w = s.weight * (MAT_BY[n.hue].neutral ? 0.25 : 0.5 + s.chroma / 50);
+      h.w += w; if (w > h.best) { h.best = w; h.shade = n.shade; }
+    });
+    var ranked = Object.keys(hues).map(function (k) { return hues[k]; }).sort(function (a, b) { return b.w - a.w; });
+    var chroma = ranked.filter(function (h) { return !MAT_BY[h.name].neutral; });
+    /* works with no colour of their own (black and white covers) get a grey family and one bright accent */
+    var lead = chroma.length ? chroma[seed % Math.min(3, chroma.length)].name : (mode === 'bold' && seed % 2 ? 'Blue Grey' : 'Grey');
+    var others = chroma.filter(function (h) { return h.name !== lead && Math.abs(((MAT_ANGLE[h.name] || 0) - (MAT_ANGLE[lead] || 0) + 540) % 360 - 180) > 35; });
+    var second = others.length ? others[(seed >> 1) % Math.min(2, others.length)].name : oppositeHue(lead, seed);
+    var ok = function (a, b, min) { return contrast(a.rgb, b.rgb) >= min; };
+    /* the accent: the second hue first, then the works' other hues, then hues across the wheel, each in a few
+       shades, until one stands out from the paper and differs from the ink */
+    var pickAccent = function (shades, against, inkC) {
+      var hs = [second].concat(others.map(function (h) { return h.name; }), [oppositeHue(lead, seed + 1), oppositeHue(lead, seed + 2), 'Amber', 'Lime', 'Pink', 'Light Blue', 'Deep Orange']);
+      for (var a = 0; a < hs.length; a++) for (var b = 0; b < shades.length; b++) {
+        var c = matShade(hs[a], shades[b]);
+        if (c && ok(c, against, 3) && (!inkC || deltaE(rgbToLab(c.rgb), rgbToLab(inkC.rgb)) > 25)) return c;
+      }
+      return null;
+    };
+    var paper, ink, accent, sub;
+    if (mode === 'bold') {
+      var fieldShades = MAT_BY[lead].warmPale ? ['700', '800', '600', '900'] : ['600', '700', '500', '800', '900'];
+      fieldShades = fieldShades.slice(seed % fieldShades.length).concat(fieldShades.slice(0, seed % fieldShades.length));
+      /* the first field shade that some ink reads on at 4.5:1: the hue's own palest, the second hue's, then white or near-black */
+      for (var f = 0; f < fieldShades.length && !ink; f++) {
+        paper = matShade(lead, fieldShades[f]); if (!paper) continue;
+        var inks = [matShade(lead, '50'), matShade(second, '100'), matShade('Grey', '50'), matShade(lead, '900'), matShade('Grey', '900')].filter(Boolean);
+        ink = inks.filter(function (c) { return ok(c, paper, 4.5); })[0] || null;
+      }
+      if (!ink) { paper = matShade(lead, '900') || matShade('Blue Grey', '900'); ink = matShade('Grey', '50'); }
+      accent = pickAccent(['A200', 'A400', 'A100', '300', '200', '700', '900'], paper, ink) || ink;
+      sub = ink;
+    } else {
+      paper = seed % 4 === 3 ? { hue: 'White', shade: '', hex: '#ffffff', rgb: [255, 255, 255], name: 'White' } : matShade('Grey', seed % 2 ? '100' : '200');
+      var darks = ['900', '800', '700'].map(function (sh) { return matShade(lead, sh); }).filter(Boolean);
+      ink = darks.filter(function (c) { return ok(c, paper, 7); })[0] || darks.filter(function (c) { return ok(c, paper, 4.5); })[0] || matShade('Grey', '900');
+      accent = pickAccent(['A400', 'A700', '600', '700', '500', '800'], paper, ink) || ink;
+      sub = matShade('Grey', '600');
+    }
+    return { mode: mode === 'bold' ? 'bold' : 'modern', paper: paper.hex, ink: ink.hex, accent: accent.hex, sub: sub.hex,
+      names: [paper.name, ink.name, accent.name], lead: lead, second: second };
+  }
+
   /* css custom properties for one theme */
   function cssVars(t) {
     return '--field:' + t.field + ';--tint:' + t.tint + ';--paper:' + t.paper + ';--ink:' + t.ink +
@@ -308,7 +407,7 @@
   root.LectaPalette = {
     extract: extract, fromPixels: swatchesFromPixels, pack: pack, hydrate: hydrate,
     buildWorkTheme: buildWorkTheme, buildCurationTheme: buildCurationTheme,
-    cssVars: cssVars, nameOf: nameOf, contrast: contrast, hexToRgb: hexToRgb, toHex: toHex,
+    cssVars: cssVars, nameOf: nameOf, materialSet: materialSet, nearestMaterial: nearestMaterial, contrast: contrast, hexToRgb: hexToRgb, toHex: toHex,
     hsl: function (h, s, l) { return toHex(hslToRgb(h, s, l)); }, deltaE: deltaE, rgbToLab: rgbToLab
   };
 })(typeof window !== 'undefined' ? window : globalThis);

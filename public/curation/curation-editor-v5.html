@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="shared/tokens.css?v=2026120501" rel="stylesheet">
+<link href="shared/tokens.css?v=2026121102" rel="stylesheet">
 <style>
 /* ==========================================================================
    Curation Editor v5. An editorial writing desk, not a dashboard.
@@ -181,6 +181,17 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .d-title.hk{font:300 21px/1.35 var(--kr);letter-spacing:-.03em}
 .d-sec{margin-top:36px}
 .d-sec>.cap{display:block;margin-bottom:14px}
+.cardprev{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin:4px 0 12px;overflow:hidden;background:var(--line)}
+.cardprev img{width:100%;height:100%;object-fit:cover;display:block}
+.cseg{display:grid;gap:4px;margin-top:12px}
+.cseg-l{font-size:11.5px;color:var(--faint)}
+.cseg .seg{flex-wrap:wrap;row-gap:4px}
+.cobjs{display:grid;gap:8px;margin-top:16px}
+.cobj{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 64px auto;gap:8px;align-items:center;font-size:12.5px}
+.cobj-sw{width:24px;height:24px;color:var(--ink)}.cobj-sw svg{width:24px;height:24px;display:block}
+.cobj-im{width:24px;height:24px;object-fit:contain}
+.cobj-sz input{width:64px;accent-color:var(--ink)}
+.cobj-add{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0;font-size:12.5px}
 .lay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;row-gap:6px}
 .lay button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px 6px 8px 0;font-size:12.5px;color:var(--faint);text-align:left}
 .lay button svg{width:30px;height:40px;stroke:currentColor;fill:none;stroke-width:1.1}
@@ -190,11 +201,12 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .lay button.on span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .lay button.off{color:var(--line2)}
 .tf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;row-gap:10px}
-.tf button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 6px 6px 0;color:var(--faint);text-align:left;font-size:12px}
-.tf button b{font-size:24px;line-height:1.1;color:var(--faint);font-style:normal;transition:color .2s}
-.tf button:hover b,.tf button.on b{color:var(--ink)}
-.tf button.on{color:var(--ink);font-weight:600}
-.tf button.on span,.segs button.on{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.tfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;row-gap:10px}
+.tf button,.tfaces button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 6px 6px 0;color:var(--faint);text-align:left;font-size:12px}
+.tf button b,.tfaces button b{font-size:24px;line-height:1.1;color:var(--faint);font-style:normal;transition:color .2s}
+.tf button:hover b,.tf button.on b,.tfaces button:hover b,.tfaces button.on b{color:var(--ink)}
+.tf button.on,.tfaces button.on{color:var(--ink);font-weight:600}
+.tf button.on span,.tfaces button.on span,.segs button.on{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .troles{display:flex;flex-wrap:wrap;gap:6px 16px}
 .troles button{position:relative;padding:4px 0;font-size:13px;color:var(--faint)}
 .troles button:hover{color:var(--ink)}
@@ -215,6 +227,17 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .sc .ctl button{color:var(--faint);padding:2px 0}
 .sc .ctl button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .sc .ghostcover{opacity:.5}
+.pgx{container-type:inline-size;margin-top:12px}
+.pgx-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:calc((100cqw - 11 * 4px) / 12);grid-auto-flow:row dense;gap:4px;position:relative;min-height:40px}
+.pgx{position:relative}.pgx-cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;pointer-events:none}.pgx-cols i{background:rgba(20,23,28,.05)}
+.pgx-f{position:relative;min-width:0;min-height:0;overflow:hidden;cursor:grab;touch-action:none;outline:1px solid rgba(20,23,28,.12);outline-offset:-1px}
+.pgx-f.drag{cursor:grabbing;opacity:.85}
+.pgx-f img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pgx-n{position:absolute;left:4px;top:4px;padding:1px 4px;background:var(--paper,#fff);font:500 10px/1.3 "IBM Plex Mono",ui-monospace,monospace}
+.pgx-h{position:absolute;right:0;bottom:0;width:16px;height:16px;background:var(--ink,#14171c);cursor:nwse-resize}
+.pgx-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px;font-size:12px;color:var(--mute)}
+.pgx-row button{min-width:24px;padding:2px 6px;color:var(--ink)}
+.pgx-row button:hover{text-decoration:underline;text-underline-offset:3px}
 .addtile{display:flex;align-items:center;justify-content:center;min-height:88px;border:1px dashed var(--line2);font-size:12.5px;color:var(--mute);cursor:pointer;text-align:center;padding:10px}
 .addtile:hover,.addtile.drag{border-color:var(--ink);color:var(--ink)}
 .addtile:focus-within{outline:2px solid var(--ink)}
@@ -244,6 +267,9 @@ select.ul{appearance:none;-webkit-appearance:none;background:transparent url("da
 .tpl small{display:block;margin-top:3px;font-size:11.5px;line-height:1.45;color:var(--faint)}
 .tpl .ck{font-size:13px;color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:4px 16px}
+.ccs{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:12.5px;color:var(--mute)}
+.ccs .cc{display:flex;align-items:center;gap:8px;padding:6px 0}
+.ccs i{width:16px;height:16px;flex:none;outline:1px solid rgba(20,23,28,.12);outline-offset:-1px}
 .chips button{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;color:var(--mute)}
 .chips button.on{color:var(--ink);font-weight:600}
 .chips button.on span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -417,7 +443,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
 <script src="lecta-sequence.js"></script>
 <script src="service.js"></script>
-<script src="shared/lecta-samples.js?v=2026120501"></script>
+<script src="shared/lecta-samples.js?v=2026121102"></script>
+<script src="shared/lecta-card.js?v=2026121201"></script>
 <script>
 /* ==========================================================================
    Curation Editor v5
@@ -472,7 +499,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function sceneOf(s) {
     if (!s) return null; if (typeof s === 'string') s = { src: s };
     var src = s.src || (s.kind && SM.ART.photo ? SM.svgUri(SM.ART.photo(s.colors)) : null);
-    return src ? { src: src, caption: String(s.caption || ''), ar: s.ar || null } : null;
+    var g = s.grid && +s.grid.c ? { c: Math.max(2, Math.min(12, +s.grid.c | 0)), r: Math.max(1, Math.min(12, +s.grid.r | 0 || 4)), x: Math.max(0, Math.min(12, +s.grid.x | 0)) } : null;
+    return src ? { src: src, caption: String(s.caption || ''), ar: s.ar || null, grid: g } : null;
   }
   function newWork(o) {
     var scenes = (o.scenes || []).map(sceneOf).filter(Boolean);
@@ -493,7 +521,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
   var S = {
     title: 'Longing & Other Quiet Things', subtitle: '', intro: '', curator: '', template: 'the-spread', accent: null,
-    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, typo: null, plan: [], kinds: null, focusPending: false,
+    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, card: null, page: null, typo: null, plan: [], kinds: null, focusPending: false,
     mode: 'write', prevMode: 'write', focus: false, writeStale: false, previewDirty: false, store: { ok: true, dropped: 0 }, warned: false,
     works: [
       newWork({ title: 'Aftersun', creator: 'Charlotte Wells', year: '2022', medium: 'film', art: { kind: 'sea', colors: ['#2F5D8A', '#E0875A', '#1F3F63', '#0F2540', '#F2B27A'] },
@@ -519,12 +547,13 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
       typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
-      coverPage: S.coverPage ? { style: S.coverPage.style, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
+      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
+      card: cardOut(), number: window.LECTA_NUMBER || 0, page: S.page && (S.page.tone || S.page.face) ? { tone: S.page.tone || undefined, face: S.page.face || undefined } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
         return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured,
           cover: w.cover ? { src: w.cover.src } : null, art: w.art, noCover: !w.cover && !w.art,
-          scenes: w.scenes.map(function (s) { var o = { src: s.src, caption: s.caption }; if (s.ar) o.ar = s.ar; return o; }), palette: w.palette };
+          scenes: w.scenes.map(function (s) { var o = { src: s.src, caption: s.caption }; if (s.ar) o.ar = s.ar; if (s.grid) o.grid = { c: s.grid.c, r: s.grid.r, x: s.grid.x || 0 }; return o; }), palette: w.palette };
       })
     };
   }
@@ -647,8 +676,12 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     }).join('');
   }
   var COVER_STYLES = [
-    { id: 'type', name: 'Type', desc: '제목과 작품 이름으로 짠 타이포그래피 표지예요. 작품에 마우스를 올리면 오른쪽 아래에 표지가 떠요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 6h4M13 6h4M21 6h4"/><rect class="f" x="5" y="11" width="20" height="9"/><path d="M5 26h12M5 30h16M5 34h10"/></svg>' },
-    { id: 'index', name: 'Index', desc: '작품 제목으로 화면을 가득 채워요. 제목에 마우스를 올리면 그 작품 표지가 오른쪽 아래에 떠요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
+    { id: 'type', name: 'Type', desc: '제목과 작품 이름으로 짠 타이포그래피 표지예요. 양옆 벽에 작품 표지가 천천히 돌아요. 제목 글꼴은 아래에서 고를 수 있어요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 6h4M13 6h4M21 6h4"/><rect class="f" x="5" y="11" width="20" height="9"/><path d="M5 26h12M5 30h16M5 34h10"/></svg>' },
+    { id: 'editorial', name: 'Editorial', desc: '여백을 살린 에디토리얼 표지예요. 제목이 왼쪽에 세로로 서고, 큰 한글 제목과 소개, 목차가 그리드에 놓여요. 큐레이터 이름과 Lecta는 여기에만 들어가요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="5" width="3" height="30"/><path d="M10 6h16"/><rect class="f" x="10" y="15" width="15" height="4"/><rect class="f" x="10" y="21" width="9" height="4"/><path d="M10 32h6M20 30h6M20 33h6"/></svg>' },
+    { id: 'specimen', name: 'Specimen', desc: '큰 세리프 두 줄이 겹치는 표지예요. 아래에 소개와 두 단 목차가 놓여요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M4 6h22"/><rect class="f" x="3" y="13" width="20" height="6"/><rect class="f" x="8" y="18" width="19" height="6"/><path d="M4 32h8M16 31h10M16 34h10"/></svg>' },
+    { id: 'typeset', name: 'Typeset', desc: '모던한 타이포그래피 표지예요. 제목 줄이 화면 가로를 꽉 채우고, 작품 제목이 그 사이를 작은 글자로 교차해 채워요. 옆줄은 세로로 흘러요. 색은 작품 색에 가까운 Material 팔레트 세 가지예요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="6" width="18" height="7"/><path d="M4 16h8M14 16h8"/><rect class="f" x="4" y="19" width="18" height="7"/><path d="M4 29h5M11 29h6M19 29h3M4 33h18"/><rect class="f" x="24" y="6" width="3" height="28"/></svg>' },
+    { id: 'collage', name: 'Collage', desc: '감각적인 타이포그래피 표지예요. 색 면 위에 세리프 이탤릭과 굵은 대문자가 번갈아 놓이고, 작품 제목은 작은 라벨로 끼어들어요. 작품 표지는 넣지 않고, 직접 올린 사진만 들어가요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="7" y="6" width="15" height="7"/><rect x="23" y="6" width="4" height="6"/><path d="M7 16h5M21 16h6"/><rect class="f" x="11" y="19" width="16" height="5"/><path d="M7 28h5M14 28h5M22 28h5M3 6v28"/></svg>' },
+    { id: 'index', name: 'Index', desc: '작품 제목으로 화면을 가득 채워요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
     { id: 'photoindex', name: 'Photo Index', desc: '사진 위를 작품 제목으로 채워요. 제목에 마우스를 올리면 바탕 사진이 그 작품으로 바뀌어요. 사진을 안 올리면 첫 작품의 이미지를 써요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
     { id: 'photo', name: 'Photo', desc: '직접 올린 사진이 표지가 돼요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="5" y="27" width="20" height="6"/></svg>' },
     { id: 'template', name: 'None', desc: '표지 없이 템플릿의 첫 페이지로 시작해요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 26h14M5 30h10"/></svg>' }
@@ -667,6 +700,21 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     { id: 'grotesk', name: 'Space Grotesk', stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", gf: 'Space+Grotesk' },
     { id: 'mono', name: 'Plex Mono', stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", gf: 'IBM+Plex+Mono' },
     { id: 'puddles', name: 'Rubik Puddles', stack: "'Rubik Puddles','Black Han Sans',sans-serif", gf: 'Rubik+Puddles' },
+    { id: 'karrik', name: 'Karrik', stack: "'Karrik','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'avara', name: 'Avara', stack: "'Avara','Pretendard Variable','Pretendard',serif", self: true },
+    { id: 'herbiflora', name: 'Herbiflora', stack: "'Herbiflora','Pretendard Variable','Pretendard',serif", self: true },
+    { id: 'dinish', name: 'DINish', stack: "'DINish','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'syne', name: 'Syne', stack: "'Syne','Pretendard Variable','Pretendard',sans-serif", gf: 'Syne' },
+    { id: 'youngserif', name: 'Young Serif', stack: "'Young Serif','Pretendard Variable','Pretendard',serif", gf: 'Young+Serif' },
+    { id: 'cormorant', name: 'Cormorant', stack: "'Cormorant','Pretendard Variable','Pretendard',serif", gf: 'Cormorant' },
+    { id: 'playfair', name: 'Playfair', stack: "'Playfair Display','Pretendard Variable','Pretendard',serif", gf: 'Playfair+Display' },
+    { id: 'ebgaramond', name: 'EB Garamond', stack: "'EB Garamond','Pretendard Variable','Pretendard',serif", gf: 'EB+Garamond' },
+    { id: 'montagu', name: 'Montagu Slab', stack: "'Montagu Slab','Pretendard Variable','Pretendard',serif", gf: 'Montagu+Slab' },
+    { id: 'jost', name: 'Jost', stack: "'Jost','Pretendard Variable','Pretendard',sans-serif", gf: 'Jost' },
+    { id: 'barlow', name: 'Barlow Cond.', stack: "'Barlow Condensed','Pretendard Variable','Pretendard',sans-serif", gf: 'Barlow+Condensed' },
+    { id: 'chivo', name: 'Chivo', stack: "'Chivo','Pretendard Variable','Pretendard',sans-serif", gf: 'Chivo' },
+    { id: 'spacemono', name: 'Space Mono', stack: "'Space Mono','Pretendard Variable','Pretendard',monospace", gf: 'Space+Mono' },
+    { id: 'sometype', name: 'Sometype Mono', stack: "'Sometype Mono','Pretendard Variable','Pretendard',monospace", gf: 'Sometype+Mono' },
     { id: 'pretendard', name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',sans-serif" },
     { id: 'myeongjo', name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif" },
     { id: 'gowun', name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif" },
@@ -688,6 +736,10 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   var fontsLoaded = false;
   function loadEditorFonts() {
     if (fontsLoaded) return; fontsLoaded = true;
+    var ff = function (fam, file, w, fmt) { return "@font-face{font-family:'" + fam + "';src:url(/fonts/" + file + ") format('" + (fmt || 'woff2') + "');font-weight:" + (w || 400) + ';font-display:swap}'; };
+    var st = document.createElement('style');
+    st.textContent = [ff('Karrik', 'Karrik-Regular.woff2'), ff('Avara', 'avara-black.woff2', 900), ff('Herbiflora', 'Herbiflora.ttf', 400, 'truetype'), ff('DINish', 'DINish-Bold.woff2', 700)].join('');
+    document.head.appendChild(st);
     /* tile samples only need these glyphs, so the request stays small */
     var fam = FACES.filter(function (f) { return f.gf; }).map(function (f) { return 'family=' + f.gf; }).concat(['family=Nanum+Myeongjo:wght@400;700', 'family=Gowun+Batang', 'family=Noto+Serif+KR', 'family=Black+Han+Sans', 'family=IBM+Plex+Sans+KR']);
     [GF + fam.join('&') + '&text=' + encodeURIComponent('Aa가나'), PRETENDARD].forEach(function (u) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.appendChild(l); });
@@ -741,8 +793,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   /* null or an older style reads as the cover the templates will show: the photo when there is one, else type */
   function coverStyle() {
     var cp = S.coverPage; if (!cp) return 'type';
-    if (['template', 'type', 'index', 'photoindex', 'photo'].indexOf(cp.style) > -1) return cp.style;
-    return cp.image ? 'photo' : 'type';
+    if (['template', 'editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo'].indexOf(cp.style) > -1) return cp.style;
+    return cp.image ? 'photo' : 'typeset';
   }
   function coverRows() {
     var cur = coverStyle();
@@ -762,14 +814,108 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       '<label class="addtile" data-cdrop>' + (im ? '이미지 바꾸기' : '+ 표지 이미지') + '<input type="file" accept="image/*" class="sr" data-coverimg></label></div>' +
       '<p class="hint">' + (im ? '이 사진이 표지예요.' : '사진을 넣으면 그 사진이 표지가 돼요.') + '</p>';
   }
+  /* the typographic covers' three Material colours, as the template chose them, and a button for another set */
+  /* the cover title's face, from the usemodify.com selection; the same setting as Typography > 표지 제목 */
+  var COVER_FACES = ['karrik', 'avara', 'herbiflora', 'dinish', 'syne', 'archivo', 'montagu', 'instrument', 'youngserif', 'cormorant', 'playfair', 'ebgaramond', 'jost', 'barlow', 'chivo', 'spacemono', 'sometype'];
+  function coverFontRow() {
+    loadEditorFonts();
+    var R = roles(), cur = (R.coverTitle && R.coverTitle.font) || '';
+    var tile = function (id) {
+      var f = id ? FACES.filter(function (x) { return x.id === id; })[0] : null; if (id && !f) return '';
+      var on = cur === id;
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="cfont" data-v="' + id + '" class="' + (on ? 'on' : '') + '"><b style="font-family:' + esc(f ? f.stack : "'Archivo','Pretendard Variable',sans-serif") + (f && f.stretch ? ';font-stretch:' + f.stretch : (f ? '' : ';font-stretch:66%;font-weight:800')) + '">Aa 가</b><span>' + (f ? f.name : '기본') + '</span></button>';
+    };
+    return '<div class="cseg"><span class="cseg-l">표지 제목 글꼴</span><div class="tfaces" role="radiogroup" aria-label="표지 제목 글꼴">' + [''].concat(COVER_FACES).map(tile).join('') + '</div></div>' +
+      '<p class="hint">usemodify.com에서 고른 무료 폰트예요. 한글은 프리텐다드로 이어져요.</p>';
+  }
+  function coverEnRow() {
+    var cur = (S.coverPage && S.coverPage.en) || 'karrik';
+    return segRow('영문 폰트', 'en', [['karrik', 'Karrik'], ['syne', 'Syne'], ['din', 'DINish'], ['archivo', 'Archivo'], ['serif', '세리프 (고운 바탕)']], cur).replace(/data-act="card"/g, 'data-act="cen"') +
+      '<p class="hint">고딕 한글에는 각진 영문을, 세리프를 고르면 한글과 영문이 모두 세리프가 돼요.</p>';
+  }
+  function coverColorRow() {
+    var c = S.coverColors;
+    var sw = c ? [[c.paper, c.names[0]], [c.ink, c.names[1]], [c.accent, c.names[2]]].map(function (x) { return '<span class="cc"><i style="background:' + esc(x[0]) + '"></i>' + esc(x[1]) + '</span>'; }).join('') : '<span class="chip-s">미리보기에서 색을 고르는 중이에요.</span>';
+    return '<div class="ccs" aria-label="표지 색">' + sw + '</div><p class="hint"><button class="tx lnk" type="button" data-act="cseed">다른 색 조합</button> 작품 색과 가장 가까운 Material Design 색에서 골라요. 누를 때마다 같은 계열 안에서 바뀌어요.</p>';
+  }
   function setCoverImage(file) {
     if (!file || !/^image\//.test(file.type)) return;
     readImage(file, 2400).then(function (r) {
       if (!r) return;
-      var style = 'photo';
-      S.coverPage = { style: style, image: { src: r.src }, palette: null };
+      var cur = coverStyle(), style = cur === 'typeset' || cur === 'collage' || cur === 'photoindex' ? cur : 'photo';
+      S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, palette: null };
       S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
     });
+  }
+  /* ---------- poster card: what the curation shows where curations are gathered (home, the curations tab).
+     The card never carries the curator or Lecta; those stay on the cover inside. lecta-card.js draws it. ---------- */
+  var CARD_STYLE_OPTS = [['list', '목록', '제목과 작품 이름이 가로, 세로로 빈칸을 채워요. 글자 크기는 칸에 맞춰 자동이에요'], ['rebus', '리버스', '제목 사이에 오브젝트가 들어가요. 오브젝트는 직접 고르고 올릴 수 있어요'], ['specimen', '스페시먼', '큰 글자가 겹치고 작품 이름이 작은 라벨로 둘러싸요'], ['photo', '사진', '올린 표지 사진을 그대로 카드로 써요']];
+  var CARD_FACE_OPTS = { list: [['montagu', 'Montagu Slab'], ['herbiflora', 'Herbiflora'], ['karrik', 'Karrik']], specimen: [['avara', 'Avara + Bagnard'], ['instrument', 'Instrument Serif + Herbiflora'], ['montagu', 'Montagu Slab + Instrument Serif']] };
+  var cardMount = null;
+  function LC() { return window.LectaCard || null; }
+  function cardNow() { var lc = LC(); return lc ? lc.defaults(window.LECTA_NUMBER || 0, S.card, S.title) : (S.card || {}); }
+  function cardOut() {
+    var c = S.card; if (!c) return null;
+    var o = {}; ['style', 'tone', 'hue', 'ratio', 'layout', 'align', 'face'].forEach(function (k) { if (c[k] != null && c[k] !== '') o[k] = c[k]; });
+    if (Array.isArray(c.objects)) o.objects = c.objects.slice(0, 8).map(function (b) { var x = { at: b.at | 0, size: Math.max(0.3, Math.min(2, +b.size || 1)) }; if (b.src) x.src = b.src; else x.kind = b.kind; return x; });
+    return o;
+  }
+  function setCard(k, v) { var c = Object.assign({}, cardNow(), S.card || {}); c[k] = v; S.card = c; }
+  function segRow(label, key, opts, cur) {
+    return '<div class="cseg"><span class="cseg-l">' + esc(label) + '</span><div class="seg" role="radiogroup" aria-label="' + esc(label) + '">' + opts.map(function (o) {
+      var on = String(cur) === String(o[0]);
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-act="card" data-k="' + key + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div></div>';
+  }
+  function cardWorks() { return S.works.map(function (w) { return { title: w.title, medium: String(w.medium || '').toUpperCase() }; }); }
+  function cardSection() {
+    var c = cardNow(), lc = LC(), im = S.coverPage && S.coverPage.image;
+    var styles = CARD_STYLE_OPTS.filter(function (o) { return o[0] !== 'photo' || im; });
+    var h = '<section class="d-sec"><span class="cap" id="lab-card">Card</span>' +
+      '<p class="hint" style="margin-top:0">홈과 큐레이션 탭에 걸리는 카드예요. 큐레이터 이름과 Lecta는 카드에 들어가지 않고 안쪽 표지에만 있어요.</p>' +
+      '<div class="cardprev" id="cardprev"' + (c.style === 'photo' && im ? ' style="background:#000"' : '') + '>' + (c.style === 'photo' && im ? '<img src="' + esc(im.src) + '" alt="카드 미리보기">' : '') + '</div>' +
+      segRow('서식', 'style', styles, c.style) +
+      '<p class="hint">' + esc((CARD_STYLE_OPTS.filter(function (o) { return o[0] === c.style; })[0] || CARD_STYLE_OPTS[0])[2]) + '</p>';
+    if (c.style !== 'photo') {
+      h += segRow('색 강도', 'tone', [['calm', '차분'], ['mid', '중간'], ['bold', '강함']], c.tone) +
+        '<p class="hint"><button class="tx lnk" type="button" data-act="card-hue">다른 색 조합</button> 같은 강도 안에서 채도를 맞춘 네 가지 색이 돌아가요.</p>' +
+        segRow('비율', 'ratio', [['square', '정사각형'], ['portrait', '세로형 3:4']], c.ratio);
+      if (c.style === 'list') h += segRow('배치', 'layout', [['a', 'A. 제목 가로, 작품 세로'], ['b', 'B. 제목 세로']], c.layout) + segRow('폰트', 'face', CARD_FACE_OPTS.list, c.face || 'montagu');
+      if (c.style === 'specimen') h += segRow('폰트', 'face', CARD_FACE_OPTS.specimen, c.face || 'avara');
+      if (c.style === 'rebus') h += segRow('정렬', 'align', [['fill', '양쪽 여백 같게 꽉 채움'], ['center', '중앙 정렬']], c.align) + objectRows(c);
+    }
+    return h + '</section>';
+  }
+  function objectRows(c) {
+    var lc = LC(); if (!lc) return '';
+    var objs = S.card && Array.isArray(S.card.objects) ? S.card.objects : lc.autoObjects(S.title, cardWorks());
+    var words = String(S.title || 'Untitled').split(/\s+/).filter(Boolean);
+    var rows = objs.map(function (o, i) {
+      var kindSel = o.src ? '<img class="cobj-im" src="' + esc(o.src) + '" alt="올린 오브젝트">' :
+        '<select class="ul" data-cobj="kind" data-i="' + i + '" aria-label="오브젝트 ' + (i + 1) + ' 모양">' + lc.OBJECTS.map(function (k) { return '<option value="' + k + '"' + (k === o.kind ? ' selected' : '') + '>' + esc(lc.OBJECT_KO[k] || k) + '</option>'; }).join('') + '</select>';
+      var atSel = '<select class="ul" data-cobj="at" data-i="' + i + '" aria-label="오브젝트 ' + (i + 1) + ' 위치">' + words.map(function (w, k) { return '<option value="' + k + '"' + (k === (o.at | 0) ? ' selected' : '') + '>' + esc(w) + ' 뒤</option>'; }).join('') + '</select>';
+      return '<div class="cobj"><span class="cobj-sw">' + (o.src ? '' : lc.objectSVG(o.kind, 'currentColor', '#fff')) + '</span>' + kindSel + atSel +
+        '<label class="cobj-sz"><span class="sr">크기</span><input type="range" min="0.3" max="2" step="0.1" value="' + (+o.size || 1) + '" data-cobj="size" data-i="' + i + '" aria-label="오브젝트 ' + (i + 1) + ' 크기"></label>' +
+        '<button type="button" class="tx" data-act="cobj-del" data-i="' + i + '">삭제</button></div>';
+    }).join('');
+    return '<div class="cobjs"><span class="cseg-l">오브젝트</span>' + (rows || '<p class="hint">오브젝트가 없어요.</p>') +
+      '<p class="cobj-add">' + (objs.length < 8 ? '<button class="tx lnk" type="button" data-act="cobj-add">+ 오브젝트</button><label class="tx lnk">+ 직접 만든 오브젝트 올리기<input type="file" accept="image/*" class="sr" data-cobjimg></label>' : '') +
+      (S.card && Array.isArray(S.card.objects) ? '<button class="tx lnk" type="button" data-act="cobj-auto">자동으로 다시 고르기</button>' : '') + '</p>' +
+      '<p class="hint">모양, 들어갈 단어, 크기를 바꿀 수 있어요. 투명 배경 PNG나 SVG를 올리면 그대로 들어가요.</p></div>';
+  }
+  function pageSection() {
+    var p = S.page || {};
+    return '<section class="d-sec"><span class="cap">Pages</span>' +
+      segRow('내지 색', 'tone', [['works', '작품 색'], ['white', '흰 종이']], p.tone || 'works').replace(/data-act="card"/g, 'data-act="page"') +
+      segRow('내지 글꼴', 'face', [['template', '템플릿 기본'], ['gothic', '고딕 + Karrik'], ['serif', '세리프 + 세리프']], p.face || 'template').replace(/data-act="card"/g, 'data-act="page"') +
+      '<p class="hint">작품 글과 제목에 한 번에 적용돼요. 아래 Type에서 역할별로 고친 글꼴은 그대로 남아요.</p></section>';
+  }
+  function cardObjects() { var lc = LC(); return S.card && Array.isArray(S.card.objects) ? S.card.objects : (lc ? lc.autoObjects(S.title, cardWorks()) : []); }
+  function drawCard() {
+    var el = document.getElementById('cardprev'), lc = LC(); if (!el || !lc) return;
+    var c = cardNow(); if (c.style === 'photo' && S.coverPage && S.coverPage.image) { if (cardMount) { cardMount.destroy(); cardMount = null; } return; }
+    var o = { title: S.title || 'Untitled', subtitle: S.subtitle, number: window.LECTA_NUMBER || 0, works: cardWorks(), card: S.card };
+    if (cardMount && cardMount.el === el) cardMount.m.update(o); else { if (cardMount) cardMount.m.destroy(); cardMount = { el: el, m: lc.mount(el, o) }; }
   }
   function chipRow() {
     if (!S.chips.length) return '<span class="chip-s">작품을 담으면 표지에서 색을 뽑아 보여드려요.</span>';
@@ -780,9 +926,31 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'photo' || coverStyle() === 'photoindex' ? coverImageTile() : '') + '</section>' + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
+  }
+  /* the photo page editor: the scenes placed on the grid, on a small 12-column copy of it. Drag a picture
+     sideways to move it by whole columns, drag its corner to change width (columns) and height (modules).
+     The buttons do the same for keyboards. Pictures never leave the grid, so the writing keeps its place. */
+  function photoGridSection(w) {
+    var gs = []; w.scenes.forEach(function (s, k) { if (s.grid) gs.push(k); });
+    if (!gs.length) return '';
+    var figs = gs.map(function (k) {
+      var s = w.scenes[k], g = s.grid, col = g.x ? g.x + ' / span ' + g.c : 'span ' + g.c;
+      return '<div class="pgx-f" data-k="' + k + '" style="grid-column:' + col + ';grid-row:span ' + g.r + '"><img src="' + esc(s.src) + '" alt="" draggable="false"><span class="pgx-n">' + g.c + ' × ' + g.r + '</span><span class="pgx-h" data-h aria-hidden="true"></span></div>';
+    }).join('');
+    var rows = gs.map(function (k, n) {
+      var g = w.scenes[k].grid, b = function (op, label, txt) { return '<button type="button" data-act="pg" data-k="' + k + '" data-v="' + op + '" aria-label="장면 ' + (k + 1) + ' ' + label + '">' + txt + '</button>'; };
+      return '<div class="pgx-row"><span>장면 ' + (k + 1) + '</span><span>가로 ' + g.c + '칸 ' + b('c-', '가로 줄이기', '−') + b('c+', '가로 늘리기', '+') + '</span><span>세로 ' + g.r + '칸 ' + b('r-', '세로 줄이기', '−') + b('r+', '세로 늘리기', '+') + '</span><span>' + b('x-', '왼쪽으로', '←') + b('x+', '오른쪽으로', '→') + '</span></div>';
+    }).join('');
+    return '<section class="d-sec"><span class="cap">Photo page</span><div class="pgx" data-pgx><div class="pgx-cols" aria-hidden="true">' + new Array(13).join('<i></i>') + '</div><div class="pgx-g">' + figs + '</div></div>' + rows +
+      '<p class="hint">사진을 옆으로 끌면 칸 단위로 움직이고, 오른쪽 아래 모서리를 끌면 가로, 세로 크기가 칸 단위로 바뀌어요. 12칸 그리드 밖으로는 나가지 않아요.</p></section>';
+  }
+  function setGrid(w, k, g) {
+    var x = g.x || 0, c = Math.max(2, Math.min(12, g.c)), r = Math.max(1, Math.min(12, g.r));
+    if (x) { x = Math.max(1, Math.min(13 - c, x)); }
+    w.scenes[k].grid = { c: c, r: r, x: x };
   }
   function detWork(w) {
     var plan = planOf(w), kinds = S.kinds, i = selIndex();
@@ -796,7 +964,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var scenes = w.scenes.map(function (s, k) {
       return '<div class="t" data-k="' + k + '"><img class="im" src="' + esc(s.src) + '" alt="장면 ' + (k + 1) + '">' +
         '<input class="ul cap-in" data-f="caption" value="' + esc(s.caption) + '" placeholder="장면 설명" maxlength="120" aria-label="장면 ' + (k + 1) + ' 설명">' +
-        '<div class="ctl">' + (k > 0 ? '<button type="button" data-act="sc-left">앞으로</button>' : '') + (k < w.scenes.length - 1 ? '<button type="button" data-act="sc-right">뒤로</button>' : '') + '<button type="button" data-act="sc-del">삭제</button></div></div>';
+        '<div class="ctl">' + (k > 0 ? '<button type="button" data-act="sc-left">앞으로</button>' : '') + (k < w.scenes.length - 1 ? '<button type="button" data-act="sc-right">뒤로</button>' : '') + '<button type="button" data-act="sc-grid" aria-pressed="' + !!s.grid + '">' + (s.grid ? '그리드에서 빼기' : '그리드에 놓기') + '</button><button type="button" data-act="sc-del">삭제</button></div></div>';
     }).join('');
     var cs = coverSrc(w);
     var ghost = !w.scenes.length && cs ? '<div class="t ghostcover"><img class="im" referrerpolicy="no-referrer" src="' + esc(cs) + '" alt="표지"><p class="ctl">표지가 대신 놓여요</p></div>' : '';
@@ -805,7 +973,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var med = Object.keys(MEDIUM).map(function (k) { return '<option value="' + k + '"' + (w.medium === k ? ' selected' : '') + '>' + MEDIUM[k] + '</option>'; }).join('');
     return '<div class="d-h"><span class="cap" id="d-num">' + pad(i + 1) + ' / ' + pad(S.works.length) + '</span><h2 class="d-title ' + hk(w.title) + '" id="d-title">' + esc(w.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-lay">Layout</span><div class="lay" role="radiogroup" aria-labelledby="lab-lay">' + lay + '</div><p class="hint">' + esc(layHint) + '</p></section>' +
-      '<section class="d-sec"><span class="cap">Scenes</span><div class="sc">' + scenes + ghost + '<label class="addtile" data-drop>+ 장면 추가<input type="file" accept="image/*" multiple class="sr" data-scenes></label></div><p class="hint">작품 속 장면이나 직접 찍은 사진. 비율은 그대로 써요.</p>' + lost + '</section>' +
+      '<section class="d-sec"><span class="cap">Scenes</span><div class="sc">' + scenes + ghost + '<label class="addtile" data-drop>+ 장면 추가<input type="file" accept="image/*" multiple class="sr" data-scenes></label></div><p class="hint">작품 속 장면이나 직접 찍은 사진. 비율은 그대로 써요. 그리드에 놓은 사진은 작품 다음 사진 페이지에 놓여요.</p>' + lost + '</section>' + photoGridSection(w) +
       '<section class="d-sec"><span class="cap">Emphasis</span><label class="chk"><input type="checkbox" data-f="featured"' + (w.featured ? ' checked' : '') + '>이 작품을 크게 보여주기</label>' + (S.template === 'the-spread' ? '<p class="hint">THE SPREAD에서는 이 설정을 사용하지 않아요.</p>' : '') + '</section>' +
       '<section class="d-sec"><span class="cap">Writing</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '아직 쓴 글이 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 이어 쓰기</button></p></section>' +
       '<section class="d-sec"><span class="cap">Work</span><div class="fl">' +
@@ -824,6 +992,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     el.setAttribute('data-for', S.sel);
     el.scrollTop = same ? top : 0;
     if (key && same) { var t = el.querySelector(key); if (t) t.focus({ preventScroll: true }); }
+    if (!w) drawCard();
   }
 
   /* ---------- bars ---------- */
@@ -872,6 +1041,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var d = e.data || {};
     if (d.type === 'lecta:ready') { frameReady = true; S.focusPending = true; push(true); }
     else if (d.type === 'lecta:state') {
+      S.coverColors = d.coverColors || null;
       S.chips = d.chips || []; S.accentIndex = S.accent != null ? S.accent : (d.accentIndex || 0); S.plan = d.plan || []; S.kinds = d.kinds && d.kinds.length ? d.kinds : null;
       var beforePalettes = SERVICE ? JSON.stringify(S.works.map(function (w) { return w.palette; })) : '';
       (d.palettes || []).forEach(function (p) { var w = byId(p.id); if (w) { w.palette = p.palette; w.ar = p.ar || w.ar; } });
@@ -1166,14 +1336,34 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'remove' && w) removeWork(w);
     else if (act === 'prev' || act === 'next') { var idx = selIndex() + (act === 'next' ? 1 : -1); if (idx < -1 || idx >= S.works.length) return; select(idx < 0 ? 'cover' : S.works[idx].id); }
     else if (act === 'layout' && w) { w.layout = v; S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
+    else if (act === 'sc-grid' && w) { var kg = +a.closest('.t').getAttribute('data-k'), sg = w.scenes[kg]; sg.grid = sg.grid ? null : { c: (sg.ar || 1.5) >= 1 ? 8 : 4, r: (sg.ar || 1.5) >= 1 ? Math.max(2, Math.round(8 / (sg.ar || 1.5))) : Math.round(4 / (sg.ar || 0.75)), x: 0 }; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'pg' && w) {
+      var kp = +a.getAttribute('data-k'), gp = w.scenes[kp] && w.scenes[kp].grid; if (!gp) return;
+      var el = document.querySelector('.pgx-f[data-k="' + kp + '"]'), unit = pgUnit(), cx = gp.x || (el && unit ? Math.round(el.offsetLeft / unit) + 1 : 1);
+      var ng = { c: gp.c, r: gp.r, x: gp.x };
+      if (v === 'c-') ng.c--; if (v === 'c+') ng.c++; if (v === 'r-') ng.r--; if (v === 'r+') ng.r++;
+      if (v === 'x-') ng.x = cx - 1; if (v === 'x+') ng.x = cx + 1;
+      if (ng.x && ng.x + ng.c > 13 && v === 'c+') ng.x = 13 - ng.c;
+      setGrid(w, kp, ng); S.focusPending = true; renderDetails(); push(); autosave();
+      var back = document.querySelector('[data-act="pg"][data-k="' + kp + '"][data-v="' + v + '"]'); if (back) back.focus();
+    }
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
     else if (act === 'trole') { S.typeRole = v; renderDetails(); }
     else if (act === 'tprop') setRole(a.getAttribute('data-k'), v);
     else if (act === 'treset') setRole(null);
-    else if (act === 'cstyle') { S.coverPage = { style: v, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
     else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cfont') { var R0 = JSON.parse(JSON.stringify(roles())), o0 = R0.coverTitle || {}; if (v) o0.font = v; else delete o0.font; if (Object.keys(o0).length) R0.coverTitle = o0; else delete R0.coverTitle; S.typo = Object.keys(R0).length ? { roles: R0 } : null; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cen') { S.coverPage = Object.assign({ seed: 0, image: null, palette: null }, S.coverPage || {}, { style: 'editorial', en: v }); S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'page') { S.page = Object.assign({}, S.page || {}); S.page[a.getAttribute('data-k')] = v; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'card') { setCard(a.getAttribute('data-k'), v); renderDetails(); autosave(); }
+    else if (act === 'card-hue') { setCard('hue', ((cardNow().hue | 0) + 1) % 4); drawCard(); autosave(); }
+    else if (act === 'cobj-add') { var ob = cardObjects().slice(); ob.push({ kind: 'star', at: Math.max(0, String(S.title || '').split(/\s+/).filter(Boolean).length - 1), size: 0.8 }); setCard('objects', ob); renderDetails(); autosave(); }
+    else if (act === 'cobj-del') { var ob2 = cardObjects().slice(); ob2.splice(+a.getAttribute('data-i'), 1); setCard('objects', ob2); renderDetails(); autosave(); }
+    else if (act === 'cobj-auto') { if (S.card) delete S.card.objects; renderDetails(); autosave(); }
     else if (act === 'chip') { S.accent = +v; S.accentIndex = S.accent; renderDetails(); push(); autosave(); }
     else if (act === 'add') openAdd(a);
     else if (act === 'close-add') $('#add').close();
@@ -1186,9 +1376,39 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'scrim') closeDrawers();
   });
 
+  /* ---------- photo page: drag on the grid ---------- */
+  function pgUnit() {
+    var g = document.querySelector('.pgx-g'); if (!g) return 0;
+    var gap = parseFloat(getComputedStyle(g).columnGap) || 0;
+    return (g.clientWidth - 11 * gap) / 12 + gap;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var f = e.target.closest && e.target.closest('.pgx-f'); if (!f || e.button !== 0) return;
+    var w = selWork(); if (!w) return;
+    var k = +f.getAttribute('data-k'), g0 = w.scenes[k] && w.scenes[k].grid; if (!g0) return;
+    var unit = pgUnit(); if (!unit) return;
+    var resize = !!e.target.closest('[data-h]'), sx = e.clientX, sy = e.clientY;
+    var x0 = g0.x || Math.round(f.offsetLeft / unit) + 1, cur = { c: g0.c, r: g0.r, x: g0.x };
+    e.preventDefault(); f.setPointerCapture(e.pointerId); f.classList.add('drag');
+    var move = function (ev) {
+      var dc = Math.round((ev.clientX - sx) / unit), dr = Math.round((ev.clientY - sy) / unit);
+      if (resize) { cur.c = Math.max(2, Math.min(13 - (g0.x || 1), g0.c + dc)); cur.r = Math.max(1, Math.min(12, g0.r + dr)); cur.x = g0.x; }
+      else { cur.x = Math.max(1, Math.min(13 - g0.c, x0 + dc)); cur.c = g0.c; cur.r = g0.r; }
+      f.style.gridColumn = cur.x ? cur.x + ' / span ' + cur.c : 'span ' + cur.c; f.style.gridRow = 'span ' + cur.r;
+      var n = f.querySelector('.pgx-n'); if (n) n.textContent = cur.c + ' × ' + cur.r;
+    };
+    var up = function () {
+      f.removeEventListener('pointermove', move); f.removeEventListener('pointerup', up); f.removeEventListener('pointercancel', up);
+      f.classList.remove('drag');
+      if (cur.c !== g0.c || cur.r !== g0.r || cur.x !== g0.x) { setGrid(w, k, cur); S.focusPending = true; renderDetails(); push(); autosave(); }
+    };
+    f.addEventListener('pointermove', move); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
+  });
+
   /* ---------- writing: model updates only, never a re-render of the field ---------- */
   document.addEventListener('input', function (e) {
     var t = e.target; if (!t.getAttribute) return;
+    if (t.matches('input[type=range][data-cobj]')) { var so = cardObjects().slice(), si = +t.getAttribute('data-i'); so[si] = Object.assign({}, so[si], { size: +t.value }); setCard('objects', so); drawCard(); autosave(); return; }
     if (t.hasAttribute('data-rich')) {
       var rw = selWork(); if (!rw) return;
       rw.note = richValue(t); t.classList.toggle('is-empty', !rw.note);
@@ -1372,6 +1592,11 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var t = e.target;
     if (t.matches && t.matches('[data-scenes]') && selWork()) { addScenes(selWork(), t.files); t.value = ''; }
     if (t.matches && t.matches('[data-coverimg]')) { setCoverImage(t.files[0]); t.value = ''; }
+    if (t.matches && t.matches('[data-cobjimg]')) {
+      var f = t.files[0]; t.value = '';
+      if (f && /^image\//.test(f.type)) readImage(f, 800).then(function (r) { if (!r) return; var ob = cardObjects().slice(); ob.push({ src: r.src, at: 0, size: 1 }); setCard('objects', ob); renderDetails(); autosave(); });
+    }
+    if (t.matches && t.matches('select[data-cobj]')) { var obs = cardObjects().slice(), i = +t.getAttribute('data-i'), k = t.getAttribute('data-cobj'); obs[i] = Object.assign({}, obs[i]); obs[i][k] = k === 'at' ? +t.value : t.value; setCard('objects', obs); renderDetails(); autosave(); }
     if (t.matches && t.matches('[data-m-file]')) { $('#m-file-name').textContent = t.files[0] ? t.files[0].name : ''; manualFile = t.files[0] || null; }
   });
   document.addEventListener('dragover', function (e) { var cd = e.target.closest && e.target.closest('[data-cdrop]'); if (cd) { e.preventDefault(); cd.classList.add('drag'); return; } var d = e.target.closest && e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('drag'); } });
@@ -1494,7 +1719,9 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     S.title = d.title || ''; S.subtitle = d.subtitle || ''; S.intro = d.intro || ''; S.curator = d.curator || ''; S.accent = d.accentIndex != null ? d.accentIndex : null;
     var tr = d.typography ? rolesFrom(d.typography) : {};
     S.typo = Object.keys(tr).length ? { roles: tr } : null;
-    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
+    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
+    S.card = d.card && typeof d.card === 'object' ? JSON.parse(JSON.stringify(d.card)) : null;
+    S.page = d.page && typeof d.page === 'object' ? { tone: d.page.tone, face: d.page.face } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;
     var items = d.items || [], ids = SEQ.ensureIds(items, makeId);
     S.works = items.map(function (it, i) { return newWork(Object.assign({}, it, { id: ids[i] })); });

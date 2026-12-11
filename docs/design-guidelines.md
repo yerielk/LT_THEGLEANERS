@@ -21,6 +21,8 @@ Latin and Hangul are set differently on purpose. Latin keeps its faces; Hangul i
 - Latin display in the curation templates: Instrument Serif, Cormorant Garamond on dark pages; text in SUIT.
 - Hangul everywhere falls through to Pretendard gothic. No myeongjo (Gowun Batang, MaruBuri, Noto Serif KR, Nanum
   Myeongjo) by default. `--kserif` and `--font-curation-kserif` are kept as names but resolve to Pretendard.
+  The one opt-in: a curator who picks the serif pairing (editorial cover or Pages > serif) gets Gowun Batang with a
+  serif Latin (Montagu Slab, Instrument Serif). It is never a default, and site chrome stays gothic.
 - Italic Latin lines must not fake an italic on Hangul: `font-synthesis-style: none` is set on the root.
 - Myeongjo faces exist only as an author's own choice in the curation editor (L.FACES).
 - Long writing in templates is justified with hyphenation.

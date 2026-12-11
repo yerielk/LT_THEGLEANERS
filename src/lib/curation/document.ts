@@ -13,24 +13,58 @@ export const curationItemSchema = z.object({
   layout: z.enum(["", "auto", "page", "inset", "full", "plate", "quote"]).default(""),
   featured: z.boolean().default(false),
   cover: image.nullable().default(null),
-  scenes: z.array(image.extend({ caption: text(120), ar: z.number().positive().max(100).nullable().optional() })).max(12).default([]),
+  scenes: z.array(image.extend({
+    caption: text(120), ar: z.number().positive().max(100).nullable().optional(),
+    /** Placed on the photo page's 12-column grid: c columns wide, r square modules tall, starting at column x (0 = next free). */
+    grid: z.object({ c: z.number().int().min(2).max(12), r: z.number().int().min(1).max(12), x: z.number().int().min(0).max(12).default(0) }).nullable().optional(),
+  })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
+export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
 /**
- * The curation's own cover page. With no setting the cover is typographic, or the uploaded photo when there is one.
+ * The curation's own cover page. With no setting the cover is the typeset cover, or the uploaded photo when there is one.
+ * typeset (modern) and collage (louder) fill the page with type in three Material colours and can hold the uploaded photo too.
  * "template" keeps the template's opening with no extra page. poster/field/vertical are older styles, shown as type or photo.
  */
 export const coverPageSchema = z.object({
   style: z.enum(COVER_STYLES).default("template"),
+  /** Which Material colour set the typeset and collage covers deal from the works' colours ("다른 색 조합"). */
+  seed: z.number().int().min(0).max(9999).optional(),
+  /** The editorial cover's Latin face: karrik, syne, din or archivo beside Pretendard gothic, or serif (Montagu Slab, Instrument Serif, Gowun Batang). */
+  en: z.enum(["karrik", "syne", "din", "archivo", "serif"]).optional(),
   image: image.nullable().default(null),
   palette: paletteSchema.nullable().default(null),
 });
+/**
+ * The poster card a curation shows where curations are gathered (home, the curations tab). Drawn by
+ * public/curation/shared/lecta-card.js; every field is optional and falls back to a default picked from the number.
+ * list fills the board with the title and works in rows and columns, rebus sets the title with objects between the words,
+ * specimen overlaps display type with the works as labels, photo shows the uploaded cover photo.
+ */
+export const CARD_STYLES = ["list", "rebus", "specimen", "photo"] as const;
+export const CARD_FACES = ["montagu", "herbiflora", "karrik", "avara", "instrument"] as const;
+/** Keep in step with LectaCard.OBJECTS. */
+export const CARD_OBJECTS = ["sun", "moon", "star", "eye", "hand", "note", "book", "film", "tv", "plane", "flake", "heart", "wave", "flower", "key", "house"] as const;
+export const cardSchema = z.object({
+  style: z.enum(CARD_STYLES).optional(),
+  tone: z.enum(["calm", "mid", "bold"]).optional(),
+  hue: z.number().int().min(0).max(3).optional(),
+  ratio: z.enum(["square", "portrait"]).optional(),
+  layout: z.enum(["a", "b"]).optional(),
+  align: z.enum(["fill", "center"]).optional(),
+  face: z.enum(CARD_FACES).optional(),
+  /** Objects in the rebus title: after word `at`, at `size` times the default; a drawn kind or an uploaded picture. */
+  objects: z.array(z.object({ kind: z.enum(CARD_OBJECTS).optional(), src: imageUrl.optional(), at: z.number().int().min(0).max(40), size: z.number().min(0.3).max(2).default(1) })
+    .refine((o) => !!o.kind !== !!o.src, "An object is either a drawn kind or an uploaded picture")).max(8).optional(),
+});
+export type CurationCard = z.infer<typeof cardSchema>;
+/** The inside pages: paper from the works' colours, plain white or the card's colours; faces paired gothic or serif. */
+export const pageSchema = z.object({ tone: z.enum(["works", "white", "card"]).optional(), face: z.enum(["template", "gothic", "serif"]).optional() });
 export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"] as const;
 export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
 /** Faces the templates can load (all SIL Open Font License); each pairs a Latin and a Hangul font. Keep in step with L.FACES. */
-export const TYPE_FACES = ["bodoni", "instrument", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
+export const TYPE_FACES = ["bodoni", "instrument", "karrik", "montagukr", "avara", "herbiflora", "dinish", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "syne", "youngserif", "cormorant", "playfair", "ebgaramond", "montagu", "jost", "barlow", "chivo", "spacemono", "sometype", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
 /** Text roles the author can style one by one. Keep in step with L.ROLES. */
 export const TYPE_ROLES = ["coverTitle", "coverSub", "note", "heading", "body", "quote", "label"] as const;
 export const roleStyleSchema = z.object({
@@ -60,6 +94,8 @@ export const curationDocumentSchema = z.object({
   accentIndex: z.number().int().min(0).max(100).nullable().default(null),
   heroId: z.string().max(64).optional(),
   coverPage: coverPageSchema.nullable().default(null),
+  card: cardSchema.nullable().default(null),
+  page: pageSchema.nullable().default(null),
   typography: typographySchema.nullable().default(null),
   items: z.array(curationItemSchema).max(64).refine((items) => new Set(items.map((i) => i.id)).size === items.length, "A work can appear only once"),
 });
