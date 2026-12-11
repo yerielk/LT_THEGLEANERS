@@ -87,7 +87,7 @@ function ShelfRow({ works, curations }: { works: WorkView[]; curations: Exhibiti
     <div className="shelf-row">
       {curations.map((ex) => (
         <Link key={ex.id} href={`/exhibitions/${ex.id}`} className="shelf-item">
-          <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator} />
+          <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} card={ex.curationData?.card} subtitle={ex.curationData?.subtitle} curator={ex.curationData?.curator} />
           <b>{curationDisplayTitle(ex.title)}</b><small>Curation / {ex.items.length} works</small>
         </Link>
       ))}

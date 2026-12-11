@@ -93,7 +93,7 @@ export default async function Home() {
               const wall = coverTheme(ex.number, ex.items.map((i) => i.work));
               return (
                 <Link key={ex.id} href={`/exhibitions/${ex.id}`} className="popular-card" style={{ "--room": wall.hex, "--room-ink": wall.ink } as CSSProperties}>
-                  <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} />
+                  <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} card={ex.curationData?.card} subtitle={ex.curationData?.subtitle} curator={ex.curationData?.curator || ex.ownerName} />
                   <span className="popular-title">{ex.title}</span>
                   <span className="caption">Curated by {ex.curationData?.curator || ex.ownerName} / {ex.items.length} works</span>
                 </Link>

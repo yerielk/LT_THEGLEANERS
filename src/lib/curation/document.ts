@@ -33,6 +33,29 @@ export const coverPageSchema = z.object({
   image: image.nullable().default(null),
   palette: paletteSchema.nullable().default(null),
 });
+/**
+ * The poster card a curation shows where curations are gathered (home, the curations tab). Drawn by
+ * public/curation/shared/lecta-card.js; every field is optional and falls back to a default picked from the number.
+ * list fills the board with the title and works in rows and columns, rebus sets the title with objects between the words,
+ * specimen overlaps display type with the works as labels, photo shows the uploaded cover photo.
+ */
+export const CARD_STYLES = ["list", "rebus", "specimen", "photo"] as const;
+export const CARD_FACES = ["montagu", "herbiflora", "karrik", "avara", "instrument"] as const;
+/** Keep in step with LectaCard.OBJECTS. */
+export const CARD_OBJECTS = ["sun", "moon", "star", "eye", "hand", "note", "book", "film", "tv", "plane", "flake", "heart", "wave", "flower", "key", "house"] as const;
+export const cardSchema = z.object({
+  style: z.enum(CARD_STYLES).optional(),
+  tone: z.enum(["calm", "mid", "bold"]).optional(),
+  hue: z.number().int().min(0).max(3).optional(),
+  ratio: z.enum(["square", "portrait"]).optional(),
+  layout: z.enum(["a", "b"]).optional(),
+  align: z.enum(["fill", "center"]).optional(),
+  face: z.enum(CARD_FACES).optional(),
+  /** Objects in the rebus title: after word `at`, at `size` times the default; a drawn kind or an uploaded picture. */
+  objects: z.array(z.object({ kind: z.enum(CARD_OBJECTS).optional(), src: imageUrl.optional(), at: z.number().int().min(0).max(40), size: z.number().min(0.3).max(2).default(1) })
+    .refine((o) => !!o.kind !== !!o.src, "An object is either a drawn kind or an uploaded picture")).max(8).optional(),
+});
+export type CurationCard = z.infer<typeof cardSchema>;
 export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"] as const;
 export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
@@ -67,6 +90,7 @@ export const curationDocumentSchema = z.object({
   accentIndex: z.number().int().min(0).max(100).nullable().default(null),
   heroId: z.string().max(64).optional(),
   coverPage: coverPageSchema.nullable().default(null),
+  card: cardSchema.nullable().default(null),
   typography: typographySchema.nullable().default(null),
   items: z.array(curationItemSchema).max(64).refine((items) => new Set(items.map((i) => i.id)).size === items.length, "A work can appear only once"),
 });

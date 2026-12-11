@@ -1,10 +1,9 @@
 "use client";
 import { Link } from "next-view-transitions";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { CurationHit } from "@/lib/services/curations";
-import { WorkImage } from "@/components/WorkImage";
-import { wallFor } from "@/lib/design";
+import { CurationCover, curationDisplayTitle } from "@/components/CurationCover";
 
 const MATCHED_KO: Record<CurationHit["matched"][number], string> = {
   title: "제목", description: "소개", work: "담긴 작품", note: "큐레이터 노트", tag: "분위기", curator: "큐레이터",
@@ -74,31 +73,20 @@ export function CurationsClient({ initial, initialQ }: { initial: CurationHit[];
             </div>
           </div>
         ) : (
-          <div className="me-list" style={{ opacity: state === "loading" ? 0.6 : 1, transition: "opacity .25s" }}>
-            {hits.map(({ curation: ex, matched }) => {
-              const wall = wallFor(ex.number);
-              return (
-                <article key={ex.id} className="me-row" style={{ "--room": wall.hex, "--room-ink": wall.ink } as CSSProperties}>
-                  <Link href={`/exhibitions/${ex.id}`} className="me-swatch" style={{ viewTransitionName: `room-${ex.id}` }} aria-label={`${ex.title}, open`}>
-                    {String(ex.number).padStart(2, "0")}
-                  </Link>
-                  <div>
-                    <p className="caption" style={{ margin: 0 }}>
-                      <span className="nobr">Curated by {ex.ownerName}</span> / <span className="nobr">{ex.items.length} works</span>
-                      {matched.length > 0 && <> / <span className="nobr">{matched.map((m) => MATCHED_KO[m]).join(", ")}에서 찾음</span></>}
-                    </p>
-                    <Link href={`/exhibitions/${ex.id}`} className="h3" style={{ display: "block", margin: "6px 0 6px" }}>{ex.title}</Link>
-                    {ex.description && <p className="muted" style={{ margin: "0 0 10px", fontSize: 14.5, maxWidth: "46em" }}>{ex.description}</p>}
-                    <div style={{ display: "flex", gap: 10, alignItems: "center" }} aria-hidden>
-                      {ex.items.slice(0, 6).map((i) => <span key={i.workId} style={{ height: 52, display: "block", aspectRatio: i.work.artwork ? `${i.work.artwork.width} / ${i.work.artwork.height}` : "2 / 3" }}><WorkImage work={i.work} /></span>)}
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
-                    <Link className="btn btn-sm" href={`/exhibitions/${ex.id}`}>Enter</Link>
-                  </div>
-                </article>
-              );
-            })}
+          <div className="curations-grid" style={{ opacity: state === "loading" ? 0.6 : 1, transition: "opacity .25s" }}>
+            {hits.map(({ curation: ex, matched }) => (
+              <article key={ex.id} className="curations-card">
+                <Link href={`/exhibitions/${ex.id}`} className="curations-card-link" style={{ viewTransitionName: `room-${ex.id}` }} aria-label={`${ex.title}, open`}>
+                  <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} card={ex.curationData?.card} subtitle={ex.curationData?.subtitle} />
+                </Link>
+                <Link href={`/exhibitions/${ex.id}`} className="curations-card-title">{curationDisplayTitle(ex.title)}</Link>
+                {ex.description && <p className="curations-card-desc">{ex.description}</p>}
+                <p className="caption" style={{ margin: 0 }}>
+                  <span className="nobr">Curated by {ex.curationData?.curator || ex.ownerName}</span> / <span className="nobr">{ex.items.length} works</span>
+                  {matched.length > 0 && <> / <span className="nobr">{matched.map((m) => MATCHED_KO[m]).join(", ")}에서 찾음</span></>}
+                </p>
+              </article>
+            ))}
           </div>
         )}
       </section>
