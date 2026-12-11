@@ -288,6 +288,8 @@
     chivo: { name: 'Chivo', stack: "'Chivo','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Chivo:ital,wght@0,100..900;1,100..900', PRETENDARD], modify: true },
     spacemono: { name: 'Space Mono', stack: "'Space Mono','Pretendard Variable','Pretendard',monospace", css: [GF + 'family=Space+Mono:ital,wght@0,400;0,700;1,400', PRETENDARD], modify: true },
     sometype: { name: 'Sometype Mono', stack: "'Sometype Mono','Pretendard Variable','Pretendard',monospace", css: [GF + 'family=Sometype+Mono:ital,wght@0,400..700;1,400..700', PRETENDARD], modify: true },
+    karrik: { name: 'Karrik', stack: "'Karrik','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    montagukr: { name: 'Montagu Slab + 고운바탕', stack: "'Montagu Slab','Gowun Batang',serif", css: [GF + 'family=Montagu+Slab:opsz,wght@16..144,100..700&family=Gowun+Batang:wght@400;700'], modify: true },
     pretendard: { name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
     myeongjo: { name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + MYEONGJO] },
     gowun: { name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif", css: [GF + 'family=Gowun+Batang:wght@400;700'] },
@@ -316,6 +318,9 @@
     if (LEGACY_B[ty.body]) set(B, 'font', LEGACY_B[ty.body]);
     if (ty.titleSize && ty.titleSize !== 'md') set(['coverTitle', 'heading'], 'size', ty.titleSize);
     if (ty.bodySize && ty.bodySize !== 'md') set(B, 'size', ty.bodySize);
+    /* the pages' face pairing: gothic Hangul with Karrik, or serif Hangul with serif Latin; the author's own roles still win */
+    if (L.pageFace === 'gothic') { set(['body', 'note', 'quote', 'coverSub'], 'font', 'pretendard'); set(['heading', 'coverTitle'], 'font', 'karrik'); }
+    else if (L.pageFace === 'serif') { set(['body', 'note', 'quote', 'coverSub'], 'font', 'gowun'); set(['heading', 'coverTitle'], 'font', 'montagukr'); }
     var own = ty.roles || {};
     Object.keys(L.ROLES).forEach(function (k) { var o = own[k]; if (o) for (var p in o) if (o[p] != null) (r[k] = r[k] || {})[p] = o[p]; });
     return r;
@@ -326,13 +331,14 @@
       var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; l.setAttribute('data-lf', u); document.head.appendChild(l);
     });
   };
-  L.applyType = function (ty) {
+  L.applyType = function (ty, pageFace) {
+    L.pageFace = pageFace || '';
     var roles = L.typeRoles(ty), css = [];
     Object.keys(L.ROLES).forEach(function (k) {
       var o = roles[k]; if (!o) return;
       var d = [], f = L.FACES[o.font];
       if (f) {
-        L.loadFonts(f.css);
+        L.loadFonts(f.css); if (f.self) L.lectaFaces();
         d.push('font-family:' + f.stack, 'font-stretch:' + (f.stretch || 'normal'));
         if (!o.weight && f.w) d.push('font-weight:' + f.w);
       }
@@ -809,7 +815,7 @@
       return {
         title: String(ex0.title || '').trim() || 'Untitled', subtitle: ex0.subtitle || '', curator: ex0.curator || '', number: external && external.number ? external.number | 0 : (root.LECTA_NUMBER || 0),
         intro: ex0.intro ? String(ex0.intro).split(/\n{2,}/) : [],
-        items: items, heroId: heroId, hero: hero, theme: theme, coverPage: cp, typography: ex0.typography || null
+        items: items, heroId: heroId, hero: hero, theme: theme, coverPage: cp, typography: ex0.typography || null, page: external && external.page ? external.page : null, card: external && external.card ? external.card : null
       };
     });
   };
@@ -845,7 +851,11 @@
         var t = ex.theme.primary;
         var r = document.documentElement.style;
         r.setProperty('--paper', t.paper); r.setProperty('--ink', t.ink);
-        L.applyType(ex.typography);
+        /* the pages' paper: the works' colours (default), plain white, or the card's colours */
+        var pg = ex.page || {};
+        if (pg.tone === 'white') { r.setProperty('--paper', '#FFFFFF'); r.setProperty('--ink', '#111111'); }
+        else if (pg.tone === 'card' && root.LectaCard) { var cd = root.LectaCard.defaults(ex.number || 0, ex.card, ex.title), cc = root.LectaCard.colours(cd.tone, cd.hue); r.setProperty('--paper', cc.bg); r.setProperty('--ink', cc.ink); }
+        L.applyType(ex.typography, pg.face);
         r.setProperty('--xfield', t.field); r.setProperty('--xdeep', t.deep);
         r.setProperty('--xglow', t.glow); r.setProperty('--xsoft', t.soft); r.setProperty('--xtint', t.tint);
         opts.render(ex, app);

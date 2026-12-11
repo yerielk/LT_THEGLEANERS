@@ -58,11 +58,13 @@ export const cardSchema = z.object({
     .refine((o) => !!o.kind !== !!o.src, "An object is either a drawn kind or an uploaded picture")).max(8).optional(),
 });
 export type CurationCard = z.infer<typeof cardSchema>;
+/** The inside pages: paper from the works' colours, plain white or the card's colours; faces paired gothic or serif. */
+export const pageSchema = z.object({ tone: z.enum(["works", "white", "card"]).optional(), face: z.enum(["template", "gothic", "serif"]).optional() });
 export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"] as const;
 export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
 /** Faces the templates can load (all SIL Open Font License); each pairs a Latin and a Hangul font. Keep in step with L.FACES. */
-export const TYPE_FACES = ["bodoni", "instrument", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "syne", "youngserif", "cormorant", "playfair", "ebgaramond", "montagu", "jost", "barlow", "chivo", "spacemono", "sometype", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
+export const TYPE_FACES = ["bodoni", "instrument", "karrik", "montagukr", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "syne", "youngserif", "cormorant", "playfair", "ebgaramond", "montagu", "jost", "barlow", "chivo", "spacemono", "sometype", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
 /** Text roles the author can style one by one. Keep in step with L.ROLES. */
 export const TYPE_ROLES = ["coverTitle", "coverSub", "note", "heading", "body", "quote", "label"] as const;
 export const roleStyleSchema = z.object({
@@ -93,6 +95,7 @@ export const curationDocumentSchema = z.object({
   heroId: z.string().max(64).optional(),
   coverPage: coverPageSchema.nullable().default(null),
   card: cardSchema.nullable().default(null),
+  page: pageSchema.nullable().default(null),
   typography: typographySchema.nullable().default(null),
   items: z.array(curationItemSchema).max(64).refine((items) => new Set(items.map((i) => i.id)).size === items.length, "A work can appear only once"),
 });

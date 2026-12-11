@@ -23,7 +23,7 @@ export function CurationEditor({ initial, id, version, number, canWrite, curator
       const props = current.current;
       if (!ready.current || initialized.current || (!props.initial && !props.selection.ready)) return;
       initialized.current = true;
-      const document = props.initial ?? { title: "", subtitle: "", intro: "", curator: props.curator.slice(0, 60), template: "the-spread", accentIndex: null, coverPage: null, card: null, typography: null,
+      const document = props.initial ?? { title: "", subtitle: "", intro: "", curator: props.curator.slice(0, 60), template: "the-spread", accentIndex: null, coverPage: null, card: null, page: null, typography: null,
         items: props.selection.items.map(curationWork) };
       frame.current?.contentWindow?.postMessage({ type: "lecta:editor:init", document, id: props.id, version: props.version, number: props.number }, location.origin);
     }

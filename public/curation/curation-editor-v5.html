@@ -520,7 +520,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
   var S = {
     title: 'Longing & Other Quiet Things', subtitle: '', intro: '', curator: '', template: 'the-spread', accent: null,
-    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, card: null, typo: null, plan: [], kinds: null, focusPending: false,
+    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, card: null, page: null, typo: null, plan: [], kinds: null, focusPending: false,
     mode: 'write', prevMode: 'write', focus: false, writeStale: false, previewDirty: false, store: { ok: true, dropped: 0 }, warned: false,
     works: [
       newWork({ title: 'Aftersun', creator: 'Charlotte Wells', year: '2022', medium: 'film', art: { kind: 'sea', colors: ['#2F5D8A', '#E0875A', '#1F3F63', '#0F2540', '#F2B27A'] },
@@ -547,7 +547,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
       typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
       coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
-      card: cardOut(), number: window.LECTA_NUMBER || 0,
+      card: cardOut(), number: window.LECTA_NUMBER || 0, page: S.page && (S.page.tone || S.page.face) ? { tone: S.page.tone || undefined, face: S.page.face || undefined } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
         return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured,
@@ -881,6 +881,13 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       (S.card && Array.isArray(S.card.objects) ? '<button class="tx lnk" type="button" data-act="cobj-auto">자동으로 다시 고르기</button>' : '') + '</p>' +
       '<p class="hint">모양, 들어갈 단어, 크기를 바꿀 수 있어요. 투명 배경 PNG나 SVG를 올리면 그대로 들어가요.</p></div>';
   }
+  function pageSection() {
+    var p = S.page || {};
+    return '<section class="d-sec"><span class="cap">Pages</span>' +
+      segRow('내지 색', 'tone', [['works', '작품 색'], ['white', '흰 종이'], ['card', '카드 색']], p.tone || 'works').replace(/data-act="card"/g, 'data-act="page"') +
+      segRow('내지 글꼴', 'face', [['template', '템플릿 기본'], ['gothic', '고딕 + Karrik'], ['serif', '세리프 + 세리프']], p.face || 'template').replace(/data-act="card"/g, 'data-act="page"') +
+      '<p class="hint">작품 글과 제목에 한 번에 적용돼요. 아래 Type에서 역할별로 고친 글꼴은 그대로 남아요.</p></section>';
+  }
   function cardObjects() { var lc = LC(); return S.card && Array.isArray(S.card.objects) ? S.card.objects : (lc ? lc.autoObjects(S.title, cardWorks()) : []); }
   function drawCard() {
     var el = document.getElementById('cardprev'), lc = LC(); if (!el || !lc) return;
@@ -897,7 +904,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + cardSection() + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + cardSection() + pageSection() + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }
@@ -1328,6 +1335,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
     else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cen') { S.coverPage = Object.assign({ seed: 0, image: null, palette: null }, S.coverPage || {}, { style: 'editorial', en: v }); S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'page') { S.page = Object.assign({}, S.page || {}); S.page[a.getAttribute('data-k')] = v; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'card') { setCard(a.getAttribute('data-k'), v); renderDetails(); autosave(); }
     else if (act === 'card-hue') { setCard('hue', ((cardNow().hue | 0) + 1) % 4); drawCard(); autosave(); }
     else if (act === 'cobj-add') { var ob = cardObjects().slice(); ob.push({ kind: 'star', at: Math.max(0, String(S.title || '').split(/\s+/).filter(Boolean).length - 1), size: 0.8 }); setCard('objects', ob); renderDetails(); autosave(); }
@@ -1690,6 +1698,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     S.typo = Object.keys(tr).length ? { roles: tr } : null;
     S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
     S.card = d.card && typeof d.card === 'object' ? JSON.parse(JSON.stringify(d.card)) : null;
+    S.page = d.page && typeof d.page === 'object' ? { tone: d.page.tone, face: d.page.face } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;
     var items = d.items || [], ids = SEQ.ensureIds(items, makeId);
     S.works = items.map(function (it, i) { return newWork(Object.assign({}, it, { id: ids[i] })); });
