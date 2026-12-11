@@ -73,7 +73,7 @@ export const apiKeys = pgTable("api_keys", {
 // ── catalog ───────────────────────────────────────────────────────────────
 export const mediumEnum = pgEnum("medium", ["FILM", "SERIES", "BOOK", "ALBUM", "TRACK", "PERFORMANCE", "EXHIBITION"]);
 export const metadataStatusEnum = pgEnum("metadata_status", ["VERIFIED", "CURATED", "INCOMPLETE"]);
-export const tagCategoryEnum = pgEnum("tag_category", ["MOOD", "THEME", "AESTHETIC", "NARRATIVE", "PACE"]);
+export const tagCategoryEnum = pgEnum("tag_category", ["MOOD", "THEME", "AESTHETIC", "NARRATIVE", "PACE", "SETTING", "FORM"]);
 export const tagProvenanceEnum = pgEnum("tag_provenance", ["HUMAN_CURATED", "EXTERNAL", "LLM_SUGGESTED"]);
 
 export const works = pgTable("works", {
@@ -98,6 +98,8 @@ export const works = pgTable("works", {
   /** When the source's terms require the metadata to be refetched. null: we may keep it. */
   metadataExpiresAt: ts("metadata_expires_at"),
   event: jsonb("event").$type<{ venue: string | null; startDate: string | null; endDate: string | null; genre: string | null; workTitle: string | null }>(),
+  /** The source's genre labels (see ExternalWork.genres). Evidence for inferred tags, not shown as tags. */
+  genres: jsonb("genres").$type<string[]>(),
   metadataStatus: metadataStatusEnum("metadata_status").notNull(),
   coverTone: text("cover_tone"),
   /** Dominant colours of the artwork, most present first. Filled by scripts/extract-palettes.ts or the editor preview. */
@@ -193,6 +195,33 @@ export const collectionItems = pgTable("collection_items", {
   targetId: text("target_id").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.collectionId, t.targetType, t.targetId] })]);
+
+// ── work requests ─────────────────────────────────────────────────────────
+export const workRequestStatusEnum = pgEnum("work_request_status", ["PENDING", "ADDED", "DECLINED"]);
+
+/**
+ * "찾는 작품이 없어요": a person asks the team to add a work the catalog and the external search could not find.
+ * The team adds it (or links one that exists) and the requester is told on their next visit (seenAt).
+ */
+export const workRequests = pgTable("work_requests", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  medium: mediumEnum("medium").notNull(),
+  title: text("title").notNull(),
+  creator: text("creator"),
+  releaseYear: integer("release_year"),
+  /** Anything that helps find it: a link, the album it is on, where it played. */
+  note: text("note"),
+  status: workRequestStatusEnum("status").notNull().default("PENDING"),
+  /** ADDED: the work that answers the request. */
+  workId: text("work_id").references(() => works.id, { onDelete: "set null" }),
+  /** DECLINED: why, shown to the requester. */
+  reply: text("reply"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  resolvedAt: ts("resolved_at"),
+  /** When the requester saw the answer. null while there is no answer or it is still unread. */
+  seenAt: ts("seen_at"),
+}, (t) => [index("work_requests_user_idx").on(t.userId), index("work_requests_status_idx").on(t.status)]);
 
 // ── signals and logs ──────────────────────────────────────────────────────
 export const signalTypeEnum = pgEnum("signal_type", ["SAVED", "LIKED", "DISLIKED", "CURATED", "RECOMMENDATION_ADDED"]);

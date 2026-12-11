@@ -78,6 +78,7 @@
         initialized = true;
         clearInterval(readyTimer);
         if (id) lastSaved = fingerprint(event.data.document);
+        window.LECTA_NUMBER = event.data.number || 0;
         hooks.initialize(event.data.document, id, !!event.data.isInProgress);
         if (id) hooks.saved(id);
       });

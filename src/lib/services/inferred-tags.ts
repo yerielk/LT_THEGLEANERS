@@ -1,18 +1,21 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { exhibitionItems, works, workTags } from "../schema";
+import { tagsFromGenres } from "../recommendation/genre-tags";
 import { extractTagsFromText, TAGS } from "../recommendation/tags";
 
 /**
  * Works that come in from an outside source arrive without taste tags, and the recommender only sees tags.
  * Until a person reviews them, tags are inferred from three kinds of evidence, each weaker than a curated tag:
  *   1. words in the title and synopsis that match the tag vocabulary,
- *   2. tags of other works by the same creator,
- *   3. tags of the works it has been placed next to in curations.
+ *   2. the source's genre labels (see genre-tags.ts),
+ *   3. tags of other works by the same creator,
+ *   4. tags of the works it has been placed next to in curations.
  * Inferred tags are stored with provenance EXTERNAL and reviewed=false, never over curated ones,
  * and are recomputed whenever new evidence arrives.
  */
 const TEXT_WEIGHT = 0.35;
+const GENRE_WEIGHT = 0.3;
 const CREATOR_SCALE = 0.6;
 const NEIGHBOUR_SCALE = 0.5;
 const MIN_WEIGHT = 0.2;
@@ -32,6 +35,8 @@ export async function inferTags(workId: string, db: Db = getDb()): Promise<{ key
   };
 
   for (const match of extractTagsFromText(`${work.title} ${work.originalTitle ?? ""} ${work.synopsis ?? ""}`)) offer(match.key, TEXT_WEIGHT, `text: ${match.phrase}`);
+  // works saved before genres were kept still have the event's genre (KOPIS, 서울시)
+  for (const match of tagsFromGenres([...(work.genres ?? []), work.event?.genre])) offer(match.key, GENRE_WEIGHT, `genre: ${match.genre}`);
 
   const average = (rows: { key: string; weight: number; workId: string }[]) => {
     const owners = new Set(rows.map((r) => r.workId)).size;

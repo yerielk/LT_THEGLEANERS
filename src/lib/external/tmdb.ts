@@ -12,6 +12,15 @@ const IMAGE = "https://image.tmdb.org/t/p/w342";
 const MEDIA = ["FILM", "SERIES"] as const;
 type Kind = "movie" | "tv";
 
+/** TMDB's genre ids (movie and TV lists) with their English names, which stay the same whatever language we ask in. */
+export const TMDB_GENRES: Record<number, string> = {
+  28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary", 18: "Drama", 10751: "Family",
+  14: "Fantasy", 36: "History", 27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Science Fiction",
+  10770: "TV Movie", 53: "Thriller", 10752: "War", 37: "Western",
+  10759: "Action & Adventure", 10762: "Kids", 10763: "News", 10764: "Reality", 10765: "Sci-Fi & Fantasy", 10766: "Soap",
+  10767: "Talk", 10768: "War & Politics",
+};
+
 interface Item {
   id: number;
   title?: string;
@@ -22,6 +31,9 @@ interface Item {
   release_date?: string;
   first_air_date?: string;
   poster_path?: string | null;
+  /** Lists and search results name genres by id; the detail of one title spells them out. */
+  genre_ids?: number[];
+  genres?: { id: number; name: string }[];
   credits?: { crew?: { job: string; name: string }[] };
   created_by?: { name: string }[];
 }
@@ -41,6 +53,7 @@ function toWork(kind: Kind, it: Item, now: Date): ExternalWork {
   // search results carry no credits; lookup fills the director or the creators in
   const creators = kind === "movie" ? (it.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name) : (it.created_by ?? []).map((c) => c.name);
   const page = `https://www.themoviedb.org/${kind}/${it.id}`;
+  const genres = (it.genres?.map((g) => g.id) ?? it.genre_ids ?? []).map((id) => TMDB_GENRES[id]).filter((g): g is string => !!g);
   return {
     ...stamp("TMDB", now),
     externalId: `${kind}:${it.id}`,
@@ -52,6 +65,7 @@ function toWork(kind: Kind, it: Item, now: Date): ExternalWork {
     synopsis: it.overview?.trim() || null,
     artwork: it.poster_path ? { url: `${IMAGE}${it.poster_path}`, credit: "TMDB", sourcePage: page } : null,
     sourceUrl: page,
+    genres,
   };
 }
 

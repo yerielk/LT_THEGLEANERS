@@ -1,5 +1,5 @@
 {
-  "id": "4960f96d-6855-4a2d-bfcf-89db7e242145",
+  "id": "0f9dd3f4-841e-45eb-b576-695481d9c5c5",
   "prevId": "a1dba370-abc0-4c67-ac89-ae671cc393db",
   "version": "7",
   "dialect": "postgresql",
@@ -706,13 +706,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "is_in_progress": {
-          "name": "is_in_progress",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "is_editorial": {
           "name": "is_editorial",
@@ -1526,6 +1519,12 @@
         },
         "event": {
           "name": "event",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "genres": {
+          "name": "genres",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false

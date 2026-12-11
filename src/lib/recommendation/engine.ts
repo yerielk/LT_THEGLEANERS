@@ -9,7 +9,7 @@ import { extractTagsFromText, resolveReasons, normalize, tagLabel, TAG_BY_KEY } 
 import type { Medium } from "../data/catalog";
 
 /**
- * coldstart-v1 — Collection → Work recommendation that works with zero behavioural data.
+ * coldstart-v1: Collection → Work recommendation that works with zero behavioural data.
  *
  *   score = 0.35*S + 0.25*W + 0.20*C + 0.10*D + 0.10*N      (weights renormalised over available features)
  *
@@ -204,22 +204,22 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       const ev = tagEvidence.get(s.key)!;
       reasons.push({
         type: "shared_theme", tag: s.key, tagLabel: tagLabel(s.key), evidenceWorkId: ev.work.id, evidenceWorkTitle: ev.work.title,
-        text: `${tagLabel(s.key)} — 「${ev.work.title}」에서 이어지는 결`,
+        text: `「${ev.work.title}」에서 이어지는 ${tagLabel(s.key)}`,
       });
     }
     for (const t of whyTags) {
       if (c.vec.has(t.key) && reasons.filter((r) => r.type === "why_match").length < 1) {
-        reasons.push({ type: "why_match", tag: t.key, tagLabel: tagLabel(t.key), evidenceText: t.phrase, text: `좋아한 이유 "${t.phrase}" ↔ ${tagLabel(t.key)}` });
+        reasons.push({ type: "why_match", tag: t.key, tagLabel: tagLabel(t.key), evidenceText: t.phrase, text: `좋아한 이유 "${t.phrase}"와 닮은 ${tagLabel(t.key)}` });
       }
     }
     for (const t of collectionTags) {
       if (c.vec.has(t.key) && !reasons.some((r) => r.tag === t.key)) {
-        reasons.push({ type: "curation_context", tag: t.key, tagLabel: tagLabel(t.key), evidenceText: t.phrase, text: `전시 문구 "${t.phrase}" ↔ 이 작품의 ${tagLabel(t.key)}` });
+        reasons.push({ type: "curation_context", tag: t.key, tagLabel: tagLabel(t.key), evidenceText: t.phrase, text: `큐레이션 문구 "${t.phrase}"와 닿는 ${tagLabel(t.key)}` });
         break;
       }
     }
     if (!seedMedia.has(c.w.medium)) {
-      reasons.push({ type: "cross_medium", text: `전시에 아직 없는 매체 — ${MEDIUM_KO[c.w.medium]}` });
+      reasons.push({ type: "cross_medium", text: `이 큐레이션에 아직 없는 ${MEDIUM_KO[c.w.medium]}` });
     }
     const groundedReasons = reasons.filter((r) => r.type !== "cross_medium").length;
     return {

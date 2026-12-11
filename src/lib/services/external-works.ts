@@ -17,6 +17,7 @@ import { zodMessage } from "../validators";
 import type { Actor } from "./actor";
 import { LectaError } from "./errors";
 import { getWork, type WorkView } from "./works";
+import { findTwins } from "./work-twins";
 
 export const externalSearchQuerySchema = z.object({
   q: z.string().trim().min(1, "q is required").max(80),
@@ -55,6 +56,7 @@ function columns(w: ExternalWork) {
     metadataFetchedAt: new Date(w.fetchedAt),
     metadataExpiresAt: w.expiresAt ? new Date(w.expiresAt) : null,
     event: w.event ?? null,
+    genres: w.genres?.length ? w.genres : null,
     metadataStatus: "VERIFIED" as const,
   };
 }
@@ -66,7 +68,10 @@ async function fetchFromSource(providers: ExternalProvider[], source: ExternalWo
   return found ? externalWorkSchema.parse(found) : null;
 }
 
-/** Drops the works that are already in our catalog: those show up in the catalog search itself. */
+/**
+ * Drops the works that are already in our catalog: those show up in the catalog search itself. That includes
+ * works entered by hand under another title, such as the seed's "Parasite" for TMDB's "기생충" (see work-twins.ts).
+ */
 export async function withoutSaved(found: ExternalWork[], db: Db = getDb()): Promise<ExternalWork[]> {
   if (!found.length) return found;
   const rows = await db
@@ -74,7 +79,8 @@ export async function withoutSaved(found: ExternalWork[], db: Db = getDb()): Pro
     .from(works)
     .where(inArray(works.externalId, found.map((w) => w.externalId)));
   const saved = new Set(rows.map((r) => `${r.source}:${r.externalId}`));
-  return found.filter((w) => !saved.has(`${w.source}:${w.externalId}`));
+  const twins = await findTwins(found, db);
+  return found.filter((w, i) => !saved.has(`${w.source}:${w.externalId}`) && !twins[i]);
 }
 
 /** Idempotent: saving a work that is already in the catalog refreshes its metadata and returns the same work. */
@@ -94,6 +100,9 @@ export async function saveExternalWork(input: unknown, actor: Actor, deps: Deps 
     await db.update(works).set({ ...columns(found), updatedAt: new Date() }).where(eq(works.id, existing.id));
     return { work: await getWork(existing.id, db), created: false };
   }
+  // already in the catalog by hand under another title: hand that work back instead of adding a second one
+  const [twin] = await findTwins([found], db);
+  if (twin) return { work: await getWork(twin, db), created: false };
   const id = newId("w");
   // two people saving the same work at once: the second insert is dropped and both get the first row
   await db.insert(works).values({ id, externalSource: source, externalId: found.externalId, ...columns(found) }).onConflictDoNothing();
@@ -108,10 +117,15 @@ export async function saveExternalWork(input: unknown, actor: Actor, deps: Deps 
   return { work: await getWork(row.id, db), created: row.id === id };
 }
 
-/** Seeds the catalog with works already fetched from a source. Safe to repeat: existing works are refreshed. */
-export async function importExternalWorks(found: ExternalWork[], db: Db = getDb()): Promise<{ created: number; updated: number }> {
-  const out = { created: 0, updated: 0 };
-  for (const raw of found) {
+/**
+ * Seeds the catalog with works already fetched from a source. Safe to repeat: existing works are refreshed.
+ * Works the catalog already has by hand (see work-twins.ts) are skipped.
+ */
+export async function importExternalWorks(found: ExternalWork[], db: Db = getDb()): Promise<{ created: number; updated: number; skipped: number }> {
+  const out = { created: 0, updated: 0, skipped: 0 };
+  const twins = await findTwins(found, db);
+  for (const [i, raw] of found.entries()) {
+    if (twins[i]) { out.skipped++; continue; }
     const w = externalWorkSchema.parse(raw);
     const same = and(eq(works.externalSource, w.source), eq(works.externalId, w.externalId));
     const [existing] = await db.select({ id: works.id }).from(works).where(same);
@@ -127,8 +141,9 @@ export async function importExternalWorks(found: ExternalWork[], db: Db = getDb(
 }
 
 /**
- * Refetches works whose cached metadata has expired, oldest first. Meant to be called by a scheduled job.
+ * Refetches works whose cached metadata has expired, oldest first. Run daily by scripts/refresh-works.ts.
  * A work the source no longer answers for is left as it is and counted as failed.
+ * The refreshed works' inferred tags are recomputed, since their synopsis or genres may have changed.
  */
 export async function refreshExpiredWorks(deps: Deps & { limit?: number } = {}): Promise<{ refreshed: number; failed: number }> {
   const db = deps.db ?? getDb();
@@ -140,16 +155,19 @@ export async function refreshExpiredWorks(deps: Deps & { limit?: number } = {}):
     .orderBy(asc(works.metadataExpiresAt))
     .limit(deps.limit ?? 20);
   const out = { refreshed: 0, failed: 0 };
+  const refreshed: string[] = [];
   for (const row of due) {
     const source = z.enum(EXTERNAL_SOURCES).safeParse(row.externalSource);
     try {
       const found = source.success ? await fetchFromSource(deps.providers ?? defaultProviders(), source.data, row.externalId!, row.medium, row.title) : null;
       if (!found) { out.failed++; continue; }
       await db.update(works).set({ ...columns(found), updatedAt: now }).where(eq(works.id, row.id));
+      refreshed.push(row.id);
       out.refreshed++;
     } catch {
       out.failed++;
     }
   }
+  await refreshInferredTags(refreshed, db).catch(() => 0);
   return out;
 }

@@ -1,0 +1,281 @@
+/* ==========================================================================
+   Lecta curation templates: shared styles
+   Loaded by THE SPREAD, THE EDIT and AFTERIMAGE right after their own <style>, so these rules keep the
+   cascade position they had when lecta-core injected them at runtime.
+   Covers, scroll reveal, typography presets, the curation cover page (Poster, Field, Vertical, Photo).
+   Values come from shared/tokens.css. Flat colour only: no gradient, glow or grain.
+   ========================================================================== */
+:root{--field:#394150;--on-field:#fff;--tint:#EAEBEE;--paper:#F6F7F9;--ink:#14171C;--deep:#101216;--soft:#1c2029;--glow:#9db0d0}
+.cv{display:block;margin:0;position:relative;aspect-ratio:var(--ar);width:min(var(--cw,100%),calc(var(--ch,60vh) * var(--ar)));flex:none}
+.cv img{display:block;width:100%;height:100%;object-fit:contain;user-select:none}
+.cv.ph{display:flex;flex-direction:column;justify-content:flex-end;gap:.5em;padding:9%;background:var(--field);color:var(--on-field);overflow:hidden;container-type:inline-size}
+.cv.ph .ph-m{font:600 clamp(6px,5cqw,10px)/1 var(--sans,var(--font-curation-sans));letter-spacing:.16em;text-transform:uppercase;opacity:.7}
+.cv.ph .ph-t{font:400 clamp(9px,13cqw,30px)/1.12 var(--serif,var(--font-curation-display));display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+[data-r]{opacity:0;transition:opacity var(--duration-reveal) var(--ease-out) var(--d,0ms),transform var(--duration-reveal) var(--ease-expressive) var(--d,0ms)}
+[data-r=up]{transform:translateY(34px)}[data-r=left]{transform:translateX(-46px)}[data-r=right]{transform:translateX(46px)}[data-r=scale]{transform:scale(.94)}
+[data-r].in{opacity:1;transform:none}
+
+/* typography presets (see L.TYPE) */
+
+/* editor's note (L.editorsNote) */
+.en{padding:clamp(96px,16svh,180px) var(--pad,48px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:clamp(28px,5svh,56px);--en-m:color-mix(in srgb,currentColor 56%,transparent)}
+.en-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding-bottom:14px;border-bottom:3px solid currentColor}
+.en-k{font:600 11px/1.4 var(--sans,var(--font-curation-sans));letter-spacing:.16em;text-transform:uppercase}
+.en-k+.en-k{color:var(--en-m);text-align:right;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.en-side{grid-column:1/4}
+.en-meta{display:grid;grid-template-columns:auto 1fr;gap:12px 18px;font:400 13px/1.45 var(--sans,var(--font-curation-sans))}
+.en-meta dt{color:var(--en-m);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;padding-top:2px}
+.en-meta dd{margin:0}.en-meta dd span{font-size:18px;line-height:1.35}
+.en-body{grid-column:4/12;max-width:46rem}
+.en.long .en-body{grid-column:4/13;max-width:none}
+.en-lede{font-family:var(--serif,var(--font-curation-display));font-size:clamp(24px,2.4vw,38px);line-height:1.36;letter-spacing:-.012em;text-wrap:pretty}
+.en-lede.hk{font-family:var(--kr,var(--serif,serif));font-size:clamp(21px,2vw,31px);line-height:1.62;letter-spacing:-.02em}
+.en.long .en-lede{max-width:46rem}
+.en-lede::first-letter{float:left;font-family:var(--serif,var(--font-curation-display));font-size:3.4em;line-height:.8;padding:.07em .1em 0 0}
+.en-tx{margin-top:1.9em;font-family:var(--kr,serif);font-size:clamp(15px,1.12vw,17px);line-height:1.9}
+.en.long .en-tx{column-width:19rem;column-gap:44px}
+.en-tx p{break-inside:avoid-column}.en-tx p+p{margin-top:.9em}
+.en-sig{margin-top:2.6em;display:flex;flex-direction:column;gap:8px}
+.en-sig span{font:600 10.5px/1 var(--sans,var(--font-curation-sans));letter-spacing:.16em;text-transform:uppercase;color:var(--en-m)}
+.en-sig b{font-family:var(--serif,var(--font-curation-display));font-style:italic;font-weight:400;font-size:clamp(26px,2.4vw,38px);line-height:1.1}
+.en-sig b.hk{font-family:var(--kr,serif);font-style:normal;letter-spacing:-.03em}
+@media (max-width:760px){.en{display:block}.en-head{margin-bottom:28px}.en-side{margin-bottom:34px}.en.long .en-tx{column-width:auto}}
+
+/* curation cover page: flat, no shapes or colour fields. Colour comes from the works' pictures only */
+.lc{position:relative;min-height:100svh;overflow:hidden;background:#EDEDEB;color:#111;font-family:var(--sans,var(--font-curation-sans));--dim:rgba(17,17,17,.26);--tag:#D8D8D5}
+.lc .lc-top{font:500 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}
+.lc-tags{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px 18px}
+.lc-tags .tg{position:relative;padding-bottom:3px}
+.lc-tags .tg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease-out)}
+.lc-tags .tg:hover::after{transform:scaleX(1)}
+.lc .lc-t{margin:0;font-family:"Archivo","Pretendard Variable","Pretendard","Black Han Sans",sans-serif;font-weight:800;font-stretch:66%;line-height:.86;letter-spacing:-.02em;text-transform:none}
+.lc .lc-t.hk{font-weight:900;letter-spacing:-.06em;line-height:1}
+.lc .lc-w{display:block;width:max-content;max-width:none;white-space:nowrap}
+.lc .lc-ch{display:inline-block;transition:font-weight .5s var(--ease-out),font-stretch .5s var(--ease-out),transform .5s var(--ease-out)}
+@media (hover:hover){.lc .lc-ch:hover{font-weight:200;font-stretch:118%;transform:translateY(-.04em)}.lc .lc-ch:hover+.lc-ch,.lc .lc-ch:has(+.lc-ch:hover){font-weight:450;font-stretch:90%}}
+.lc .lc-sub{margin:0;font:400 13px/1.55 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.01em;max-width:34rem}
+.lc .lc-sub.hk{font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",monospace}
+
+/* type: the body between the two walls */
+.lc-type{--wall:clamp(64px,8.5vw,148px)}
+.lc-type .lc-body{position:relative;z-index:2;min-height:100svh;display:flex;flex-direction:column;gap:clamp(18px,3svh,32px);padding:clamp(76px,10.5svh,104px) calc(var(--wall) + clamp(16px,2vw,32px)) clamp(28px,5svh,56px)}
+.lc-type .lc-body{pointer-events:none}.lc-type .lc-body>*{pointer-events:auto}
+.lc-type .lc-t{margin-top:clamp(8px,3svh,40px)}
+.lc-type .lc-rebus{margin:auto 0 0;max-width:min(64rem,calc(100% - clamp(150px,17vw,280px)));font:500 clamp(21px,2.3vw,40px)/1.2 "Archivo","Pretendard Variable","Pretendard",sans-serif;letter-spacing:-.02em}
+.lc-type .lc-ri{color:inherit;text-decoration:none;transition:color .35s ease;white-space:nowrap}
+.lc-type .lc-rt{white-space:normal}.lc-type .lc-rt.hk{letter-spacing:-.04em}
+.lc-type .lc-ri sup{font:500 .32em/1 "IBM Plex Mono",ui-monospace,monospace;vertical-align:1.6em;margin-left:.15em;letter-spacing:0}
+.lc-type .lc-rimg{display:inline-block;height:.8em;width:auto;max-width:1.6em;object-fit:cover;vertical-align:-.08em;margin:0 .22em 0 .12em;transition:transform .45s var(--ease-out),filter .35s ease}
+.lc-type .lc-more{font:500 .45em/1 "IBM Plex Mono",ui-monospace,monospace;vertical-align:.3em}
+.lc-type.hov .lc-ri{color:var(--dim)}.lc-type.hov .lc-ri .lc-rimg{filter:grayscale(1) opacity(.45)}
+.lc-type.hov .lc-ri:hover,.lc-type.hov .lc-ri:focus-visible{color:#111}.lc-type .lc-ri:hover .lc-rimg,.lc-type .lc-ri:focus-visible .lc-rimg{filter:none;transform:scale(1.5) rotate(-4deg)}
+
+/* the floating cover, lower right */
+.lc-float{position:absolute;z-index:3;right:calc(var(--wall) + clamp(16px,2vw,32px));bottom:clamp(28px,5svh,56px);width:clamp(140px,15vw,250px);pointer-events:none}
+.lc-fl{position:absolute;right:0;bottom:0;width:100%;margin:0;clip-path:inset(100% 0 0 0);transition:clip-path .6s var(--ease-out)}
+.lc-fl.on{clip-path:inset(0 0 0 0)}
+.lc-fl img{display:block;width:100%;height:auto;max-height:42svh;object-fit:contain;object-position:right bottom}
+.lc-fl figcaption{display:grid;gap:3px;margin-top:8px;font:500 10.5px/1.35 "IBM Plex Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.03em}
+.lc-fl figcaption b{font-weight:500}
+
+/* the walls: covers moving on two panels turned into the page, like a gallery's side walls */
+.lc-wall{position:absolute;z-index:1;top:0;bottom:0;width:var(--wall);perspective:520px}
+.lc-wall-l{left:0}.lc-wall-r{right:0}
+.lc-wface{position:absolute;inset:0;overflow:hidden;transition:transform 1s var(--ease-out)}
+.lc-wall-l .lc-wface{transform-origin:left center;transform:rotateY(52deg)}
+.lc-wall-r .lc-wface{transform-origin:right center;transform:rotateY(-52deg)}
+.lc-wall:hover .lc-wface{transform:rotateY(0deg)}
+.lc-wtrack{display:flex;flex-direction:column;gap:12px;padding:0 10px;animation:lc-wall calc(var(--wn) * 5s) linear infinite}
+.lc-wall-r .lc-wtrack{animation-direction:reverse}
+.lc-wall:hover .lc-wtrack{animation-play-state:paused}
+.lc-wtrack img{display:block;width:100%;height:auto;flex:none}
+@keyframes lc-wall{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+
+/* index: the works' titles fill the page */
+.lc-index,.lc-photoindex{--wall:0px;height:100svh;min-height:520px;display:flex;flex-direction:column;gap:clamp(12px,2svh,22px);padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(24px,4svh,44px)}
+.lc-ih{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 48px;flex-wrap:wrap;padding-bottom:clamp(12px,2svh,20px);box-shadow:0 1px 0 currentColor}
+.lc-iht{margin:0;font:800 clamp(40px,10svh,132px)/.86 "Archivo","Pretendard Variable","Pretendard",sans-serif;font-stretch:64%;letter-spacing:-.025em;max-width:100%;overflow-wrap:anywhere}
+.lc-iht.hk{font-family:"Pretendard Variable","Pretendard",sans-serif;letter-spacing:-.05em}
+.lc-ih .lc-sub{flex:0 1 26rem;text-align:right;padding-bottom:.3em}
+.lc-fill{flex:1;min-height:0;overflow:hidden}
+.lc-run{font:400 64px/.9 "Archivo","Pretendard Variable","Pretendard",sans-serif;font-stretch:92%;letter-spacing:-.04em;overflow-wrap:anywhere}
+.lc-fi{display:inline;color:#BDBDBA;text-decoration:none;transition:color .35s ease}
+.lc-fi.hk{letter-spacing:-.07em}
+.lc-fi sup{font:500 max(10px,.16em)/1 "IBM Plex Mono",ui-monospace,monospace;vertical-align:.55em;margin-left:.12em;letter-spacing:0;opacity:.55;transition:opacity .3s ease}
+a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.lc-fi:focus-visible sup{opacity:1}
+.lc-index .lc-float{right:var(--pad,48px)}
+.lc-index .lc-fl{clip-path:inset(100% 0 0 0)}.lc-index .lc-fl.on{clip-path:inset(0 0 0 0)}
+.lc-photoindex{color:#fff;background:#111}
+.lc-bgs{position:absolute;inset:0;overflow:hidden}
+.lc-bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .7s ease,transform 1.6s var(--ease-out)}
+.lc-bgs img.on{opacity:1;transform:scale(1)}
+.lc-bgs::after{content:"";position:absolute;inset:0;background:rgba(10,10,10,.34)}
+.lc-photoindex>:not(.lc-bgs){position:relative;z-index:1}
+.lc-photoindex .lc-fi{color:rgba(255,255,255,.5)}.lc-photoindex a.lc-fi:hover,.lc-photoindex a.lc-fi:focus-visible{color:#fff}
+.lc-photoindex .lc-sub{color:#fff}
+@media (max-width:760px){.lc-index .lc-float{display:none}}
+
+/* typeset and collage: the page filled both ways with type, in three flat Material colours (L.typeSheet).
+   Each title line runs edge to edge, the works' titles cross between them in smaller cells, a rail runs down the side */
+.lc-sheet{height:100svh;min-height:560px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:clamp(16px,2vw,32px);padding:clamp(72px,10svh,96px) var(--pad,48px) clamp(16px,3svh,32px);background:var(--c-paper);color:var(--c-ink)}
+.lc-sheet .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ts-main{grid-column:1;grid-row:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:clamp(4px,1svh,8px);overflow:hidden}
+.ts-rail{grid-column:2;grid-row:1;width:clamp(56px,7vw,128px);min-height:0;overflow:hidden;display:flex;justify-content:center}
+.ts-v{writing-mode:vertical-rl;white-space:nowrap;font:800 100px/.82 "Archivo","Pretendard Variable","Pretendard",sans-serif;font-stretch:62%;letter-spacing:-.01em;text-transform:uppercase;color:var(--c-acc)}
+.ts-v.hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-weight:900;letter-spacing:-.04em}
+.ts-tags{color:var(--c-ink);padding-bottom:clamp(8px,1.5svh,16px)}
+.ts-line{flex:none;width:100%;white-space:nowrap;overflow:visible}
+.ts-line>span{display:inline-block;white-space:nowrap;line-height:.8;padding-block:.02em}
+.lc-typeset .ts-line .lc-t{font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:800;font-stretch:64%;letter-spacing:-.025em}
+.lc-typeset .ts-line .lc-t.hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-weight:900;letter-spacing:-.06em;line-height:.92}
+.ts-row{flex:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter,24px);align-items:end;padding-top:clamp(4px,.8svh,8px);box-shadow:0 -1px 0 var(--c-sub)}
+.ts-cell{min-width:0;overflow:hidden}
+.ts-wt{display:block;color:inherit;text-decoration:none;transition:opacity .35s ease,color .35s ease}
+.ts-wt>span{display:inline-block;white-space:nowrap;line-height:.95;font-family:"Jost","Pretendard Variable","Pretendard",sans-serif;font-weight:300;letter-spacing:-.02em}
+.ts-wt.hk>span{letter-spacing:-.05em}
+.ts-wt sup,.ts-fill sup{font:500 max(9px,.22em)/1 "IBM Plex Mono",ui-monospace,monospace;vertical-align:1.9em;margin-left:.2em;letter-spacing:0;color:var(--c-acc)}
+.ts-img{margin:0;align-self:end;height:clamp(72px,15svh,168px);overflow:hidden}
+.ts-img img{display:block;width:100%;height:100%;object-fit:cover}
+.ts-fill{flex:1 1 0;min-height:0;overflow:hidden}
+.ts-fill.lc-gone{display:none}
+.ts-fill .lc-run{font-family:"Jost","Pretendard Variable","Pretendard",sans-serif;font-weight:300;font-stretch:normal;letter-spacing:-.03em;line-height:.92}
+.ts-fill .lc-fi{color:var(--c-sub)}
+.ts-gap{flex:1 1 0}
+.ts-foot{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;padding-top:clamp(8px,1.4svh,16px);font:500 11px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}
+.ts-foot .lc-sub{text-transform:none;letter-spacing:.01em;max-width:34rem}
+.ts-pal span+span::before{content:" / "}
+.lc-sheet.hov .lc-fi{opacity:.32}
+.lc-sheet .lc-fi:hover,.lc-sheet .lc-fi:focus-visible{opacity:1;color:var(--c-acc);outline:none}
+.lc-sheet .lc-float{right:calc(var(--pad,48px) + clamp(56px,7vw,128px) + clamp(16px,2vw,32px));bottom:clamp(48px,8svh,88px)}
+/* collage: the louder one. A flat field, title lines that change face and step in from either side, the works as
+   small mono labels on the accent (no work covers on the cover), and the works' titles running down the rail */
+.lc-collage{grid-template-columns:auto minmax(0,1fr)}
+.lc-collage .ts-main{grid-column:2}
+.lc-collage .ts-rail{grid-column:1;width:clamp(20px,2.4vw,36px)}
+.lc-collage .ts-v{font:400 100px/1 "Space Mono","Pretendard Variable","Pretendard",monospace;letter-spacing:.04em;text-transform:uppercase;color:var(--c-ink)}
+.lc-collage .ts-line.ts-a1{width:84%;margin-left:auto;text-align:right}
+.lc-collage .ts-line.ts-a2{width:92%;margin-left:5%}
+.lc-collage .ts-s .lc-t{font-family:"Instrument Serif","Pretendard Variable","Pretendard",serif;font-style:italic;font-weight:400;letter-spacing:-.035em;line-height:.78;padding-right:.08em}
+.lc-collage .ts-b .lc-t{font-family:"Syne","Pretendard Variable","Pretendard",sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.045em;line-height:.8}
+.lc-collage .lc-t.hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-style:normal;font-weight:900;letter-spacing:-.06em;line-height:.92}
+.lc-collage .ts-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;box-shadow:none;padding-block:clamp(4px,1svh,10px)}
+.lc-collage .ts-cell{overflow:visible}
+.lc-collage .ts-wt>span{font:400 clamp(10px,.95vw,13px)/1.2 "Space Mono","Pretendard Variable","Pretendard",monospace;letter-spacing:.08em;text-transform:uppercase}
+.lc-collage .ts-wt mark{background:var(--c-acc);color:var(--c-on-acc);padding:.2em .45em}
+.lc-collage .ts-wt sup{vertical-align:.5em;font-size:.8em;color:var(--c-ink)}
+.lc-collage .ts-img{flex:0 0 clamp(120px,16vw,240px);height:clamp(64px,12svh,140px)}
+.lc-collage .ts-fill .lc-run{font-family:"Space Mono","Pretendard Variable","Pretendard",monospace;font-weight:400;letter-spacing:-.04em;text-transform:uppercase;line-height:1}
+.lc-collage .ts-fill .lc-fi{color:var(--c-ink)}
+.lc-collage .ts-fill i{font-style:normal;color:var(--c-acc)}
+.lc-collage .ts-fill sup{color:var(--c-acc)}
+.lc-collage .lc-float{right:var(--pad,48px)}
+.lc-collage .lc-fl figcaption{color:var(--c-ink)}
+@media (max-width:760px){.lc-sheet{padding-inline:20px;min-height:600px}.lc-typeset .ts-cell{grid-column:span 6!important}.lc-typeset .ts-img{grid-column:span 12!important}.lc-sheet .lc-float{display:none}.ts-rail{width:44px}.lc-collage .ts-rail{width:18px}.ts-row{column-gap:12px}}
+
+/* photo: the author's own picture */
+.lc-photo{color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(28px,5svh,56px)}
+.lc-photo .lc-bg{position:absolute;inset:0;overflow:hidden}
+.lc-photo .lc-bg img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.02);transition:transform 2.4s var(--ease-out)}
+.lc-photo:hover .lc-bg img{transform:scale(1.07)}
+.lc-photo .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(10,10,10,.22)}
+.lc-photo>:not(.lc-bg){position:relative;z-index:1}
+.lc-photo .lc-foot{display:grid;gap:16px}
+.lc-photo .lc-sub{color:#fff}
+@media (max-width:760px){.lc-type{--wall:0px}.lc-wall,.lc-float{display:none}.lc-type .lc-rebus{max-width:none;font-size:clamp(20px,5.6vw,28px)}.lc-tags{justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.lc-wtrack{animation:none}.lc .lc-ch{transition:none}}
+
+/* with a cover in front, the template's own opening would repeat the title: the cover takes its place */
+#lc-cover~#top{display:none}
+
+/* the pages after the cover speak the cover's language: small labels in mono, no pills or dots */
+#app :is(.meta,.oval,.pl-k,.lbl,.lbl2,.eb,.med,.en-k,.en-meta,.chip,.pill,.colors,.wm){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.02em}
+#app .oval{border:0;border-radius:0;padding:0;text-align:left;justify-content:flex-start;text-transform:uppercase;font-size:11px}
+#app .chip i{border-radius:0;box-shadow:none}
+
+/* the magazine furniture */
+/* every work page clears the running head; pages whose colour field or photo runs to the top edge keep it, and
+   only their contents move down */
+#app section.mg{position:relative}
+#app section.mg:not(.sp-split):not(.sp-bleed){padding-top:clamp(124px,16svh,156px)}
+#app section.mg.sp-split .field{box-sizing:border-box;padding-top:clamp(124px,16svh,156px);padding-bottom:clamp(24px,4svh,48px)}
+#app section.mg.sp-split .field .cv{--ch:min(60svh,560px)}
+#app section.mg.sp-split .field .eb{top:clamp(124px,16svh,156px)}
+#app section.mg.sp-split .text{padding-top:clamp(124px,16svh,156px)}
+#app .mg .lede{font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:500;letter-spacing:-.02em}
+#app .mg>.rl,#app .mg>.rr,#app .mg>.pn,#app .mg>.wm,#lc-cover~.pill{display:none}
+.mg-run{position:absolute;z-index:20;left:var(--pad,48px);right:var(--pad,48px);top:clamp(74px,9.5svh,92px);display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.3 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding-bottom:8px;box-shadow:0 1px 0 currentColor;pointer-events:none}
+.mg-run span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg-run span:nth-child(2){flex:1;text-align:center}
+.mg-folio{position:absolute;z-index:6;left:var(--pad,48px);bottom:clamp(16px,2.6svh,26px);display:flex;align-items:baseline;gap:12px;font:500 10.5px/1 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;pointer-events:none}
+.mg-folio b{font:800 clamp(28px,3vw,44px)/1 "Archivo",sans-serif;font-stretch:70%;letter-spacing:-.02em}
+.mg:nth-of-type(even) .mg-folio{left:auto;right:var(--pad,48px);flex-direction:row-reverse}
+#app .mg .tx p{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+#app .mg .tx p.hk,#app .mg .tx:lang(ko) p{word-break:keep-all}
+@media (max-width:760px){.mg-run span:nth-child(2){display:none}.mg-folio{display:none}}
+
+/* work titles in the cover's grotesk; a face chosen in the editor still wins (its rules are !important) */
+#lc-cover~* :is(h2.ti,.at,.qc b){font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:700;font-stretch:70%;font-style:normal;letter-spacing:-.03em;line-height:.92}
+#lc-cover~* :is(h2.ti,.at,.qc b).hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-weight:800;letter-spacing:-.05em}
+#lc-cover~* :is(.pn,.rl,.rr,.wm,.meta dt,.meta dd){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace}
+body .pill{border-radius:0;box-shadow:none}
+
+/* covers and pictures answer the pointer: they lift a little, the way the cover's titles do */
+#lc-cover~section:not(.lc) :is(a.cvw,a.im,.cv){transition:transform .7s var(--ease-out)}
+#lc-cover~section:not(.lc) :is(a.cvw,a.im):hover,#lc-cover~section:not(.lc) a:hover>.cv{transform:translateY(-6px)}
+#app{transition:opacity var(--duration-slow) var(--ease-out)}#app.is-loading{opacity:0}
+body.show-labels [data-spread]{position:relative}
+body.show-labels [data-spread]::after{content:attr(data-spread);position:absolute;top:8px;left:8px;z-index:60;font:600 10px/1 ui-monospace,Menlo,monospace;background:#111;color:#7CFFB2;padding:4px 6px;border-radius:3px;pointer-events:none}
+@media (prefers-reduced-motion:reduce){[data-r]{opacity:1!important;transform:none!important;transition:none!important}}
+#pv{position:fixed;right:14px;bottom:14px;z-index:99999;font:12px/1.35 system-ui,-apple-system,sans-serif;color:#eee}
+#pv .pv-b{display:block;margin-left:auto;background:rgba(18,20,24,.82);color:#fff;border:0;border-radius:99px;padding:7px 13px;font:600 11px/1 system-ui;letter-spacing:.04em;cursor:pointer;backdrop-filter:blur(10px)}
+#pv .pv-p{width:268px;margin-top:8px;padding:14px;border-radius:14px;background:rgba(18,20,24,.92);backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+#pv label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;color:#b9bec7}
+#pv select{max-width:170px;background:#242830;color:#eee;border:0;border-radius:6px;padding:5px 6px;font:inherit}
+#pv .pv-c{justify-content:flex-start}#pv .pv-t{margin:12px 0 6px;color:#b9bec7}
+#pv .pv-chips{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow:auto}
+#pv .pv-chips button{display:flex;align-items:center;gap:8px;background:transparent;color:#d9dce2;border:0;border-radius:6px;padding:4px 6px;text-align:left;font:inherit;cursor:pointer}
+#pv .pv-chips button.on{background:#2c313b;color:#fff}#pv .pv-chips i{width:14px;height:14px;border-radius:50%;flex:none}
+#pv .pv-copy{margin-top:10px;width:100%;background:#2c313b;color:#fff;border:0;border-radius:8px;padding:8px;font:inherit;cursor:pointer}
+
+
+/* Hangul is always Pretendard gothic (tokens.css); never fake an italic on it when a Latin serif line is italic */
+html{font-synthesis-style:none}
+
+/* the photo page (L.photoGrid): pictures on the 12-column grid in square modules, sized and placed by the author */
+.pg{padding:clamp(48px,8svh,96px) var(--pad,48px);container-type:inline-size}
+.pg-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:calc((100cqw - 11 * var(--gutter,24px)) / 12);grid-auto-flow:row dense;gap:var(--gutter,24px)}
+.pg-f{margin:0;min-width:0;min-height:0;overflow:hidden}
+.pg-f img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .7s var(--ease-out)}
+.pg-f:hover img{transform:scale(1.03)}
+@media (max-width:760px){.pg{padding-inline:20px}.pg-grid{grid-auto-rows:auto;gap:16px}.pg-f{grid-column:1 / -1!important;grid-row:auto!important;aspect-ratio:var(--c) / var(--r)}}
+@media (prefers-reduced-motion:reduce){.pg-f img{transition:none}}
+
+/* ---------- editorial covers (L.editorialCover): white space on the 12-column grid ---------- */
+.lc-ed{position:relative;height:100svh;min-height:600px;box-sizing:border-box;background:#fff;color:#111;padding:clamp(72px,9svh,96px) var(--pad,48px) clamp(32px,5svh,48px);font-family:'Pretendard Variable',Pretendard,sans-serif}
+.lc-editorial{display:grid;grid-template-columns:minmax(64px,9vw) minmax(0,1fr);column-gap:clamp(24px,4vw,64px)}
+.lc-ed .ed-rail{position:relative;min-height:0;overflow:hidden}
+.lc-ed .ed-v{position:absolute;left:0;bottom:0;writing-mode:vertical-rl;transform:rotate(180deg);line-height:.82;white-space:nowrap}
+.lc-ed .ed-main{display:grid;grid-template-rows:auto 1fr auto;min-height:0}
+.lc-ed .ed-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:24px;font:400 10px/1.35 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+.lc-ed .ed-top span:last-child{text-align:right}
+.lc-ed .ed-mid{align-self:center;max-width:64rem}
+.lc-ed .ed-h{margin:0;font-weight:900;font-size:clamp(44px,6.4vw,104px);line-height:1.04;letter-spacing:-.06em;word-break:keep-all}
+.lc-ed.ed-serif .ed-h{line-height:1.14;letter-spacing:-.04em}
+.lc-ed .ed-sub{margin:20px 0 0;font-size:clamp(18px,1.9vw,28px);color:#757575;letter-spacing:-.01em}
+.lc-ed .ed-bot{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:24px;align-items:end}
+.lc-ed .ed-intro{grid-column:span 3;margin:0;font-size:12px;line-height:1.7;text-align:justify;word-break:keep-all}
+.lc-ed .ed-meta{grid-column:span 2;margin:0;font:400 10px/1.35 'Space Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#757575}
+.lc-ed .ed-idx{grid-column:7 / span 3;display:grid;font-size:13px;line-height:1.55}
+.lc-ed .ed-idx a{display:flex;gap:12px;color:inherit;text-decoration:none}
+.lc-ed .ed-idx a span{width:22px;color:#757575}
+.lc-ed .ed-idx a:hover b{text-decoration:underline;text-underline-offset:3px}
+.lc-edspec{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;overflow:hidden;background:#F5F5F5;color:#212121}
+.lc-edspec .ed-top{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lc-edspec .ed-sp{align-self:center;margin:0;display:grid;min-width:0;font-weight:400}
+.lc-edspec .ed-sp1{display:block;width:max-content;font-family:'Avara','Pretendard Variable',Pretendard,serif;font-style:italic;font-weight:700;line-height:.8;letter-spacing:-.03em;white-space:nowrap}
+.lc-edspec .ed-sp2{display:block;width:max-content;justify-self:end;margin:.02em 0 0;font-family:'Avara','Pretendard Variable',Pretendard,serif;font-weight:900;line-height:.8;letter-spacing:-.045em;white-space:nowrap}
+.lc-edspec .ed-spsub{position:absolute;right:var(--pad,48px);top:clamp(120px,18svh,180px);width:220px;margin:0;font:400 11px/1.6 'Space Mono',monospace;color:#757575}
+.lc-edspec .ed-bot{grid-template-columns:repeat(12,minmax(0,1fr))}
+.lc-edspec .ed-intro{grid-column:1 / span 4}
+.lc-edspec .ed-idx2{grid-column:7 / span 6;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;font-family:'Bagnard','Pretendard Variable',Pretendard,serif;font-size:17px;line-height:1.35}
+@media (max-width:760px){.lc-ed{padding-inline:20px}.lc-editorial{grid-template-columns:44px minmax(0,1fr);column-gap:16px}.lc-ed .ed-top{grid-template-columns:1fr 1fr;row-gap:4px}.lc-ed .ed-bot{grid-template-columns:1fr;row-gap:16px}.lc-ed .ed-intro,.lc-ed .ed-meta,.lc-ed .ed-idx,.lc-edspec .ed-idx2{grid-column:auto}.lc-edspec .ed-spsub{display:none}}
+.lc-ed .ed-idx b{font-weight:400}

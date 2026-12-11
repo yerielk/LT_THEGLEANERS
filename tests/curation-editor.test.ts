@@ -11,7 +11,7 @@ import type { CurationDocument } from "../src/lib/curation/document";
 let db: Db;
 beforeEach(async () => { db = await freshDb(); });
 async function document(): Promise<CurationDocument> {
-  return { title: "여운이 남는 장면", subtitle: "11월", curator: "나", intro: "소개\n\n두 번째 문단", template: "the-spread", accentIndex: 1, coverPage: null, typography: null,
+  return { title: "여운이 남는 장면", subtitle: "11월", curator: "나", intro: "소개\n\n두 번째 문단", template: "the-spread", accentIndex: 1, coverPage: null, card: null, page: null, typography: null,
     items: await Promise.all(["w_film_aftersun", "w_book_stoner"].map(async (id) => curationWork(await getWork(id, db)))) };
 }
 
@@ -122,5 +122,19 @@ describe("service curation editor", () => {
     expect(view.coverPage?.palette).toEqual(image.palette);
     const other = await createCuration({ document: await document(), requestId: "editor_cover_other" }, demo, db);
     expect(await code(saveCuration(other.id, { document: d, expectedVersion: 1 }, demo, db))).toBe("FORBIDDEN");
+  });
+
+  it("keeps per-role typography and the magazine cover, and rejects unknown faces or roles", async () => {
+    const d = await document();
+    const ex = await createCuration({ document: d, requestId: "editor_type_roles" }, demo, db);
+    d.coverPage = { style: "type", image: null, palette: null };
+    d.typography = { title: "template", body: "template", titleSize: "md", bodySize: "md", roles: { coverTitle: { font: "anton", case: "upper", tracking: "tight" }, note: { font: "bodoni", size: "xl", italic: true } } };
+    await saveCuration(ex.id, { document: d, expectedVersion: 1 }, demo, db);
+    const view = curationView(await getExhibition(ex.id, demo, db));
+    expect(view.coverPage?.style).toBe("type");
+    expect(view.typography?.roles).toEqual(d.typography.roles);
+    const bad = structuredClone(d) as unknown as { typography: { roles: Record<string, unknown> } };
+    bad.typography.roles = { coverTitle: { font: "comic-sans" } };
+    expect(await code(saveCuration(ex.id, { document: bad as unknown as CurationDocument, expectedVersion: 2 }, demo, db))).toBe("VALIDATION_ERROR");
   });
 });

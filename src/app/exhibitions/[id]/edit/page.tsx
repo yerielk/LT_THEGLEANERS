@@ -13,5 +13,5 @@ export default async function EditExhibitionPage({ params }: { params: Promise<{
   let ex;
   try { ex = await getExhibition(id, actor); } catch (e) { if (e instanceof LectaError && e.status < 500) notFound(); throw e; }
   if (!ex.isOwner) redirect(`/exhibitions/${id}`);
-  return <CurationEditor key={ex.id} canWrite initial={curationView(ex)} id={ex.id} version={ex.version} isInProgress={ex.isInProgress} />;
+  return <CurationEditor key={ex.id} canWrite initial={curationView(ex)} id={ex.id} version={ex.version} number={ex.number} isInProgress={ex.isInProgress} />;
 }

@@ -7,25 +7,25 @@ import { useSelection } from "@/lib/selection";
 import { curationWork } from "@/lib/curation/view";
 import type { CurationDocument } from "@/lib/curation/document";
 
-export function CurationEditor({ initial, id, version, isInProgress = false, canWrite, curator = "" }: {
-  initial?: CurationDocument; id?: string; version?: number; isInProgress?: boolean; canWrite: boolean; curator?: string;
+export function CurationEditor({ initial, id, version, number, isInProgress = false, canWrite, curator = "" }: {
+  initial?: CurationDocument; id?: string; version?: number; number?: number; isInProgress?: boolean; canWrite: boolean; curator?: string;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const selection = useSelection();
   const router = useTransitionRouter();
   const ready = useRef(false);
   const initialized = useRef(false);
-  const current = useRef({ initial, id, version, isInProgress, curator, selection });
-  current.current = { initial, id, version, isInProgress, curator, selection };
+  const current = useRef({ initial, id, version, number, isInProgress, curator, selection });
+  current.current = { initial, id, version, number, isInProgress, curator, selection };
 
   useEffect(() => {
     function initialize() {
       const props = current.current;
       if (!ready.current || initialized.current || (!props.initial && !props.selection.ready)) return;
       initialized.current = true;
-      const document = props.initial ?? { title: "", subtitle: "", intro: "", curator: props.curator.slice(0, 60), template: "the-spread", accentIndex: null, coverPage: null, typography: null,
+      const document = props.initial ?? { title: "", subtitle: "", intro: "", curator: props.curator.slice(0, 60), template: "the-spread", accentIndex: null, coverPage: null, card: null, page: null, typography: null,
         items: props.selection.items.map(curationWork) };
-      frame.current?.contentWindow?.postMessage({ type: "lecta:editor:init", document, id: props.id, version: props.version, isInProgress: props.isInProgress }, location.origin);
+      frame.current?.contentWindow?.postMessage({ type: "lecta:editor:init", document, id: props.id, version: props.version, number: props.number, isInProgress: props.isInProgress }, location.origin);
     }
     const receive = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) return;

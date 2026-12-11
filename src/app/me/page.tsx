@@ -9,10 +9,13 @@ import { curationDisplayTitle } from "@/components/CurationCover";
 import { EmptyState } from "@/components/States";
 import { AuthButton } from "@/components/AuthButton";
 import { ApiKeys } from "@/components/ApiKeys";
+import { DeleteCurationButton } from "@/components/DeleteCurationButton";
 import { coverTheme } from "@/lib/curation/cover-theme";
 import { getLibrary } from "@/lib/services/library";
 import type { ExhibitionView } from "@/lib/services/exhibitions";
 import { MyLibrary } from "./MyLibrary";
+import { listMyWorkRequests, type WorkRequestView } from "@/lib/services/work-requests";
+import { MEDIUM_KO } from "@/components/WorkCover";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My rooms" };
@@ -35,6 +38,7 @@ function curationRows(items: ExhibitionView[], temporary = false) {
             <Link className="btn-ghost" href={`/exhibitions/${ex.id}/edit`}>{temporary ? "Continue" : "Edit"}</Link>
             {temporary && <DeleteTemporaryCurationButton id={ex.id} />}
             {!temporary && <Link className="btn btn-sm" href={`/exhibitions/${ex.id}`}>View</Link>}
+            {!temporary && <DeleteCurationButton id={ex.id} title={curationDisplayTitle(ex.title)} />}
           </div>
         </article>
       );
@@ -44,7 +48,7 @@ function curationRows(items: ExhibitionView[], temporary = false) {
 
 export default async function MePage() {
   const actor = await webActor();
-  const [mine, library] = await Promise.all([listMine(actor), getLibrary(actor)]);
+  const [mine, library, requests] = await Promise.all([listMine(actor), getLibrary(actor), listMyWorkRequests(actor)]);
   const completed = mine.filter((ex) => !ex.isInProgress);
   const temporary = mine.filter((ex) => ex.isInProgress);
   const curationsContent = (
@@ -69,6 +73,7 @@ export default async function MePage() {
                 <div style={{ display: "flex", gap: 18, alignItems: "center" }}>
                   <Link className="btn-ghost" href={`/exhibitions/${ex.id}/edit`}>Edit</Link>
                   <Link className="btn btn-sm" href={`/exhibitions/${ex.id}`}>View</Link>
+                  <DeleteCurationButton id={ex.id} title={curationDisplayTitle(ex.title)} />
                 </div>
               </article>
             );
@@ -90,7 +95,31 @@ export default async function MePage() {
         {actor.userId && <Link className="btn-ghost" href="/welcome?next=/me">Choose your favorites again</Link>}
       </header>
       <MyLibrary initialLibrary={library} canManage={!!actor.userId} curationsContent={curationsContent} draftsContent={draftsContent} draftCount={temporary.length} curationCount={mine.length} />
+      {requests.requests.length > 0 && <WorkRequests requests={requests.requests} />}
       {actor.userId && <ApiKeys />}
     </div>
+  );
+}
+
+const REQUEST_STATUS: Record<WorkRequestView["status"], string> = { PENDING: "확인 중", ADDED: "등록됨", DECLINED: "등록 못 함" };
+
+function WorkRequests({ requests }: { requests: WorkRequestView[] }) {
+  return (
+    <section id="requests" aria-labelledby="requests-title">
+      <div className="shelf-head"><h2 id="requests-title" className="h3" style={{ margin: 0 }}>작품 신청</h2><span className="caption">운영진이 등록하면 알려 드려요</span></div>
+      <ul className="request-list">
+        {requests.map((r) => (
+          <li key={r.id}>
+            <span className="request-status" data-status={r.status}>{REQUEST_STATUS[r.status]}</span>
+            <span>
+              <b>{r.title}</b>
+              <span className="caption"> {[MEDIUM_KO[r.medium], r.creator, r.releaseYear].filter(Boolean).join(" / ")} / {new Date(r.createdAt).toLocaleDateString("ko-KR")}</span>
+              {r.status === "DECLINED" && r.reply && <span className="caption request-reply">{r.reply}</span>}
+            </span>
+            {r.work && <Link href={`/works/${r.work.id}`} className="text-btn">보러 가기</Link>}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

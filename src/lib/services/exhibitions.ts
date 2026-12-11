@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, max, ne, or, sql } from "drizzle-orm";
 import { getDb, newId, type Db } from "../db";
-import { exhibitionItems, exhibitions, recommendationEvents, tasteSignals, user } from "../schema";
+import { collectionItems, exhibitionItems, exhibitions, likes, recommendationEvents, tasteSignals, user } from "../schema";
 import { LectaError } from "./errors";
 import type { Actor } from "./actor";
 import { getWorksByIds, type WorkView } from "./works";
@@ -304,6 +304,22 @@ export async function updateExhibition(id: string, input: unknown, actor: Actor,
     }
   });
   return getExhibition(id, actor, db);
+}
+
+/**
+ * Deletes a curation for good. Only its owner can. Items, uploaded images and curation signals go with it
+ * through ON DELETE CASCADE; likes and shelf entries point at it by id only, so they are removed here.
+ */
+export async function deleteExhibition(id: string, actor: Actor, db: Db = getDb()): Promise<{ id: string; deleted: true }> {
+  const userId = requireWriter(actor);
+  const row = await rowOrThrow(db, id);
+  if (row.ownerId !== userId) throw new LectaError("FORBIDDEN", "Only the owner can delete this exhibition.");
+  await db.transaction(async (tx) => {
+    await tx.delete(likes).where(and(eq(likes.targetType, "CURATION"), eq(likes.targetId, id)));
+    await tx.delete(collectionItems).where(and(eq(collectionItems.targetType, "CURATION"), eq(collectionItems.targetId, id)));
+    await tx.delete(exhibitions).where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, userId)));
+  });
+  return { id, deleted: true };
 }
 
 export async function addItem(id: string, input: unknown, actor: Actor, db: Db = getDb()): Promise<ExhibitionView> {

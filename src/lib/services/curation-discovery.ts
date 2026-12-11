@@ -99,6 +99,7 @@ export async function getCurationDiscovery(actor: Actor, db: Db = getDb()) {
 
   const popularCard = ({ id, number, title, description, ownerName, curationData, updatedAt, items }: ExhibitionView) => ({
     id, number, title, description, ownerName: curationData?.curator?.trim() || ownerName, updatedAt,
+    cover: curationData?.coverPage ? { style: curationData.coverPage.style, image: curationData.coverPage.image ? { src: curationData.coverPage.image.src } : null } : null,
     items: items.map(({ workId, work }) => ({
       workId,
       work: {

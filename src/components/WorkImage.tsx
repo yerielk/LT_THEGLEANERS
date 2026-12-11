@@ -30,7 +30,7 @@ export function WorkImage({ work, vt, mini = false, eager = false, className = "
         src={art.url}
         width={art.width}
         height={art.height}
-        alt={`${work.title} — ${work.creator}${work.releaseYear ? `, ${work.releaseYear}` : ""}`}
+        alt={`${work.title}, ${work.creator}${work.releaseYear ? `, ${work.releaseYear}` : ""}`}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
         referrerPolicy="no-referrer"
