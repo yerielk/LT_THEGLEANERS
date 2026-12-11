@@ -70,6 +70,26 @@ export async function toggleSave(input: unknown, actor: Actor, db: Db = getDb())
   return { saved: !removed.length, shelf: { id: shelf.id, name: shelf.name } };
 }
 
+/**
+ * Likes without toggling: a like that is already there stays. Two calls at once cannot cancel each other out,
+ * which a check-then-toggle could (an agent retrying after a timeout). added=false when it was already liked.
+ */
+export async function ensureLike(input: unknown, actor: Actor, db: Db = getDb()): Promise<{ added: boolean }> {
+  const userId = requireUser(actor);
+  const { targetType, targetId } = await parseTarget(input, actor, db);
+  const rows = await db.insert(likes).values({ userId, targetType, targetId }).onConflictDoNothing().returning({ id: likes.targetId });
+  return { added: rows.length > 0 };
+}
+
+/** Saves to the default shelf without toggling, like ensureLike. */
+export async function ensureSave(input: unknown, actor: Actor, db: Db = getDb()): Promise<{ added: boolean; shelf: { id: string; name: string } }> {
+  const userId = requireUser(actor);
+  const { targetType, targetId } = await parseTarget(input, actor, db);
+  const shelf = await defaultShelf(db, userId);
+  const rows = await db.insert(collectionItems).values({ collectionId: shelf.id, targetType, targetId }).onConflictDoNothing().returning({ id: collectionItems.targetId });
+  return { added: rows.length > 0, shelf: { id: shelf.id, name: shelf.name } };
+}
+
 export async function renameShelf(id: string, input: unknown, actor: Actor, db: Db = getDb()): Promise<{ id: string; name: string }> {
   const userId = requireUser(actor);
   const parsed = nameSchema.safeParse(input);

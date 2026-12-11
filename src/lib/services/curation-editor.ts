@@ -94,7 +94,16 @@ export async function setCurationVisibility(id: string, input: unknown, actor: A
   return getExhibition(id, actor, db);
 }
 
-export async function saveCuration(id: string, input: unknown, actor: Actor, db: Db = getDb()) {
+export interface SaveOptions {
+  /**
+   * Set when an AI agent saves: works whose reasons the agent wrote in this save. These, and lines an agent wrote in an
+   * earlier save that are still there, are recorded as MODEL_SUGGESTED in the same transaction, so they never pass for
+   * the person's taste. A save from the web editor leaves this out and makes every reason the person's own.
+   */
+  agentLines?: string[];
+}
+
+export async function saveCuration(id: string, input: unknown, actor: Actor, db: Db = getDb(), opts: SaveOptions = {}) {
   if (!actor.userId) throw new LectaError("UNAUTHORIZED", "로그인하면 큐레이션을 저장할 수 있어요.");
   const current = await getExhibition(id, actor, db);
   if (!current.isOwner) throw new LectaError("FORBIDDEN", "만든 사람만 큐레이션을 수정할 수 있어요.");
@@ -111,8 +120,16 @@ export async function saveCuration(id: string, input: unknown, actor: Actor, db:
     if (document.items.length) await tx.insert(exhibitionItems).values(document.items.map((item, position) => ({
       id: newId("exi"), exhibitionId: id, workId: item.id, position, curatorNote: item.reason || null,
     })));
-    await tx.delete(tasteSignals).where(and(eq(tasteSignals.exhibitionId, id), eq(tasteSignals.signalType, "CURATED")));
-    await recordCurationSignals(tx, actor.userId!, id, document.items.map((item) => ({ workId: item.id, note: item.reason || null })), "USER_EXPLICIT");
+    const curated = and(eq(tasteSignals.exhibitionId, id), eq(tasteSignals.signalType, "CURATED"));
+    const agent = new Set(opts.agentLines ?? []);
+    if (opts.agentLines) {
+      const earlier = await tx.select({ workId: tasteSignals.workId }).from(tasteSignals).where(and(curated, eq(tasteSignals.origin, "MODEL_SUGGESTED")));
+      for (const r of earlier) if (r.workId) agent.add(r.workId);
+    }
+    await tx.delete(tasteSignals).where(curated);
+    const notes = document.items.map((item) => ({ workId: item.id, note: item.reason || null }));
+    await recordCurationSignals(tx, actor.userId!, id, notes.filter((n) => !agent.has(n.workId)), "USER_EXPLICIT");
+    await recordCurationSignals(tx, actor.userId!, id, notes.filter((n) => agent.has(n.workId)), "MODEL_SUGGESTED");
   });
   await afterSave(document, db).catch(() => undefined);
   return getExhibition(id, actor, db);

@@ -16,9 +16,9 @@ const PORT = Number(process.env.MCP_PORT || 3333);
 const HOST = process.env.MCP_HOST || "127.0.0.1";
 
 // The caller's key is looked up in the database (async), so each request gets its own stateless handler.
-async function handlerFor(authorization: string | undefined) {
+async function handlerFor(authorization: string | undefined, ip: string) {
   const actor = await agentActorFromAuthHeader(authorization);
-  return createMcpHandler(() => buildServer(actor), { onerror: (e) => console.error("[mcp] error:", e.message) });
+  return createMcpHandler(() => buildServer(actor, { clientIp: ip }), { onerror: (e) => console.error("[mcp] error:", e.message) });
 }
 
 function toRequest(req: http.IncomingMessage, body: Buffer): Request {
@@ -66,7 +66,8 @@ const server = http.createServer(async (req, res) => {
   if (path !== "/mcp") { res.statusCode = 404; return res.end("Not found"); }
 
   const xff = req.headers["x-forwarded-for"];
-  const limited = hit(`mcp:${clientIp(Array.isArray(xff) ? xff.join(",") : xff, req.socket.remoteAddress)}`, 120);
+  const ip = clientIp(Array.isArray(xff) ? xff.join(",") : xff, req.socket.remoteAddress);
+  const limited = hit(`mcp:${ip}`, 120);
   if (!limited.ok) {
     res.statusCode = 429;
     res.setHeader("retry-after", String(limited.retryAfterSeconds));
@@ -82,7 +83,7 @@ const server = http.createServer(async (req, res) => {
     chunks.push(c as Buffer);
   }
   try {
-    const handler = await handlerFor(req.headers.authorization);
+    const handler = await handlerFor(req.headers.authorization, ip);
     try {
       await send(res, await handler.fetch(toRequest(req, Buffer.concat(chunks))));
     } finally {
@@ -97,7 +98,7 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`[mcp] Lecta MCP server on http://${HOST}:${PORT}/mcp  (health: /health)`);
   console.log(`[mcp] tools: ${TOOL_NAMES.join(", ")}`);
-  console.log("[mcp] writes need a personal MCP key (issued under My exhibitions) and approvedByHuman=true");
+  console.log("[mcp] writes need a personal MCP key (issued under My rooms) and approvedByHuman=true");
 });
 
 for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => { server.close(); closeDb().finally(() => process.exit(0)); });
