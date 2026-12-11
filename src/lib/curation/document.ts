@@ -20,7 +20,7 @@ export const curationItemSchema = z.object({
   })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "typeset", "collage", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
+export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
 /**
  * The curation's own cover page. With no setting the cover is the typeset cover, or the uploaded photo when there is one.
  * typeset (modern) and collage (louder) fill the page with type in three Material colours and can hold the uploaded photo too.
@@ -30,6 +30,8 @@ export const coverPageSchema = z.object({
   style: z.enum(COVER_STYLES).default("template"),
   /** Which Material colour set the typeset and collage covers deal from the works' colours ("다른 색 조합"). */
   seed: z.number().int().min(0).max(9999).optional(),
+  /** The editorial cover's Latin face: karrik, syne, din or archivo beside Pretendard gothic, or serif (Montagu Slab, Instrument Serif, Gowun Batang). */
+  en: z.enum(["karrik", "syne", "din", "archivo", "serif"]).optional(),
   image: image.nullable().default(null),
   palette: paletteSchema.nullable().default(null),
 });

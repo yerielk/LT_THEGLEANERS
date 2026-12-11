@@ -378,12 +378,12 @@
      set as one run of text with their covers inline (a rebus). Hovering a work dims the others and floats its
      cover in the lower right corner; two walls of covers turn slowly at the sides like a gallery's side walls.
      No shapes, no colour fields: colour comes only from the works' own pictures. */
-  L.COVER_STYLES = ['typeset', 'collage', 'type', 'index', 'photoindex', 'photo'];
+  L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo'];
   /* which cover a stored setting gives: none for 'template', the photo cover only when there is a photo */
   L.coverStyle = function (cp0) {
     if (cp0 && cp0.style === 'template') return null;
     var img = !!(cp0 && cp0.image && cp0.image.src);
-    if (cp0 && (cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
+    if (cp0 && (cp0.style === 'editorial' || cp0.style === 'specimen' || cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
     return img ? 'photo' : 'typeset';
   };
   /* Break a title into at most four balanced lines of whole words. L.fit sizes them once they are on the page. */
@@ -539,6 +539,60 @@
     return '<section class="lc lc-sheet lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="' + vars + '">' +
       '<h1 class="sr">' + E(tt) + '</h1>' + rail + '<div class="ts-main">' + tags + parts.join('') + fill + foot + '</div></section>';
   };
+  /* ---------- the editorial covers: white space, a 12-column grid, the curator and Lecta named here only ----------
+     editorial: the title runs down the left edge in a Latin face, a large Hangul headline (the subtitle, or the title)
+     sits on the grid with an intro and the index below. The Latin face pairs with the Hangul: Karrik, Syne, DINish or
+     Archivo with Pretendard gothic, or Montagu Slab and Instrument Serif with Gowun Batang when the curator picks serif.
+     specimen: two lines of display type overlap across the page (Avara, Bagnard for the index). */
+  var ED_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Space+Mono:wght@400;700&family=Syne:wght@400..800&family=Archivo:wdth,wght@62..125,100..900&family=Montagu+Slab:opsz,wght@16..144,100..700&family=Instrument+Serif:ital@0;1&family=Gowun+Batang:wght@400;700';
+  var KR_G = "'Pretendard Variable',Pretendard,sans-serif", KR_S = "'Gowun Batang',serif";
+  L.ED_EN = {
+    karrik: { v: "'Karrik'," + KR_G, vs: '-.04em', sub: "'Avara',serif;font-style:italic;font-weight:700", idx: "'Karrik'," + KR_G },
+    syne: { v: "'Syne'," + KR_G + ";font-weight:800", vs: '-.04em', sub: "'Syne'," + KR_G + ";font-weight:600", idx: "'Syne'," + KR_G },
+    din: { v: "'DINish Condensed'," + KR_G + ";font-weight:700", vs: '-.01em', sub: "'DINish'," + KR_G, idx: "'DINish'," + KR_G },
+    archivo: { v: "'Archivo'," + KR_G + ";font-weight:800;font-stretch:70%", vs: '-.02em', sub: "'Archivo'," + KR_G + ";font-weight:500", idx: "'Archivo'," + KR_G + ";font-stretch:90%" },
+    serif: { v: "'Montagu Slab'," + KR_S + ";font-weight:600;font-variation-settings:'opsz' 144", vs: '-.03em', sub: "'Instrument Serif'," + KR_S + ";font-style:italic", idx: "'Instrument Serif'," + KR_S, serif: true }
+  };
+  L.editorialCover = function (ex, cp) {
+    L.loadFonts([ED_FONTS, PRETENDARD]); L.lectaFaces();
+    var E = L.esc, tt = String(ex.title || 'Untitled'), n = ex.items.length, F = L.ED_EN[cp.en] || L.ED_EN.karrik;
+    var no = ex.number ? 'Curation No. ' + ex.number : 'Curation';
+    var d = new Date(), when = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()] + ' ' + d.getFullYear();
+    var media = {}; ex.items.forEach(function (it) { var m = L.mediumLabel(it); media[m] = (media[m] || 0) + 1; });
+    var meta = Object.keys(media).map(function (m) { return m + ' ' + media[m]; }).join(' / ');
+    var intro = ex.intro && ex.intro.length ? String(ex.intro[0]).replace(/[*_>#]/g, '').slice(0, 280) : '';
+    var idx = ex.items.slice(0, 12).map(function (it, i) { return '<a href="#s-' + i + '"><span>' + L.pad(i + 1) + '</span><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b></a>'; }).join('');
+    var top = '<div class="ed-top" data-r="up"><span>Lecta</span><span>' + E(no) + '</span>' + (ex.curator ? '<span>Curated by ' + E(ex.curator) + '</span>' : '<span></span>') + '<span>' + n + (n === 1 ? ' work' : ' works') + ' / ' + when + '</span></div>';
+    if (cp.style === 'specimen') {
+      var ws = tt.split(/\s+/).filter(Boolean), cut = Math.max(1, Math.ceil(ws.length / 2)), l1 = ws.slice(0, cut).join(' '), l2 = ws.slice(cut).join(' ');
+      return '<section class="lc lc-ed lc-edspec" id="lc-cover" data-spread="cover / specimen">' + top +
+        '<h1 class="ed-sp ' + L.hk(tt) + '" aria-label="' + E(tt) + '"><span class="ed-sp1" data-hfit data-max="260" aria-hidden="true">' + E(l1) + '</span>' + (l2 ? '<span class="ed-sp2" data-hfit data-max="240" aria-hidden="true">' + E(l2) + '</span>' : '') + '</h1>' +
+        (ex.subtitle ? '<p class="ed-spsub ' + L.hk(ex.subtitle) + '">' + L.rich(ex.subtitle) + '</p>' : '') +
+        '<div class="ed-bot"><p class="ed-intro">' + E(intro) + '</p><nav class="ed-idx ed-idx2" aria-label="Works">' + idx + '</nav></div></section>';
+    }
+    var head = ex.subtitle ? ex.subtitle : tt, vert = ex.subtitle ? tt : no;
+    return '<section class="lc lc-ed lc-editorial' + (F.serif ? ' ed-serif' : '') + '" id="lc-cover" data-spread="cover / editorial" style="--ed-v:' + E(F.v.split(';')[0]) + ';--ed-sub:' + E(F.sub.split(';')[0]) + ';--ed-idx:' + E(F.idx.split(';')[0]) + '">' +
+      '<div class="ed-rail"><span class="ed-v" data-vfit style="font-family:' + E(F.v) + ';letter-spacing:' + F.vs + '">' + E(vert) + '</span></div>' +
+      '<div class="ed-main">' + top +
+      '<div class="ed-mid" data-r="up" data-d="80ms"><h1 class="ed-h ' + L.hk(head) + '"' + (F.serif ? ' style="font-family:' + KR_S + ';font-weight:700"' : '') + '>' + E(head) + '</h1>' +
+      '<p class="ed-sub" style="font-family:' + E(F.sub) + '">' + E(ex.subtitle ? tt : (ex.curator ? 'curated by ' + ex.curator : '')) + '</p></div>' +
+      '<div class="ed-bot" data-r="up" data-d="160ms"><p class="ed-intro"' + (F.serif ? ' style="font-family:' + KR_S + '"' : '') + '>' + E(intro) + '</p><p class="ed-meta">' + E(meta) + '<br><br>Read in order,<br>or open any work.</p>' +
+      '<nav class="ed-idx" aria-label="Works" style="font-family:' + E(F.idx) + '">' + idx + '</nav></div></div></section>';
+  };
+  L.fitEditorial = function (c) {
+    L.fitLines(c);
+    var a = c.querySelector('.ed-sp1'), b = c.querySelector('.ed-sp2');
+    if (a && b) { var m = Math.min(parseFloat(a.style.fontSize), parseFloat(b.style.fontSize) * 1.15); a.style.fontSize = m + 'px'; }
+  };
+  /* the self-hosted usemodify faces (SIL OFL): Avara, Karrik, Bagnard, DINish */
+  L.lectaFaces = function () {
+    if (document.getElementById('lecta-faces')) return;
+    var b = '/fonts/', f = function (fam, file, w, st, fmt) { return "@font-face{font-family:'" + fam + "';src:url(" + b + file + ") format('" + (fmt || 'woff2') + "');font-weight:" + (w || 400) + ';font-style:' + (st || 'normal') + ';font-display:swap}'; };
+    var st = document.createElement('style'); st.id = 'lecta-faces';
+    st.textContent = [f('Avara', 'avara-black.woff2', 900), f('Avara', 'avara-bolditalic.woff2', 700, 'italic'), f('Karrik', 'Karrik-Regular.woff2'), f('Karrik', 'Karrik-Italic.woff2', 400, 'italic'),
+      f('Bagnard', 'Bagnard.otf', 400, 'normal', 'opentype'), f('DINish', 'DINish-Regular.woff2'), f('DINish', 'DINish-Bold.woff2', 700), f('DINish Condensed', 'DINishCondensed-Bold.woff2', 700), f('Herbiflora', 'Herbiflora.ttf', 400, 'normal', 'truetype')].join('\n');
+    document.head.appendChild(st);
+  };
   var COVER_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=IBM+Plex+Mono:wght@400;500';
   L.coverPage = function (ex) {
     var cp = ex.coverPage; if (!cp) return '';
@@ -554,6 +608,7 @@
     var sub = ex.subtitle ? '<p class="lc-sub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '';
     var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
     if (cp.style === 'typeset' || cp.style === 'collage') return L.typeSheet(ex, cp);
+    if (cp.style === 'editorial' || cp.style === 'specimen') return L.editorialCover(ex, cp);
     var open = '<section class="lc lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="--iar:' + ar.toFixed(4) + '">';
     if (cp.style === 'photo') {
       return open + '<div class="lc-bg"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></div>' +
@@ -602,12 +657,12 @@
   /* the cover's pointer behaviour: a hovered work floats its cover; titles refit when the window changes */
   L.coverWire = function (app) {
     var c = app.querySelector('#lc-cover'); if (!c) return;
-    var fit = function () { if (c.classList.contains('lc-sheet')) L.fitSheet(c); else { L.fit(c); L.fitFill(c); } };
+    var fit = function () { if (c.classList.contains('lc-sheet')) L.fitSheet(c); else if (c.classList.contains('lc-ed')) L.fitEditorial(c); else { L.fit(c); L.fitFill(c); } };
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     setTimeout(fit, 600); setTimeout(fit, 1600);
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
     var fb = c.querySelector('.lc-fill');
-    if (c.classList.contains('lc-sheet') && root.ResizeObserver) {
+    if ((c.classList.contains('lc-sheet') || c.classList.contains('lc-ed')) && root.ResizeObserver) {
       var lw = c.clientWidth, lh = c.clientHeight;
       var ro2 = new ResizeObserver(function () { if (Math.abs(c.clientWidth - lw) > 2 || Math.abs(c.clientHeight - lh) > 2) { lw = c.clientWidth; lh = c.clientHeight; fit(); } });
       ro2.observe(c); fb = null;
@@ -620,7 +675,7 @@
       });
       ro.observe(fb); if (fb.firstElementChild) ro.observe(fb.firstElementChild);
     }
-    if (!L._fitBound) { L._fitBound = true; var tm; root.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { var sh = document.querySelector('.lc-sheet'); if (sh) L.fitSheet(sh); else { L.fit(document); L.fitFill(document); } }, 120); }); }
+    if (!L._fitBound) { L._fitBound = true; var tm; root.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { var sh = document.querySelector('.lc-sheet'), ed = document.querySelector('.lc-ed'); if (sh) L.fitSheet(sh); else if (ed) L.fitEditorial(ed); else { L.fit(document); L.fitFill(document); } }, 120); }); }
     var fl = c.querySelector('.lc-float,.lc-bgs'); if (!fl) return;
     var show = function (i) { [].forEach.call(fl.children, function (f) { f.classList.toggle('on', f.getAttribute('data-fi') === String(i)); }); };
     var rest = fl.querySelector('.on') ? fl.querySelector('.on').getAttribute('data-fi') : null;
@@ -737,7 +792,7 @@
     });
     /* the curation's own cover page: a style, and optionally an image the author uploads */
     var cp0 = external ? ex0.coverPage : null, cst = external ? L.coverStyle(cp0) : null, cp = cst ? {
-      style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, image: (cst === 'photo' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
+      style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, en: cp0 && cp0.en ? String(cp0.en) : '', tone: cp0 && cp0.tone ? String(cp0.tone) : '', image: (cst === 'photo' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
       palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null
     } : null;
     var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {
@@ -752,7 +807,7 @@
       var hero = items.filter(function (i) { return i.id === heroId; })[0] || items[0];
       if (cp && (cp.style === 'typeset' || cp.style === 'collage')) cp.colors = L.coverColors(cp, items, hero);
       return {
-        title: String(ex0.title || '').trim() || 'Untitled', subtitle: ex0.subtitle || '', curator: ex0.curator || '',
+        title: String(ex0.title || '').trim() || 'Untitled', subtitle: ex0.subtitle || '', curator: ex0.curator || '', number: external && external.number ? external.number | 0 : (root.LECTA_NUMBER || 0),
         intro: ex0.intro ? String(ex0.intro).split(/\n{2,}/) : [],
         items: items, heroId: heroId, hero: hero, theme: theme, coverPage: cp, typography: ex0.typography || null
       };
