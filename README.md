@@ -13,7 +13,7 @@ This branch (`feat/uat-editorial-mcp`) is the first-UAT MVP (2026-10-31).
 | Web | Magazine home, Discover (search, medium filter, selection shelf), work detail, exhibition builder with live preview, exhibition page with recommendations you can add, My exhibitions, Agent lab |
 | Data | 132 real works (35 films, 30 series, 33 books, 34 albums) and 4 editorial sample exhibitions in PostgreSQL (Drizzle ORM, versioned migrations) |
 | Recommendation | `coldstart-v1`: deterministic, explainable cross-medium recommendations that need no user history and no API key |
-| MCP | Standalone Streamable HTTP server at `127.0.0.1:3333/mcp` with 5 tools; writes need a bearer key **and** human approval |
+| MCP | Standalone Streamable HTTP server at `127.0.0.1:3333/mcp` with 14 tools; writes need a bearer key **and** human approval |
 | Agent | `agent:demo` runs a real LLM tool-calling loop over MCP when `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` is set (not verified in this environment, see Limitations) |
 
 ## Quick start
@@ -162,6 +162,10 @@ Browse work can suggest curations containing the selected works. The Curation pa
 | `import_external_work` | **write** | `{source, externalId, medium, title?}` + key + `approvedByHuman: true` → adds the work to the catalog and returns its Lecta work ID. Metadata is refetched from the source, never taken from the arguments. Repeating it returns the same ID |
 | `get_my_library` | read (key) | The key owner's liked works and curations, and their shelves |
 | `save_to_library` | **write** | `{targetType: WORK\|CURATION, targetId, action: like\|save}` + key + `approvedByHuman: true`. Only adds: a repeat leaves it as it is (`alreadyThere: true`) instead of toggling it off like the web button |
+| `add_to_exhibition` | **write** | `{exhibitionId, workId, note?}` + key + `approvedByHuman: true`. Adds a work and its reason to the end of your own curation; a repeat returns `alreadyThere: true`. Editor-made curations are edited through their document, so the page shows it |
+| `update_exhibition` | **write** | `{exhibitionId, expectedVersion, title?, description?, order?, notes?}` + key + `approvedByHuman: true`. Reorders and rewrites reasons; never adds or removes works. A stale `expectedVersion` fails with `CONFLICT` instead of overwriting |
+| `get_my_taste` | read (key) | The works your taste rests on (likes + first-run picks), top mood tags and media, and your own "why I loved it" lines |
+| `recommend_for_me` | read (key) | `{medium?, limit?}`. Works and other people's curations for your taste, same signals as the home page; `personalised: false` when nothing is on record |
 
 Errors come back as `isError: true` with `{error: {code, message, retryable}}`. The codes are `WORK_NOT_FOUND`, `EXHIBITION_NOT_FOUND`, `UNAUTHORIZED`, `FORBIDDEN`, `VALIDATION_ERROR`, `CONFLICT`, `RECOMMENDATION_EMPTY` and `SERVICE_UNAVAILABLE`. Every call is logged to `agent_activity`, without secrets, and shown in `/agent-lab`.
 

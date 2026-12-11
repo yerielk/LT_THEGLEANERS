@@ -136,6 +136,8 @@ export default async function Home() {
           <li><span><code>create_exhibition_draft</code> 승인 후 비공개 초안을 저장하고 다시 읽어 확인해요.</span></li>
           <li><span><code>search_external_works</code> 카탈로그에 없는 작품을 바깥 데이터베이스에서 찾아와요.</span></li>
           <li><span><code>save_to_library</code> 대화하다 마음에 든 작품을, 승인 후 내 보관함에 담아요.</span></li>
+          <li><span><code>add_to_exhibition</code> 대화하며 고른 작품과 이유 한 줄을, 승인 후 내 큐레이션에 더해요.</span></li>
+          <li><span><code>recommend_for_me</code> 내 좋아요와 고른 작품을 읽고, 내 취향에 맞는 작품과 큐레이션을 골라요.</span></li>
         </ol>
       </section>
     </>

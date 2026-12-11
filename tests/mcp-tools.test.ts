@@ -10,7 +10,8 @@ import { buildServer, TOOL_NAMES } from "../mcp/tools";
 import { DEMO_USER } from "../src/lib/data/catalog";
 import type { Actor } from "../src/lib/services/actor";
 import { LectaError } from "../src/lib/services/errors";
-import { listFeatured } from "../src/lib/services/exhibitions";
+import { getExhibition, listFeatured } from "../src/lib/services/exhibitions";
+import { createCuration } from "../src/lib/services/curation-editor";
 import { stamp, type ExternalProvider, type ExternalWork } from "../src/lib/external/types";
 
 const agent: Actor = { userId: DEMO_USER.id, kind: "agent", label: "agent (demo)" };
@@ -129,5 +130,121 @@ describe("MCP tools", () => {
 
     const nothing = await call(client, "save_to_library", { targetType: "WORK", targetId: "w_not_a_work", action: "save", approvedByHuman: true });
     expect(nothing.data.error.code).toBe("WORK_NOT_FOUND");
+  });
+});
+
+describe("MCP tools for shaping a curation and reading taste", () => {
+  const ok = (r: { data: any; isError: boolean }) => { expect(r.isError, JSON.stringify(r.data)).toBe(false); return r.data; };
+  const draft = async (client: Client) =>
+    ok(await call(client, "create_exhibition_draft", { title: "겨울 저녁", workIds: ["w_book_stoner", "w_album_blue"], approvedByHuman: true })).exhibitionId as string;
+
+  it("add_to_exhibition adds a work with its reason, never twice, and only to the owner's curation", async () => {
+    const add = { workId: "w_film_past_lives", note: "말하지 못한 마음이 오래 남아서" };
+    const client = await connect(agent);
+    const id = await draft(client);
+    expect((await call(await connect(anon), "add_to_exhibition", { exhibitionId: id, ...add, approvedByHuman: true })).data.error.code).toBe("UNAUTHORIZED");
+    expect((await call(client, "add_to_exhibition", { exhibitionId: id, ...add, approvedByHuman: false })).data.error.code).toBe("FORBIDDEN");
+
+    const added = ok(await call(client, "add_to_exhibition", { exhibitionId: id, ...add, approvedByHuman: true }));
+    expect(added.alreadyThere).toBe(false);
+    expect(added.items.map((i: { workId: string }) => i.workId)).toEqual(["w_book_stoner", "w_album_blue", "w_film_past_lives"]);
+    expect(added.items[2].curatorNote).toBe(add.note);
+    const again = ok(await call(client, "add_to_exhibition", { exhibitionId: id, ...add, approvedByHuman: true }));
+    expect(again).toMatchObject({ alreadyThere: true });
+    expect(again.items).toHaveLength(3);
+
+    const theirs = (await listFeatured(anon)).find((c) => c.ownerId !== DEMO_USER.id)!;
+    expect((await call(client, "add_to_exhibition", { exhibitionId: theirs.id, ...add, approvedByHuman: true })).data.error.code).toBe("FORBIDDEN");
+    expect((await call(client, "add_to_exhibition", { exhibitionId: id, workId: "w_not_a_work", approvedByHuman: true })).data.error.code).toBe("WORK_NOT_FOUND");
+  });
+
+  it("update_exhibition reorders and rewrites reasons, refuses stale versions and never drops a work", async () => {
+    const client = await connect(agent);
+    const id = await draft(client);
+    const { version } = ok(await call(client, "get_exhibition", { exhibitionId: id }));
+    const edit = { exhibitionId: id, approvedByHuman: true };
+
+    const dropped = await call(client, "update_exhibition", { ...edit, expectedVersion: version, order: ["w_album_blue"] });
+    expect(dropped.data.error.code).toBe("VALIDATION_ERROR");
+    expect((await call(client, "update_exhibition", { ...edit, expectedVersion: version })).data.error.code).toBe("VALIDATION_ERROR");
+
+    const done = ok(await call(client, "update_exhibition", {
+      ...edit, expectedVersion: version, title: "겨울, 혼자의 저녁", order: ["w_album_blue", "w_book_stoner"],
+      notes: [{ workId: "w_book_stoner", note: "조용히 견디는 삶" }],
+    }));
+    expect(done.title).toBe("겨울, 혼자의 저녁");
+    expect(done.version).toBe(version + 1);
+    expect(done.items.map((i: { workId: string; curatorNote: string | null }) => [i.workId, i.curatorNote])).toEqual([["w_album_blue", null], ["w_book_stoner", "조용히 견디는 삶"]]);
+
+    // the version it read is now stale: an edit made meanwhile (for example in the web editor) is never overwritten
+    const stale = await call(client, "update_exhibition", { ...edit, expectedVersion: version, title: "덮어쓰기" });
+    expect(stale.data.error.code).toBe("CONFLICT");
+  });
+
+  it("edits an editor-made curation through its document, so the page shows the change", async () => {
+    const owner = { ...agent };
+    const made = await createCuration({
+      requestId: "req_mcp_doc_1",
+      document: { title: "Blue hours", curator: "순형", items: [{ id: "w_book_stoner", reason: "끝까지 담담해서" }, { id: "w_album_blue", reason: "" }] },
+    }, owner);
+    const client = await connect(agent);
+
+    ok(await call(client, "add_to_exhibition", { exhibitionId: made.id, workId: "w_film_past_lives", note: "인연이라는 말", approvedByHuman: true }));
+    let doc = (await getExhibition(made.id, owner)).curationData!;
+    expect(doc.items.map((i) => [i.id, i.reason])).toEqual([["w_book_stoner", "끝까지 담담해서"], ["w_album_blue", ""], ["w_film_past_lives", "인연이라는 말"]]);
+    expect(doc.curator).toBe("순형"); // the rest of the document is kept
+
+    const { version } = ok(await call(client, "get_exhibition", { exhibitionId: made.id }));
+    ok(await call(client, "update_exhibition", {
+      exhibitionId: made.id, expectedVersion: version, order: ["w_film_past_lives", "w_book_stoner", "w_album_blue"],
+      notes: [{ workId: "w_album_blue", note: "새벽에 듣는 앨범" }], approvedByHuman: true,
+    }));
+    const after = await getExhibition(made.id, owner);
+    doc = after.curationData!;
+    expect(doc.items.map((i) => [i.id, i.reason])).toEqual([["w_film_past_lives", "인연이라는 말"], ["w_book_stoner", "끝까지 담담해서"], ["w_album_blue", "새벽에 듣는 앨범"]]);
+    expect(doc.heroId).toBe("w_film_past_lives");
+    // the lines the agent wrote are kept apart from the person's own
+    const own = (await call(client, "get_my_taste")).data.reasons.map((r: { text: string }) => r.text);
+    expect(own).toContain("끝까지 담담해서");
+    expect(own).not.toContain("인연이라는 말");
+    expect(own).not.toContain("새벽에 듣는 앨범");
+    // the item rows follow the document
+    expect(after.items.map((i) => i.workId)).toEqual(["w_film_past_lives", "w_book_stoner", "w_album_blue"]);
+  });
+
+  it("get_my_taste and recommend_for_me start empty, then follow likes and the person's own reasons", async () => {
+    expect((await call(await connect(anon), "get_my_taste")).data.error.code).toBe("UNAUTHORIZED");
+    expect((await call(await connect(anon), "recommend_for_me")).data.error.code).toBe("UNAUTHORIZED");
+    const client = await connect(agent);
+
+    const empty = ok(await call(client, "get_my_taste"));
+    expect(empty).toMatchObject({ basedOn: { likedWorks: 0, firstRunPicks: 0 }, works: [] });
+    expect(empty.next).toContain("/welcome");
+    expect(ok(await call(client, "recommend_for_me"))).toMatchObject({ personalised: false, works: [], curations: [] });
+
+    for (const targetId of ["w_book_stoner", "w_film_mood_for_love", "w_album_pink_moon"]) {
+      ok(await call(client, "save_to_library", { targetType: "WORK", targetId, action: "like", approvedByHuman: true }));
+    }
+    // a reason the person wrote counts; one the agent drafted (create_exhibition_draft) does not
+    await createCuration({ requestId: "req_mcp_doc_2", document: { title: "Mine", items: [{ id: "w_book_stoner", reason: "끝까지 담담해서" }] } }, agent);
+    ok(await call(client, "create_exhibition_draft", { title: "AI", workIds: ["w_album_blue", "w_film_past_lives"], curatorNotes: [{ workId: "w_album_blue", note: "AI가 쓴 문장" }], approvedByHuman: true }));
+
+    const taste = ok(await call(client, "get_my_taste"));
+    expect(taste.basedOn.likedWorks).toBe(3);
+    expect(taste.works.map((w: { workId: string }) => w.workId).sort()).toEqual(["w_album_pink_moon", "w_book_stoner", "w_film_mood_for_love"]);
+    expect(taste.profile.tags.length).toBeGreaterThan(0);
+    expect(taste.reasons).toEqual([{ workId: "w_book_stoner", title: expect.any(String), text: "끝까지 담담해서" }]);
+
+    const forMe = ok(await call(client, "recommend_for_me", { limit: 4 }));
+    expect(forMe.personalised).toBe(true);
+    expect(forMe.works.length).toBeGreaterThan(0);
+    expect(forMe.works.length).toBeLessThanOrEqual(4);
+    const ids = forMe.works.map((w: { workId: string }) => w.workId);
+    for (const liked of taste.works) expect(ids).not.toContain(liked.workId);
+    expect(forMe.works[0].reasons.length).toBeGreaterThan(0);
+    for (const c of forMe.curations) expect((await getExhibition(c.id, anon)).ownerId).not.toBe(DEMO_USER.id);
+
+    const books = ok(await call(client, "recommend_for_me", { medium: "BOOK" }));
+    expect(books.works.every((w: { medium: string }) => w.medium === "BOOK")).toBe(true);
   });
 });

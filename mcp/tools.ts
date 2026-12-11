@@ -13,10 +13,12 @@ import { externalSearchQuerySchema, saveExternalWork, withoutSaved } from "../sr
 import { searchExternal } from "../src/lib/external/registry";
 import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, type ExternalProvider } from "../src/lib/external/types";
 import { getLibrary, reactionState, toggleLike, toggleSave } from "../src/lib/services/library";
+import { addWorkToExhibition, editExhibition, myTaste, recommendForMe } from "../src/lib/services/agent-tools";
 
 export const TOOL_NAMES = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
   "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
+  "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me",
 ] as const;
 
 const appUrl = () => (process.env.LECTA_APP_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -71,7 +73,10 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         "Lecta is a cultural taste archive. Use search_works to find real catalog IDs, get_exhibition to read an exhibition (curations are exhibitions), " +
         "search_curations to find public curations by keyword, and recommend_for_exhibition for explainable cross-medium recommendations. " +
         "When a work is not in the catalog, search_external_works looks in outside catalogs (TMDB, Kakao books, MusicBrainz, KOPIS) and import_external_work adds one so it gets a Lecta work ID. " +
-        "get_my_library reads the key owner's likes and shelves. Writes (create_exhibition_draft, import_external_work, save_to_library) require a personal bearer key AND explicit human approval. " +
+        "get_my_library reads the key owner's likes and shelves; get_my_taste reads their taste (tags, media and their own 'why I loved it' lines), and recommend_for_me suggests works and curations for it. " +
+        "To keep shaping a curation in conversation, add_to_exhibition adds a work with its reason and update_exhibition changes the title, description, order and reasons. " +
+        "Writes (create_exhibition_draft, add_to_exhibition, update_exhibition, import_external_work, save_to_library) require a personal bearer key AND explicit human approval. " +
+        "The reasons are the heart of a curation: suggest wording, but let the person decide what it says. " +
         "After writing, read back (get_exhibition, get_my_library) to verify the persisted state.",
     },
   );
@@ -385,6 +390,133 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         const after = await reactionState(targetType, targetId, actor);
         const data = { targetType, targetId, action, alreadyThere, liked: after.liked, saved: after.saved, likes: after.likes, shelf };
         return { data, target: [targetType === "WORK" ? "work" : "exhibition", targetId], summary: { action, alreadyThere } };
+      }),
+  );
+
+  const exhibitionOut = (ex: Awaited<ReturnType<typeof getExhibition>>) => ({
+    exhibitionId: ex.id, title: ex.title, description: ex.description, visibility: ex.visibility, version: ex.version,
+    items: ex.items.map((i) => ({ workId: i.workId, workTitle: i.work.title, medium: i.work.medium, position: i.position, curatorNote: i.curatorNote })),
+    exhibitionUrl: `${appUrl()}/exhibitions/${ex.id}`,
+  });
+
+  server.registerTool(
+    "add_to_exhibition",
+    {
+      title: "Add a work to my curation (WRITE — needs human approval)",
+      description:
+        "WRITE. Adds one catalog work, with an optional 'why I loved it' line, to the end of a curation the key owner made (draft or published). " +
+        "Get workId from search_works, find_related_works, recommend_for_exhibition or import_external_work, and exhibitionId from create_exhibition_draft or the curation's link (/exhibitions/<id>). " +
+        "Safe to repeat: a work already in the curation is not added twice (alreadyThere=true). " +
+        "Requires `Authorization: Bearer <personal MCP key>` AND approvedByHuman=true after the human confirmed this work and its line.",
+      inputSchema: z.object({
+        exhibitionId: z.string().min(3).max(64),
+        workId: z.string().min(3).max(64),
+        note: z.string().max(200).optional().describe("Why the person loves it, in their words"),
+        approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
+      }),
+      outputSchema: loose({ exhibitionId: z.string(), alreadyThere: z.boolean(), items: z.array(loose({ workId: z.string() })) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ exhibitionId, workId, note, approvedByHuman }) =>
+      run(actor, "add_to_exhibition", async () => {
+        requireKeyAndApproval(actor, "add_to_exhibition", approvedByHuman);
+        const { exhibition, alreadyThere } = await addWorkToExhibition(exhibitionId, { workId, note }, actor);
+        const data = { ...exhibitionOut(exhibition), alreadyThere, addedWorkId: workId };
+        return { data, target: ["exhibition", exhibitionId], summary: { workId, alreadyThere, items: data.items.length } };
+      }),
+  );
+
+  server.registerTool(
+    "update_exhibition",
+    {
+      title: "Edit my curation (WRITE — needs human approval)",
+      description:
+        "WRITE. Changes the title, description, order of works and/or the 'why I loved it' lines of a curation the key owner made. " +
+        "Never adds or removes works: order must list every work already in it (add with add_to_exhibition; removing is done on the web). " +
+        "Pass expectedVersion from get_exhibition: if the curation changed since (for example in the web editor), the call fails with CONFLICT instead of overwriting; read it again and retry. " +
+        "Requires `Authorization: Bearer <personal MCP key>` AND approvedByHuman=true after the human confirmed the change.",
+      inputSchema: z.object({
+        exhibitionId: z.string().min(3).max(64),
+        expectedVersion: z.number().int().positive().describe("The version get_exhibition returned"),
+        title: z.string().trim().min(1).max(80).optional(),
+        description: z.string().max(400).optional(),
+        order: z.array(z.string().min(3).max(64)).max(64).optional().describe("All work IDs in the curation, in the new order"),
+        notes: z.array(z.object({ workId: z.string().min(3).max(64), note: z.string().max(200).describe("Empty clears it") })).max(64).optional(),
+        approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
+      }),
+      outputSchema: loose({ exhibitionId: z.string(), version: z.number(), items: z.array(loose({ workId: z.string() })) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ exhibitionId, approvedByHuman, ...input }) =>
+      run(actor, "update_exhibition", async () => {
+        requireKeyAndApproval(actor, "update_exhibition", approvedByHuman);
+        const ex = await editExhibition(exhibitionId, input, actor);
+        const data = exhibitionOut(ex);
+        const changed = [input.title !== undefined && "title", input.description !== undefined && "description", input.order && "order", input.notes?.length && "notes"].filter(Boolean);
+        return { data, target: ["exhibition", exhibitionId], summary: { changed, version: ex.version } };
+      }),
+  );
+
+  server.registerTool(
+    "get_my_taste",
+    {
+      title: "Get my taste",
+      description:
+        "Reads the key owner's taste as Lecta sees it: the works it rests on (their likes and first-run picks), the strongest mood tags and media, " +
+        "and their own 'why I loved it' lines from their curations. Use it before recommending, or to write in their voice. " +
+        "If basedOn is all zero, they have not picked anything yet: suggest the taste survey at /welcome. Requires `Authorization: Bearer <personal MCP key>`.",
+      inputSchema: z.object({}),
+      outputSchema: loose({ basedOn: loose({}), profile: loose({}), works: z.array(loose({ workId: z.string() })) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async () =>
+      run(actor, "get_my_taste", async () => {
+        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "get_my_taste requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        const t = await myTaste(actor);
+        const data = {
+          basedOn: t.basedOn,
+          profile: t.profile,
+          works: t.works.map((w) => ({ workId: w.id, title: w.title, creator: w.creator, medium: w.medium, tagKeys: w.tagKeys })),
+          reasons: t.reasons,
+          ...(t.works.length ? {} : { next: `Nothing picked yet. The person can pick favourites at ${appUrl()}/welcome, or like works with save_to_library.` }),
+        };
+        return { data, summary: { works: data.works.length, tags: t.profile.tags.map((x) => x.key) } };
+      }),
+  );
+
+  server.registerTool(
+    "recommend_for_me",
+    {
+      title: "Recommend for me",
+      description:
+        "Recommends catalog works, and other people's curations, for the key owner's taste: the same likes and first-run picks the home page uses, and the same engine (coldstart-v1). " +
+        "Each work comes with grounded reasons; works they already chose are left out. If personalised=false there is no taste on record yet. " +
+        "Requires `Authorization: Bearer <personal MCP key>`.",
+      inputSchema: z.object({
+        medium: z.enum(MEDIA).optional().describe("Only works in this medium"),
+        limit: z.number().int().min(1).max(10).optional().describe("Works to return. Default 5; curations at most 5"),
+      }),
+      outputSchema: loose({ personalised: z.boolean(), works: z.array(loose({ workId: z.string() })), curations: z.array(loose({ id: z.string() })) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ medium, limit }) =>
+      run(actor, "recommend_for_me", async () => {
+        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "recommend_for_me requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        const r = await recommendForMe(actor, { medium, limit });
+        const data = {
+          personalised: r.personalised,
+          basedOnWorkIds: r.basedOn,
+          works: r.works.map((x) => ({
+            workId: x.workId, title: x.title, creator: x.creator, medium: x.medium, releaseYear: x.releaseYear, score: x.score, confidence: x.confidenceLabel,
+            reasons: x.reasons.map((rr) => ({ type: rr.type, tag: rr.tag ?? null, evidenceWorkId: rr.evidenceWorkId ?? null, text: rr.text })),
+          })),
+          curations: r.curations.map(({ curation: c, match }) => ({
+            id: c.id, title: c.title, curator: c.curationData?.curator || c.ownerName, itemCount: c.items.length, match: Math.round(match * 100) / 100,
+            url: `${appUrl()}/exhibitions/${c.id}`,
+          })),
+          ...(r.personalised ? {} : { next: `No taste on record yet. Ask what they love, or point them to ${appUrl()}/welcome.` }),
+        };
+        return { data, summary: { personalised: r.personalised, works: data.works.length, curations: data.curations.length } };
       }),
   );
 

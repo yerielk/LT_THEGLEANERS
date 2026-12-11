@@ -17,6 +17,7 @@ const SEED_EXHIBITION = "ex_on_things_left_unsaid";
 const REQUIRED = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
   "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
+  "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me",
 ];
 
 let passed = 0;
@@ -151,6 +152,34 @@ async function main() {
   check(savedAgain.data.saved === true && savedAgain.data.alreadyThere === true, "a repeat keeps it saved (no toggle-off)");
   const lib = await call(authed, "get_my_library", {});
   check(!lib.isError && lib.data.shelves.some((s: any) => s.curations.some((c: any) => c.id === SEED_EXHIBITION)), "read-back: the curation is on a shelf");
+
+  console.log("\n11. shaping the draft from step 7: add_to_exhibition, update_exhibition");
+  const draftId = created.data.exhibitionId;
+  const addArgs = { exhibitionId: draftId, workId: "w_film_past_lives", note: "smoke: 말하지 못한 마음" };
+  const addNo = await call(authed, "add_to_exhibition", { ...addArgs, approvedByHuman: false });
+  check(addNo.isError && addNo.data.error?.code === "FORBIDDEN", "add without approval → FORBIDDEN");
+  const added = await call(authed, "add_to_exhibition", { ...addArgs, approvedByHuman: true });
+  check(!added.isError && added.data.items?.some((i: any) => i.workId === addArgs.workId), `work added (alreadyThere=${added.data.alreadyThere})`, added.data);
+  const addedAgain = await call(authed, "add_to_exhibition", { ...addArgs, approvedByHuman: true });
+  check(addedAgain.data.alreadyThere === true && addedAgain.data.items.length === added.data.items.length, "a repeat does not add it twice");
+  const fresh = await call(authed, "get_exhibition", { exhibitionId: draftId });
+  const reversed = [...fresh.data.items.map((i: any) => i.workId)].reverse();
+  const edited = await call(authed, "update_exhibition", { exhibitionId: draftId, expectedVersion: fresh.data.version, order: reversed, approvedByHuman: true });
+  check(!edited.isError && JSON.stringify(edited.data.items.map((i: any) => i.workId)) === JSON.stringify(reversed), "reordered", edited.data);
+  const stale = await call(authed, "update_exhibition", { exhibitionId: draftId, expectedVersion: fresh.data.version, title: "stale", approvedByHuman: true });
+  check(stale.isError && stale.data.error?.code === "CONFLICT", "a stale version → CONFLICT, nothing overwritten");
+
+  console.log("\n12. taste: get_my_taste, recommend_for_me");
+  const tasteAnon = await call(anon, "get_my_taste", {});
+  check(tasteAnon.isError && tasteAnon.data.error?.code === "UNAUTHORIZED", "anonymous get_my_taste → UNAUTHORIZED");
+  const taste = await call(authed, "get_my_taste", {});
+  check(!taste.isError && taste.data.profile && Array.isArray(taste.data.works), `taste read: ${taste.data.works?.length} works, tags ${taste.data.profile?.tags?.map((t: any) => t.key).join(", ") || "none"}`, taste.data);
+  const forMe = await call(authed, "recommend_for_me", { limit: 3 });
+  check(!forMe.isError && typeof forMe.data.personalised === "boolean", `for me: personalised=${forMe.data.personalised}, ${forMe.data.works?.length} works, ${forMe.data.curations?.length} curations`, forMe.data);
+  if (forMe.data.personalised) {
+    const tasteIds = taste.data.works.map((w: any) => w.workId);
+    check(forMe.data.works.every((w: any) => !tasteIds.includes(w.workId) && w.reasons?.length), "no liked work comes back, each has reasons");
+  }
 
   await anon.close();
   await authed.close();
