@@ -247,4 +247,26 @@ describe("MCP tools for shaping a curation and reading taste", () => {
     const books = ok(await call(client, "recommend_for_me", { medium: "BOOK" }));
     expect(books.works.every((w: { medium: string }) => w.medium === "BOOK")).toBe(true);
   });
+
+  it("list_my_exhibitions finds my own curations, drafts included, and never someone else's", async () => {
+    expect((await call(await connect(anon), "list_my_exhibitions")).data.error.code).toBe("UNAUTHORIZED");
+    const client = await connect(agent);
+    const before = ok(await call(client, "list_my_exhibitions")).total;
+
+    const winter = await draft(client);
+    await createCuration({ requestId: "req_mcp_doc_3", document: { title: "Summer light", intro: "여름의 끝", items: [{ id: "w_album_blue" }] } }, agent);
+
+    const all = ok(await call(client, "list_my_exhibitions"));
+    expect(all.total).toBe(before + 2);
+    expect(all.exhibitions[0]).toMatchObject({ title: "Summer light", madeInEditor: true, visibility: "DRAFT" });
+    expect(all.exhibitions.find((e: { id: string }) => e.id === winter)).toMatchObject({ title: "겨울 저녁", itemCount: 2, madeInEditor: false, version: 1 });
+    const others = (await listFeatured(anon)).filter((c) => c.ownerId !== DEMO_USER.id).map((c) => c.id);
+    for (const e of all.exhibitions) expect(others).not.toContain(e.id);
+
+    const hit = ok(await call(client, "list_my_exhibitions", { query: "겨울" }));
+    expect(hit.exhibitions.map((e: { id: string }) => e.id)).toContain(winter);
+    expect(hit.exhibitions.every((e: { title: string; description: string | null }) => `${e.title} ${e.description ?? ""}`.includes("겨울"))).toBe(true);
+    expect(ok(await call(client, "list_my_exhibitions", { query: "여름의" })).exhibitions.map((e: { title: string }) => e.title)).toEqual(["Summer light"]);
+    expect(ok(await call(client, "list_my_exhibitions", { visibility: "PUBLIC" })).exhibitions.every((e: { visibility: string }) => e.visibility === "PUBLIC")).toBe(true);
+  });
 });

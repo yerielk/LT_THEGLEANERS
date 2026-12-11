@@ -17,7 +17,7 @@ const SEED_EXHIBITION = "ex_on_things_left_unsaid";
 const REQUIRED = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
   "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
-  "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me",
+  "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me", "list_my_exhibitions",
 ];
 
 let passed = 0;
@@ -168,6 +168,11 @@ async function main() {
   check(!edited.isError && JSON.stringify(edited.data.items.map((i: any) => i.workId)) === JSON.stringify(reversed), "reordered", edited.data);
   const stale = await call(authed, "update_exhibition", { exhibitionId: draftId, expectedVersion: fresh.data.version, title: "stale", approvedByHuman: true });
   check(stale.isError && stale.data.error?.code === "CONFLICT", "a stale version → CONFLICT, nothing overwritten");
+
+  const mineAnon = await call(anon, "list_my_exhibitions", {});
+  check(mineAnon.isError && mineAnon.data.error?.code === "UNAUTHORIZED", "anonymous list_my_exhibitions → UNAUTHORIZED");
+  const mine = await call(authed, "list_my_exhibitions", { visibility: "DRAFT" });
+  check(!mine.isError && mine.data.exhibitions.some((e: any) => e.id === draftId), `my drafts listed: ${mine.data.total}, the smoke draft among them`, mine.data);
 
   console.log("\n12. taste: get_my_taste, recommend_for_me");
   const tasteAnon = await call(anon, "get_my_taste", {});
