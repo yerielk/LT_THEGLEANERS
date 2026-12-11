@@ -181,6 +181,17 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .d-title.hk{font:300 21px/1.35 var(--kr);letter-spacing:-.03em}
 .d-sec{margin-top:36px}
 .d-sec>.cap{display:block;margin-bottom:14px}
+.cardprev{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin:4px 0 12px;overflow:hidden;background:var(--line)}
+.cardprev img{width:100%;height:100%;object-fit:cover;display:block}
+.cseg{display:grid;gap:4px;margin-top:12px}
+.cseg-l{font-size:11.5px;color:var(--faint)}
+.cseg .seg{flex-wrap:wrap;row-gap:4px}
+.cobjs{display:grid;gap:8px;margin-top:16px}
+.cobj{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 64px auto;gap:8px;align-items:center;font-size:12.5px}
+.cobj-sw{width:24px;height:24px;color:var(--ink)}.cobj-sw svg{width:24px;height:24px;display:block}
+.cobj-im{width:24px;height:24px;object-fit:contain}
+.cobj-sz input{width:64px;accent-color:var(--ink)}
+.cobj-add{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0;font-size:12.5px}
 .lay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;row-gap:6px}
 .lay button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px 6px 8px 0;font-size:12.5px;color:var(--faint);text-align:left}
 .lay button svg{width:30px;height:40px;stroke:currentColor;fill:none;stroke-width:1.1}
@@ -432,6 +443,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 <script src="lecta-sequence.js"></script>
 <script src="service.js"></script>
 <script src="shared/lecta-samples.js?v=2026121102"></script>
+<script src="shared/lecta-card.js?v=2026121201"></script>
 <script>
 /* ==========================================================================
    Curation Editor v5
@@ -508,7 +520,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
   var S = {
     title: 'Longing & Other Quiet Things', subtitle: '', intro: '', curator: '', template: 'the-spread', accent: null,
-    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, typo: null, plan: [], kinds: null, focusPending: false,
+    sel: 'cover', device: 'desktop', chips: [], accentIndex: 0, coverPage: null, card: null, typo: null, plan: [], kinds: null, focusPending: false,
     mode: 'write', prevMode: 'write', focus: false, writeStale: false, previewDirty: false, store: { ok: true, dropped: 0 }, warned: false,
     works: [
       newWork({ title: 'Aftersun', creator: 'Charlotte Wells', year: '2022', medium: 'film', art: { kind: 'sea', colors: ['#2F5D8A', '#E0875A', '#1F3F63', '#0F2540', '#F2B27A'] },
@@ -535,6 +547,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
       typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
       coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
+      card: cardOut(),
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
         return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured,
@@ -805,6 +818,69 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
     });
   }
+  /* ---------- poster card: what the curation shows where curations are gathered (home, the curations tab).
+     The card never carries the curator or Lecta; those stay on the cover inside. lecta-card.js draws it. ---------- */
+  var CARD_STYLE_OPTS = [['list', '목록', '제목과 작품 이름이 가로, 세로로 빈칸을 채워요. 글자 크기는 칸에 맞춰 자동이에요'], ['rebus', '리버스', '제목 사이에 오브젝트가 들어가요. 오브젝트는 직접 고르고 올릴 수 있어요'], ['specimen', '스페시먼', '큰 글자가 겹치고 작품 이름이 작은 라벨로 둘러싸요'], ['photo', '사진', '올린 표지 사진을 그대로 카드로 써요']];
+  var CARD_FACE_OPTS = { list: [['montagu', 'Montagu Slab'], ['herbiflora', 'Herbiflora'], ['karrik', 'Karrik']], specimen: [['avara', 'Avara + Bagnard'], ['instrument', 'Instrument Serif + Herbiflora'], ['montagu', 'Montagu Slab + Instrument Serif']] };
+  var cardMount = null;
+  function LC() { return window.LectaCard || null; }
+  function cardNow() { var lc = LC(); return lc ? lc.defaults(window.LECTA_NUMBER || 0, S.card, S.title) : (S.card || {}); }
+  function cardOut() {
+    var c = S.card; if (!c) return null;
+    var o = {}; ['style', 'tone', 'hue', 'ratio', 'layout', 'align', 'face'].forEach(function (k) { if (c[k] != null && c[k] !== '') o[k] = c[k]; });
+    if (Array.isArray(c.objects)) o.objects = c.objects.slice(0, 8).map(function (b) { var x = { at: b.at | 0, size: Math.max(0.3, Math.min(2, +b.size || 1)) }; if (b.src) x.src = b.src; else x.kind = b.kind; return x; });
+    return o;
+  }
+  function setCard(k, v) { var c = Object.assign({}, cardNow(), S.card || {}); c[k] = v; S.card = c; }
+  function segRow(label, key, opts, cur) {
+    return '<div class="cseg"><span class="cseg-l">' + esc(label) + '</span><div class="seg" role="radiogroup" aria-label="' + esc(label) + '">' + opts.map(function (o) {
+      var on = String(cur) === String(o[0]);
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-act="card" data-k="' + key + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div></div>';
+  }
+  function cardWorks() { return S.works.map(function (w) { return { title: w.title, medium: String(w.medium || '').toUpperCase() }; }); }
+  function cardSection() {
+    var c = cardNow(), lc = LC(), im = S.coverPage && S.coverPage.image;
+    var styles = CARD_STYLE_OPTS.filter(function (o) { return o[0] !== 'photo' || im; });
+    var h = '<section class="d-sec"><span class="cap" id="lab-card">Card</span>' +
+      '<p class="hint" style="margin-top:0">홈과 큐레이션 탭에 걸리는 카드예요. 큐레이터 이름과 Lecta는 카드에 들어가지 않고 안쪽 표지에만 있어요.</p>' +
+      '<div class="cardprev" id="cardprev"' + (c.style === 'photo' && im ? ' style="background:#000"' : '') + '>' + (c.style === 'photo' && im ? '<img src="' + esc(im.src) + '" alt="카드 미리보기">' : '') + '</div>' +
+      segRow('서식', 'style', styles, c.style) +
+      '<p class="hint">' + esc((CARD_STYLE_OPTS.filter(function (o) { return o[0] === c.style; })[0] || CARD_STYLE_OPTS[0])[2]) + '</p>';
+    if (c.style !== 'photo') {
+      h += segRow('색 강도', 'tone', [['calm', '차분'], ['mid', '중간'], ['bold', '강함']], c.tone) +
+        '<p class="hint"><button class="tx lnk" type="button" data-act="card-hue">다른 색 조합</button> 같은 강도 안에서 채도를 맞춘 네 가지 색이 돌아가요.</p>' +
+        segRow('비율', 'ratio', [['square', '정사각형'], ['portrait', '세로형 3:4']], c.ratio);
+      if (c.style === 'list') h += segRow('배치', 'layout', [['a', 'A. 제목 가로, 작품 세로'], ['b', 'B. 제목 세로']], c.layout) + segRow('폰트', 'face', CARD_FACE_OPTS.list, c.face || 'montagu');
+      if (c.style === 'specimen') h += segRow('폰트', 'face', CARD_FACE_OPTS.specimen, c.face || 'avara');
+      if (c.style === 'rebus') h += segRow('정렬', 'align', [['fill', '양쪽 여백 같게 꽉 채움'], ['center', '중앙 정렬']], c.align) + objectRows(c);
+    }
+    return h + '</section>';
+  }
+  function objectRows(c) {
+    var lc = LC(); if (!lc) return '';
+    var objs = S.card && Array.isArray(S.card.objects) ? S.card.objects : lc.autoObjects(S.title, cardWorks());
+    var words = String(S.title || 'Untitled').split(/\s+/).filter(Boolean);
+    var rows = objs.map(function (o, i) {
+      var kindSel = o.src ? '<img class="cobj-im" src="' + esc(o.src) + '" alt="올린 오브젝트">' :
+        '<select class="ul" data-cobj="kind" data-i="' + i + '" aria-label="오브젝트 ' + (i + 1) + ' 모양">' + lc.OBJECTS.map(function (k) { return '<option value="' + k + '"' + (k === o.kind ? ' selected' : '') + '>' + esc(lc.OBJECT_KO[k] || k) + '</option>'; }).join('') + '</select>';
+      var atSel = '<select class="ul" data-cobj="at" data-i="' + i + '" aria-label="오브젝트 ' + (i + 1) + ' 위치">' + words.map(function (w, k) { return '<option value="' + k + '"' + (k === (o.at | 0) ? ' selected' : '') + '>' + esc(w) + ' 뒤</option>'; }).join('') + '</select>';
+      return '<div class="cobj"><span class="cobj-sw">' + (o.src ? '' : lc.objectSVG(o.kind, 'currentColor', '#fff')) + '</span>' + kindSel + atSel +
+        '<label class="cobj-sz"><span class="sr">크기</span><input type="range" min="0.3" max="2" step="0.1" value="' + (+o.size || 1) + '" data-cobj="size" data-i="' + i + '" aria-label="오브젝트 ' + (i + 1) + ' 크기"></label>' +
+        '<button type="button" class="tx" data-act="cobj-del" data-i="' + i + '">삭제</button></div>';
+    }).join('');
+    return '<div class="cobjs"><span class="cseg-l">오브젝트</span>' + (rows || '<p class="hint">오브젝트가 없어요.</p>') +
+      '<p class="cobj-add">' + (objs.length < 8 ? '<button class="tx lnk" type="button" data-act="cobj-add">+ 오브젝트</button><label class="tx lnk">+ 직접 만든 오브젝트 올리기<input type="file" accept="image/*" class="sr" data-cobjimg></label>' : '') +
+      (S.card && Array.isArray(S.card.objects) ? '<button class="tx lnk" type="button" data-act="cobj-auto">자동으로 다시 고르기</button>' : '') + '</p>' +
+      '<p class="hint">모양, 들어갈 단어, 크기를 바꿀 수 있어요. 투명 배경 PNG나 SVG를 올리면 그대로 들어가요.</p></div>';
+  }
+  function cardObjects() { var lc = LC(); return S.card && Array.isArray(S.card.objects) ? S.card.objects : (lc ? lc.autoObjects(S.title, cardWorks()) : []); }
+  function drawCard() {
+    var el = document.getElementById('cardprev'), lc = LC(); if (!el || !lc) return;
+    var c = cardNow(); if (c.style === 'photo' && S.coverPage && S.coverPage.image) { if (cardMount) { cardMount.destroy(); cardMount = null; } return; }
+    var o = { title: S.title || 'Untitled', subtitle: S.subtitle, number: window.LECTA_NUMBER || 0, works: cardWorks(), card: S.card };
+    if (cardMount && cardMount.el === el) cardMount.m.update(o); else { if (cardMount) cardMount.m.destroy(); cardMount = { el: el, m: lc.mount(el, o) }; }
+  }
   function chipRow() {
     if (!S.chips.length) return '<span class="chip-s">작품을 담으면 표지에서 색을 뽑아 보여드려요.</span>';
     return S.chips.map(function (c, i) { var on = i === S.accentIndex; return '<button type="button" role="radio" aria-checked="' + on + '" data-act="chip" data-v="' + i + '" class="' + (on ? 'on' : '') + '"><i style="background:' + esc(c.hex) + '"></i><span>' + esc(c.name) + '</span></button>'; }).join('');
@@ -814,7 +890,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + cardSection() + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }
@@ -880,6 +956,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     el.setAttribute('data-for', S.sel);
     el.scrollTop = same ? top : 0;
     if (key && same) { var t = el.querySelector(key); if (t) t.focus({ preventScroll: true }); }
+    if (!w) drawCard();
   }
 
   /* ---------- bars ---------- */
@@ -1243,6 +1320,11 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
     else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'card') { setCard(a.getAttribute('data-k'), v); renderDetails(); autosave(); }
+    else if (act === 'card-hue') { setCard('hue', ((cardNow().hue | 0) + 1) % 4); drawCard(); autosave(); }
+    else if (act === 'cobj-add') { var ob = cardObjects().slice(); ob.push({ kind: 'star', at: Math.max(0, String(S.title || '').split(/\s+/).filter(Boolean).length - 1), size: 0.8 }); setCard('objects', ob); renderDetails(); autosave(); }
+    else if (act === 'cobj-del') { var ob2 = cardObjects().slice(); ob2.splice(+a.getAttribute('data-i'), 1); setCard('objects', ob2); renderDetails(); autosave(); }
+    else if (act === 'cobj-auto') { if (S.card) delete S.card.objects; renderDetails(); autosave(); }
     else if (act === 'chip') { S.accent = +v; S.accentIndex = S.accent; renderDetails(); push(); autosave(); }
     else if (act === 'add') openAdd(a);
     else if (act === 'close-add') $('#add').close();
@@ -1287,6 +1369,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   /* ---------- writing: model updates only, never a re-render of the field ---------- */
   document.addEventListener('input', function (e) {
     var t = e.target; if (!t.getAttribute) return;
+    if (t.matches('input[type=range][data-cobj]')) { var so = cardObjects().slice(), si = +t.getAttribute('data-i'); so[si] = Object.assign({}, so[si], { size: +t.value }); setCard('objects', so); drawCard(); autosave(); return; }
     if (t.hasAttribute('data-rich')) {
       var rw = selWork(); if (!rw) return;
       rw.note = richValue(t); t.classList.toggle('is-empty', !rw.note);
@@ -1470,6 +1553,11 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var t = e.target;
     if (t.matches && t.matches('[data-scenes]') && selWork()) { addScenes(selWork(), t.files); t.value = ''; }
     if (t.matches && t.matches('[data-coverimg]')) { setCoverImage(t.files[0]); t.value = ''; }
+    if (t.matches && t.matches('[data-cobjimg]')) {
+      var f = t.files[0]; t.value = '';
+      if (f && /^image\//.test(f.type)) readImage(f, 800).then(function (r) { if (!r) return; var ob = cardObjects().slice(); ob.push({ src: r.src, at: 0, size: 1 }); setCard('objects', ob); renderDetails(); autosave(); });
+    }
+    if (t.matches && t.matches('select[data-cobj]')) { var obs = cardObjects().slice(), i = +t.getAttribute('data-i'), k = t.getAttribute('data-cobj'); obs[i] = Object.assign({}, obs[i]); obs[i][k] = k === 'at' ? +t.value : t.value; setCard('objects', obs); renderDetails(); autosave(); }
     if (t.matches && t.matches('[data-m-file]')) { $('#m-file-name').textContent = t.files[0] ? t.files[0].name : ''; manualFile = t.files[0] || null; }
   });
   document.addEventListener('dragover', function (e) { var cd = e.target.closest && e.target.closest('[data-cdrop]'); if (cd) { e.preventDefault(); cd.classList.add('drag'); return; } var d = e.target.closest && e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('drag'); } });
@@ -1593,6 +1681,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var tr = d.typography ? rolesFrom(d.typography) : {};
     S.typo = Object.keys(tr).length ? { roles: tr } : null;
     S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
+    S.card = d.card && typeof d.card === 'object' ? JSON.parse(JSON.stringify(d.card)) : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;
     var items = d.items || [], ids = SEQ.ensureIds(items, makeId);
     S.works = items.map(function (it, i) { return newWork(Object.assign({}, it, { id: ids[i] })); });

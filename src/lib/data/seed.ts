@@ -115,7 +115,7 @@ export async function seedDatabase(db: Db) {
       let nextNumber = (currentMax ?? 0) + 1;
       for (const item of safeCurations) {
         const document: CurationDocument = {
-          title: item.title, subtitle: item.subtitle, curator: item.curator, intro: item.description, template: item.template, accentIndex: null, coverPage: null, typography: null,
+          title: item.title, subtitle: item.subtitle, curator: item.curator, intro: item.description, template: item.template, accentIndex: null, coverPage: null, card: null, typography: null,
           items: item.works.map((work) => ({
             id: work.id, title: work.title, creator: work.creator, year: "", medium: work.medium.toLowerCase(),
             reason: work.reason, note: work.note, layout: "" as const, featured: false, cover: null, scenes: [], palette: null,
