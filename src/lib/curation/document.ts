@@ -13,16 +13,23 @@ export const curationItemSchema = z.object({
   layout: z.enum(["", "auto", "page", "inset", "full", "plate", "quote"]).default(""),
   featured: z.boolean().default(false),
   cover: image.nullable().default(null),
-  scenes: z.array(image.extend({ caption: text(120), ar: z.number().positive().max(100).nullable().optional() })).max(12).default([]),
+  scenes: z.array(image.extend({
+    caption: text(120), ar: z.number().positive().max(100).nullable().optional(),
+    /** Placed on the photo page's 12-column grid: c columns wide, r square modules tall, starting at column x (0 = next free). */
+    grid: z.object({ c: z.number().int().min(2).max(12), r: z.number().int().min(1).max(12), x: z.number().int().min(0).max(12).default(0) }).nullable().optional(),
+  })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
+export const COVER_STYLES = ["template", "typeset", "collage", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
 /**
- * The curation's own cover page. With no setting the cover is typographic, or the uploaded photo when there is one.
+ * The curation's own cover page. With no setting the cover is the typeset cover, or the uploaded photo when there is one.
+ * typeset (modern) and collage (louder) fill the page with type in three Material colours and can hold the uploaded photo too.
  * "template" keeps the template's opening with no extra page. poster/field/vertical are older styles, shown as type or photo.
  */
 export const coverPageSchema = z.object({
   style: z.enum(COVER_STYLES).default("template"),
+  /** Which Material colour set the typeset and collage covers deal from the works' colours ("다른 색 조합"). */
+  seed: z.number().int().min(0).max(9999).optional(),
   image: image.nullable().default(null),
   palette: paletteSchema.nullable().default(null),
 });
@@ -30,7 +37,7 @@ export const TITLE_FONTS = ["template", "editorial", "grotesk", "black", "mono"]
 export const BODY_FONTS = ["template", "sans", "myeongjo"] as const;
 const SIZES = ["sm", "md", "lg"] as const;
 /** Faces the templates can load (all SIL Open Font License); each pairs a Latin and a Hangul font. Keep in step with L.FACES. */
-export const TYPE_FACES = ["bodoni", "instrument", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
+export const TYPE_FACES = ["bodoni", "instrument", "fraunces", "dmserif", "anton", "archivo", "black", "grotesk", "mono", "puddles", "syne", "youngserif", "cormorant", "playfair", "ebgaramond", "montagu", "jost", "barlow", "chivo", "spacemono", "sometype", "pretendard", "myeongjo", "gowun", "notoserif"] as const;
 /** Text roles the author can style one by one. Keep in step with L.ROLES. */
 export const TYPE_ROLES = ["coverTitle", "coverSub", "note", "heading", "body", "quote", "label"] as const;
 export const roleStyleSchema = z.object({

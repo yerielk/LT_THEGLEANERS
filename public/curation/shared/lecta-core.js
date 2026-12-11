@@ -82,7 +82,9 @@
     if (!x) return null;
     if (typeof x === 'string') x = { src: x };
     var src = x.src || (x.kind ? S.svgUri(S.ART.photo(x.colors)) : null);
-    return src ? { src: src, caption: String(x.caption || '').trim(), ar: x.ar || null } : null;
+    var g = x.grid && +x.grid.c ? { c: clamp(Math.round(+x.grid.c), 2, 12), r: clamp(Math.round(+x.grid.r || 4), 1, 12), x: x.grid.x ? clamp(Math.round(+x.grid.x), 1, 12) : 0 } : null;
+    if (g && g.x && g.x + g.c > 13) g.x = 13 - g.c;
+    return src ? { src: src, caption: String(x.caption || '').trim(), ar: x.ar || null, grid: g } : null;
   }
   L.normalizeItem = function (raw, i) {
     var reason = String(raw.reason || '').trim();
@@ -90,7 +92,9 @@
     var pn = L.parseNote(text), len = pn.paras.join('').length;
     var coverSrc = raw.cover && raw.cover.src ? raw.cover.src : null;
     if (!coverSrc && raw.art && !raw.noCover) coverSrc = S.svgUri(S.ART[raw.art.kind](raw.art.colors, raw.title, raw.creator));
-    var scenes = (raw.scenes || []).map(sceneOf).filter(Boolean);
+    var all = (raw.scenes || []).map(sceneOf).filter(Boolean);
+    /* scenes the author placed on the grid get their own photo page after the work; the rest go to the layout */
+    var scenes = all.filter(function (sc) { return !sc.grid; }), gridScenes = all.filter(function (sc) { return sc.grid; });
     var legacy = sceneOf(raw.photo); if (legacy && !scenes.length) scenes = [legacy];
     return {
       id: String(raw.id || ('w' + i)),
@@ -104,8 +108,8 @@
       featured: !!raw.featured,
       layout: raw.layout && raw.layout !== 'auto' ? String(raw.layout) : '',
       cover: { src: coverSrc, ar: 0.667, placeholder: !coverSrc },
-      scenes: scenes,
-      photo: scenes[0] || null,
+      scenes: scenes, gridScenes: gridScenes,
+      photo: scenes[0] || gridScenes[0] || null,
       palette: raw.palette || null
     };
   };
@@ -272,6 +276,18 @@
     grotesk: { name: 'Space Grotesk', stack: "'Space Grotesk','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Space+Grotesk:wght@300..700', PRETENDARD] },
     mono: { name: 'Plex Mono', stack: "'IBM Plex Mono','IBM Plex Sans KR',monospace", css: [GF + 'family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=IBM+Plex+Sans+KR:wght@300;400;500;700'] },
     puddles: { name: 'Rubik Puddles', stack: "'Rubik Puddles','Black Han Sans',sans-serif", w: 400, css: [GF + 'family=Rubik+Puddles&family=Black+Han+Sans'] },
+    /* from the usemodify.com selection of free faces; Hangul in Pretendard gothic */
+    syne: { name: 'Syne', stack: "'Syne','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Syne:wght@400..800', PRETENDARD], modify: true },
+    youngserif: { name: 'Young Serif', stack: "'Young Serif','Pretendard Variable','Pretendard',serif", w: 400, css: [GF + 'family=Young+Serif', PRETENDARD], modify: true },
+    cormorant: { name: 'Cormorant', stack: "'Cormorant','Pretendard Variable','Pretendard',serif", css: [GF + 'family=Cormorant:ital,wght@0,300..700;1,300..700', PRETENDARD], modify: true },
+    playfair: { name: 'Playfair', stack: "'Playfair Display','Pretendard Variable','Pretendard',serif", css: [GF + 'family=Playfair+Display:ital,wght@0,400..900;1,400..900', PRETENDARD], modify: true },
+    ebgaramond: { name: 'EB Garamond', stack: "'EB Garamond','Pretendard Variable','Pretendard',serif", css: [GF + 'family=EB+Garamond:ital,wght@0,400..800;1,400..800', PRETENDARD], modify: true },
+    montagu: { name: 'Montagu Slab', stack: "'Montagu Slab','Pretendard Variable','Pretendard',serif", css: [GF + 'family=Montagu+Slab:opsz,wght@16..144,100..700', PRETENDARD], modify: true },
+    jost: { name: 'Jost', stack: "'Jost','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Jost:ital,wght@0,100..900;1,100..900', PRETENDARD], modify: true },
+    barlow: { name: 'Barlow Cond.', stack: "'Barlow Condensed','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Barlow+Condensed:ital,wght@0,300;0,500;0,700;0,900;1,400', PRETENDARD], modify: true },
+    chivo: { name: 'Chivo', stack: "'Chivo','Pretendard Variable','Pretendard',sans-serif", css: [GF + 'family=Chivo:ital,wght@0,100..900;1,100..900', PRETENDARD], modify: true },
+    spacemono: { name: 'Space Mono', stack: "'Space Mono','Pretendard Variable','Pretendard',monospace", css: [GF + 'family=Space+Mono:ital,wght@0,400;0,700;1,400', PRETENDARD], modify: true },
+    sometype: { name: 'Sometype Mono', stack: "'Sometype Mono','Pretendard Variable','Pretendard',monospace", css: [GF + 'family=Sometype+Mono:ital,wght@0,400..700;1,400..700', PRETENDARD], modify: true },
     pretendard: { name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
     myeongjo: { name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + MYEONGJO] },
     gowun: { name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif", css: [GF + 'family=Gowun+Batang:wght@400;700'] },
@@ -362,13 +378,13 @@
      set as one run of text with their covers inline (a rebus). Hovering a work dims the others and floats its
      cover in the lower right corner; two walls of covers turn slowly at the sides like a gallery's side walls.
      No shapes, no colour fields: colour comes only from the works' own pictures. */
-  L.COVER_STYLES = ['type', 'index', 'photoindex', 'photo'];
+  L.COVER_STYLES = ['typeset', 'collage', 'type', 'index', 'photoindex', 'photo'];
   /* which cover a stored setting gives: none for 'template', the photo cover only when there is a photo */
   L.coverStyle = function (cp0) {
     if (cp0 && cp0.style === 'template') return null;
     var img = !!(cp0 && cp0.image && cp0.image.src);
-    if (cp0 && (cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
-    return img ? 'photo' : 'type';
+    if (cp0 && (cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
+    return img ? 'photo' : 'typeset';
   };
   /* Break a title into at most four balanced lines of whole words. L.fit sizes them once they are on the page. */
   L.titleLines = function (tt) {
@@ -407,6 +423,130 @@
       run.style.fontSize = (lo * 0.97).toFixed(1) + 'px'; /* a little under the edge, where wrapping flips back and forth */
     });
   };
+  /* the typographic covers' three flat colours, from the Material palette nearest the works' colours: the
+     uploaded cover photo leads when there is one, then the hero, then the rest, each weighted by its place */
+  L.coverColors = function (cp, items, hero) {
+    var sw = [], add = function (pal, k) { P.hydrate(pal || []).forEach(function (s) { s.weight *= k; sw.push(s); }); };
+    if (cp.palette) add(cp.palette, 3);
+    if (hero) add(hero.palette, 2);
+    items.slice(0, 12).forEach(function (it, i) { if (it !== hero) add(it.palette, 1 / (1 + i * 0.5)); });
+    return P.materialSet(sw, cp.style === 'collage' ? 'bold' : 'modern', cp.seed || 0);
+  };
+  /* one line of type sized so it runs exactly across its box ([data-hfit]), or down it ([data-vfit]) */
+  L.fitLines = function (root) {
+    [].forEach.call(root.querySelectorAll('[data-hfit]'), function (el) {
+      var box = el.parentNode, W = box.clientWidth; if (!W) return;
+      el.style.fontSize = '100px';
+      var w = el.scrollWidth || el.getBoundingClientRect().width; if (!w) return;
+      var max = +el.getAttribute('data-max') || 900;
+      el.style.fontSize = Math.max(9, Math.min(max, 100 * W / w * 0.995)).toFixed(2) + 'px';
+    });
+    [].forEach.call(root.querySelectorAll('[data-vfit]'), function (el) {
+      var box = el.parentNode, H = box.clientHeight; if (!H) return;
+      el.style.fontSize = '100px';
+      var h = el.scrollHeight || el.getBoundingClientRect().height; if (!h) return;
+      var cap = box.clientWidth ? box.clientWidth / 0.9 : 900;
+      el.style.fontSize = Math.max(9, Math.min(cap, 100 * H / h * 0.99)).toFixed(2) + 'px';
+    });
+  };
+  /* the typeset and collage covers fill the page both ways: each line runs across its box, the rail runs down
+     the page; if the stack is taller than the page every line steps down together, and the run of the
+     remaining titles takes whatever height is left */
+  L.fitSheet = function (c) {
+    var main = c.querySelector('.ts-main'); if (!main) return;
+    var scaled = [].slice.call(main.querySelectorAll('[data-hfit]'));
+    scaled.forEach(function (el) { el.style.fontStretch = ''; el.style.letterSpacing = ''; });
+    L.fitLines(c);
+    var fill = main.querySelector('.lc-fill');
+    if (fill) { fill.classList.remove('lc-gone'); fill.style.flexBasis = '0px'; }
+    /* titles that did not fit in the rows keep at least a sixth of the page for their run */
+    var reserve = fill ? Math.max(56, main.clientHeight * 0.16) : 0;
+    for (var k = 0; k < 8; k++) {
+      var over = main.scrollHeight - main.clientHeight + (fill ? Math.max(0, reserve - fill.clientHeight) : 0); if (over <= 1) break;
+      var lines = scaled.filter(function (el) { return el.offsetParent; }), tot = 0;
+      lines.forEach(function (el) { tot += el.offsetHeight; });
+      if (!tot) break;
+      var f = Math.max(0.4, (tot - over - 2) / tot);
+      lines.forEach(function (el) { el.style.fontSize = (parseFloat(el.style.fontSize) * f).toFixed(2) + 'px'; });
+    }
+    /* a title line made smaller for the height is widened back to the edge: wider letters where the face has a
+       width axis, otherwise more space between them */
+    [].forEach.call(main.querySelectorAll('.ts-line>[data-hfit]'), function (el) {
+      var W = el.parentNode.clientWidth, w0 = el.scrollWidth; if (!W || w0 >= W * 0.985) return;
+      el.style.fontStretch = '125%';
+      var lo, hi, m, j;
+      if (el.scrollWidth > w0 + 2) {
+        lo = parseFloat(getComputedStyle(el).fontStretch) || 62; lo = 62; hi = 125;
+        for (j = 0; j < 12; j++) { m = (lo + hi) / 2; el.style.fontStretch = m + '%'; if (el.scrollWidth <= W) lo = m; else hi = m; }
+        el.style.fontStretch = lo.toFixed(1) + '%';
+        if (el.scrollWidth >= W * 0.985) return;
+      } else el.style.fontStretch = '';
+      var n = Math.max(1, Array.from(el.textContent).length - 1), fs = parseFloat(el.style.fontSize) || 16, base = parseFloat(getComputedStyle(el).letterSpacing) || 0;
+      lo = base; hi = base + Math.min(0.05 * fs, (W - el.scrollWidth) / n + 1);
+      for (j = 0; j < 12; j++) { m = (lo + hi) / 2; el.style.letterSpacing = m + 'px'; if (el.scrollWidth <= W) lo = m; else hi = m; }
+      el.style.letterSpacing = lo.toFixed(2) + 'px';
+    });
+    if (fill) { fill.classList.toggle('lc-gone', fill.clientHeight < 36); L.fitFill(c); }
+  };
+  L.typeSheet = function (ex, cp) {
+    var E = L.esc, col = cp.colors || P.materialSet([], cp.style === 'collage' ? 'bold' : 'modern', cp.seed || 0), bold = cp.style === 'collage';
+    var tt = String(ex.title || 'Untitled'), hk = L.hk(tt), n = ex.items.length, list = ex.items.slice(0, 24);
+    var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
+    var no = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
+    /* text on the accent: whichever of paper and ink reads better on it */
+    var onAcc = [col.paper, col.ink, '#212121', '#ffffff'].sort(function (a, b) { return P.contrast(P.hexToRgb(col.accent), P.hexToRgb(b)) - P.contrast(P.hexToRgb(col.accent), P.hexToRgb(a)); })[0];
+    var vars = '--c-paper:' + col.paper + ';--c-ink:' + col.ink + ';--c-acc:' + col.accent + ';--c-sub:' + col.sub + ';--c-on-acc:' + onAcc + ';';
+    L.loadFonts([GF + 'family=Jost:wght@300..700&family=Instrument+Serif:ital@0;1&family=Syne:wght@500..800&family=Space+Mono:ital,wght@0,400;0,700;1,400', PRETENDARD]);
+    var words = L.titleLines(tt);
+    if (words.length === 1 && Array.from(tt).length > 3 && !hk && tt.indexOf(' ') < 0 && tt.length > 9) words = [tt.slice(0, Math.ceil(tt.length / 2)), tt.slice(Math.ceil(tt.length / 2))];
+    var wi = 0, used = 0, parts = [];
+    var link = function (it, i, cls, inner) {
+      return '<a class="lc-fi ' + cls + ' ' + L.hk(it.title) + '" href="#s-' + i + '" data-ri="' + i + '">' + inner + '</a>';
+    };
+    /* a row of two or three work titles in cells of different widths, each title run across its own cell */
+    var SPANS = [[7, 5], [4, 5, 3], [5, 7], [3, 4, 5], [6, 6], [5, 3, 4]];
+    var row = function (r) {
+      var spans = SPANS[r % SPANS.length].slice(), cells = [], img = '';
+      if (r === 0 && cp.image && cp.image.src) {
+        if (spans.length < 3) spans = [8, 4];
+        img = '<figure class="ts-img" style="grid-column:span ' + spans.pop() + '"><img referrerpolicy="no-referrer" src="' + E(cp.image.src) + '" alt="" decoding="async" draggable="false"></figure>';
+      }
+      spans.forEach(function (sp) {
+        if (used >= list.length) return;
+        var i = used++, it = list[i];
+        var body = bold ? '<mark>' + E(it.title) + '</mark>' : E(it.title);
+        cells.push('<span class="ts-cell" style="grid-column:span ' + sp + '">' + link(it, i, 'ts-wt', '<span' + (bold ? '' : ' data-hfit data-max="150"') + '>' + body + '<sup>' + no(i) + '</sup></span>') + '</span>');
+      });
+      if (!cells.length && !img) return '';
+      return '<nav class="ts-row" aria-label="Works">' + cells.join('') + img + '</nav>';
+    };
+    words.forEach(function (w, k) {
+      var face = bold ? (k % 2 ? 'ts-b' : 'ts-s') : '';
+      var thumb = '';
+      if (bold && k === 0) { var m0 = ex.hero && pic(ex.hero); if (m0) thumb = '<img class="ts-thumb" referrerpolicy="no-referrer" src="' + E(m0.src) + '" alt="" decoding="async" draggable="false">'; }
+      parts.push('<div class="ts-line ' + face + ' ts-a' + (k % 3) + '" aria-hidden="true"><span class="lc-t ' + hk + '" data-hfit>' + E(w) + thumb + '</span></div>');
+      if (k < words.length - 1 || words.length < 3) parts.push(row(wi++));
+    });
+    if (words.length < 2) parts.push(row(wi++));
+    var rest = list.slice(used);
+    var fill = rest.length ? '<nav class="lc-fill ts-fill" aria-label="More works"><div class="lc-run">' + rest.map(function (it, j) {
+      var i = used + j; return link(it, i, '', '<span class="lc-rt">' + E(it.title) + '</span><sup>' + no(i) + '</sup>');
+    }).join(bold ? ' <i>/</i> ' : ' ') + (n > list.length ? ' <span class="lc-more">+' + (n - list.length) + '</span>' : '') + '</div></nav>' : '<div class="ts-gap"></div>';
+    var tags = '<div class="lc-tags lc-top ts-tags"><span class="tg">Lecta</span><span class="tg">Curation</span><span class="tg">' + n + (n === 1 ? ' work' : ' works') + '</span>' +
+      (ex.curator ? '<span class="tg">Curated by ' + E(ex.curator) + '</span>' : '') + '</div>';
+    var foot = '<div class="ts-foot">' + (ex.subtitle ? '<p class="lc-sub ' + L.hk(ex.subtitle) + '">' + L.rich(ex.subtitle) + '</p>' : '<span></span>') +
+      '<span class="ts-pal" aria-label="Colours">' + col.names.map(function (nm) { return '<span>' + E(nm) + '</span>'; }).join('') + '</span></div>';
+    /* the rail: one line running down the page */
+    var railTxt = bold ? list.map(function (it) { return it.title; }).join(' / ') : 'Lecta Curation ' + (n < 10 ? '0' : '') + n;
+    var rail = '<div class="ts-rail" aria-hidden="true"><span class="ts-v ' + L.hk(railTxt) + '" data-vfit>' + E(railTxt) + '</span></div>';
+    var float = '<div class="lc-float" aria-hidden="true">' + list.map(function (it, i) {
+      var m = pic(it); if (!m) return '';
+      return '<figure class="lc-fl" data-fi="' + i + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false">' +
+        '<figcaption><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b><span>' + E([it.creator, it.year].filter(Boolean).join(', ')) + '</span></figcaption></figure>';
+    }).join('') + '</div>';
+    return '<section class="lc lc-sheet lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="' + vars + '">' +
+      '<h1 class="sr">' + E(tt) + '</h1>' + rail + '<div class="ts-main">' + tags + parts.join('') + fill + foot + '</div>' + float + '</section>';
+  };
   var COVER_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=IBM+Plex+Mono:wght@400;500';
   L.coverPage = function (ex) {
     var cp = ex.coverPage; if (!cp) return '';
@@ -421,6 +561,7 @@
       (ex.curator ? '<span class="tg">Curated by ' + E(ex.curator) + '</span>' : '') + '</div>';
     var sub = ex.subtitle ? '<p class="lc-sub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '';
     var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
+    if (cp.style === 'typeset' || cp.style === 'collage') return L.typeSheet(ex, cp);
     var open = '<section class="lc lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="--iar:' + ar.toFixed(4) + '">';
     if (cp.style === 'photo') {
       return open + '<div class="lc-bg"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></div>' +
@@ -469,11 +610,16 @@
   /* the cover's pointer behaviour: a hovered work floats its cover; titles refit when the window changes */
   L.coverWire = function (app) {
     var c = app.querySelector('#lc-cover'); if (!c) return;
-    var fit = function () { L.fit(c); L.fitFill(c); };
+    var fit = function () { if (c.classList.contains('lc-sheet')) L.fitSheet(c); else { L.fit(c); L.fitFill(c); } };
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     setTimeout(fit, 600); setTimeout(fit, 1600);
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
     var fb = c.querySelector('.lc-fill');
+    if (c.classList.contains('lc-sheet') && root.ResizeObserver) {
+      var lw = c.clientWidth, lh = c.clientHeight;
+      var ro2 = new ResizeObserver(function () { if (Math.abs(c.clientWidth - lw) > 2 || Math.abs(c.clientHeight - lh) > 2) { lw = c.clientWidth; lh = c.clientHeight; fit(); } });
+      ro2.observe(c); fb = null;
+    }
     if (fb && root.ResizeObserver) {
       /* refit whenever the box or the run changes size (a late font, the window), unless it already fits snugly */
       var ro = new ResizeObserver(function () {
@@ -482,7 +628,7 @@
       });
       ro.observe(fb); if (fb.firstElementChild) ro.observe(fb.firstElementChild);
     }
-    if (!L._fitBound) { L._fitBound = true; var tm; root.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { L.fit(document); L.fitFill(document); }, 120); }); }
+    if (!L._fitBound) { L._fitBound = true; var tm; root.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { var sh = document.querySelector('.lc-sheet'); if (sh) L.fitSheet(sh); else { L.fit(document); L.fitFill(document); } }, 120); }); }
     var fl = c.querySelector('.lc-float,.lc-bgs'); if (!fl) return;
     var show = function (i) { [].forEach.call(fl.children, function (f) { f.classList.toggle('on', f.getAttribute('data-fi') === String(i)); }); };
     var rest = fl.querySelector('.on') ? fl.querySelector('.on').getAttribute('data-fi') : null;
@@ -490,7 +636,7 @@
       a.addEventListener('mouseenter', function () { show(a.getAttribute('data-ri')); c.classList.add('hov'); });
       a.addEventListener('focus', function () { show(a.getAttribute('data-ri')); c.classList.add('hov'); });
     });
-    var reb = c.querySelector('.lc-rebus,.lc-fill');
+    var reb = c.querySelector('.lc-rebus,.lc-fill,.ts-main');
     if (reb) reb.addEventListener('mouseleave', function () { c.classList.remove('hov'); if (rest != null) show(rest); else show(-1); });
   };
 
@@ -506,6 +652,21 @@
       sec.classList.add('mg');
       sec.insertAdjacentHTML('afterbegin', '<div class="mg-run" aria-hidden="true"><span class="' + L.hk(tt) + '">Lecta, ' + E(tt) + '</span><span>' + E(med) + '</span><span>' + no + ' / ' + tot + '</span></div>');
       sec.insertAdjacentHTML('beforeend', '<div class="mg-folio" aria-hidden="true"><b>' + no + '</b><span class="' + L.hk(it.title) + '">' + E(it.title) + '</span></div>');
+    });
+  };
+
+  /* the photo page: scenes the author sized on the 12-column grid, set after the work's own page. Each picture
+     spans whole columns and whole square modules, so pictures move and grow only in steps of the grid and the
+     writing on the work's page never has to make way for them. */
+  L.photoGrid = function (app, ex) {
+    [].forEach.call(app.querySelectorAll('section[id^="s-"][data-i]'), function (sec) {
+      var i = +sec.getAttribute('data-i'), it = ex.items[i]; if (!it || !it.gridScenes || !it.gridScenes.length) return;
+      var figs = it.gridScenes.map(function (sc, k) {
+        var g = sc.grid, col = g.x ? g.x + ' / span ' + g.c : 'span ' + g.c;
+        return '<figure class="pg-f" style="grid-column:' + col + ';grid-row:span ' + g.r + ';--c:' + g.c + ';--r:' + g.r + '" data-r="up" data-d="' + (k * 60) + 'ms">' +
+          '<img referrerpolicy="no-referrer" src="' + L.esc(sc.src) + '" alt="' + L.esc(sc.caption || it.title) + '" decoding="async" loading="lazy" draggable="false"></figure>';
+      }).join('');
+      sec.insertAdjacentHTML('afterend', '<section class="pg sp" id="pg-' + i + '" data-pg="' + i + '" data-spread="photos / ' + (i + 1) + '" aria-label="' + L.esc(it.title) + ', photos"><div class="pg-grid">' + figs + '</div></section>');
     });
   };
 
@@ -584,7 +745,7 @@
     });
     /* the curation's own cover page: a style, and optionally an image the author uploads */
     var cp0 = external ? ex0.coverPage : null, cst = external ? L.coverStyle(cp0) : null, cp = cst ? {
-      style: cst, image: (cst === 'photo' || cst === 'photoindex') && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
+      style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, image: (cst === 'photo' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
       palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null
     } : null;
     var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {
@@ -597,6 +758,7 @@
       var heroId = items.some(function (i) { return i.id === ex0.heroId; }) ? ex0.heroId : (items[0] && items[0].id);
       var theme = P.buildCurationTheme(items, heroId, external && external.accentIndex != null ? external.accentIndex : state.accent);
       var hero = items.filter(function (i) { return i.id === heroId; })[0] || items[0];
+      if (cp && (cp.style === 'typeset' || cp.style === 'collage')) cp.colors = L.coverColors(cp, items, hero);
       return {
         title: String(ex0.title || '').trim() || 'Untitled', subtitle: ex0.subtitle || '', curator: ex0.curator || '',
         intro: ex0.intro ? String(ex0.intro).split(/\n{2,}/) : [],
@@ -642,6 +804,7 @@
         opts.render(ex, app);
         if (ex.coverPage) app.insertAdjacentHTML('afterbegin', L.coverPage(ex));
         L.coverWire(app);
+        L.photoGrid(app, ex);
         L.magazine(app, ex);
         document.body.classList.toggle('show-labels', !!state.labels);
         if (!L.feed) preview(ex);
@@ -659,7 +822,7 @@
         requestAnimationFrame(function () { app.classList.remove('is-loading'); });
         var tgt = root.opener || (root.parent !== root ? root.parent : null);
         if (L.feed && tgt) {
-          tgt.postMessage({ type: 'lecta:state', chips: ex.theme.chips, accentIndex: ex.theme.accentIndex, plan: L.planned || [], kinds: L.kinds || [], palettes: ex.items.map(function (i) { return { id: i.id, palette: i.palette, ar: i.cover.ar }; }) }, location.origin);
+          tgt.postMessage({ type: 'lecta:state', coverColors: ex.coverPage && ex.coverPage.colors || null, chips: ex.theme.chips, accentIndex: ex.theme.accentIndex, plan: L.planned || [], kinds: L.kinds || [], palettes: ex.items.map(function (i) { return { id: i.id, palette: i.palette, ar: i.cover.ar }; }) }, location.origin);
         }
       });
     }
