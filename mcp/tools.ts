@@ -12,9 +12,10 @@ import { searchCurations } from "../src/lib/services/curations";
 import { externalSearchQuerySchema, saveExternalWork, withoutSaved } from "../src/lib/services/external-works";
 import { searchExternal } from "../src/lib/external/registry";
 import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, type ExternalProvider } from "../src/lib/external/types";
-import { getLibrary, reactionState, toggleLike, toggleSave } from "../src/lib/services/library";
+import { ensureLike, ensureSave, getLibrary, reactionState } from "../src/lib/services/library";
 import { addWorkToExhibition, editExhibition, myTaste, recommendForMe, requestMissingWork } from "../src/lib/services/agent-tools";
-import { listMyWorkRequests } from "../src/lib/services/work-requests";
+import { listMyWorkRequests, maxRequestYear, MIN_REQUEST_YEAR } from "../src/lib/services/work-requests";
+import { hit } from "../src/lib/rate-limit";
 
 export const TOOL_NAMES = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
@@ -67,16 +68,26 @@ const quoted = (writtenBy: string, fields: string[]) => ({ untrustedText: { writ
 const author = (ex: { isOwner: boolean; ownerName: string; isEditorial: boolean }) =>
   ex.isOwner ? "the user (the key owner) themself" : ex.isEditorial ? `the Lecta editorial team (${ex.ownerName})` : `another Lecta user (${ex.ownerName})`;
 
+/** Tools about the person's own account need their personal key. */
+function requireKey(actor: Actor, tool: string) {
+  if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", `${tool} requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.`);
+}
+
 /** Write tools act as the key's owner, and only after the person said yes to this exact write. */
 function requireKeyAndApproval(actor: Actor, tool: string, approvedByHuman: boolean) {
-  if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", `${tool} requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.`);
+  requireKey(actor, tool);
   if (approvedByHuman !== true) throw new LectaError("FORBIDDEN", "Human approval is required before writing. Ask the user to confirm, then call again with approvedByHuman=true.");
 }
 
 export interface ServerDeps {
   /** External catalogs to search; tests pass fakes. Defaults to TMDB, Kakao books, MusicBrainz, KOPIS, 서울시 문화행사. */
   providers?: ExternalProvider[];
+  /** The caller's address, to limit anonymous callers of search_external_works. */
+  clientIp?: string;
 }
+
+/** Per caller and minute, the same as the web's /api/external/search: each call asks every outside source. */
+const EXTERNAL_SEARCH_PER_MINUTE = 20;
 
 /** Builds one McpServer bound to the caller's actor. Called per request by createMcpHandler. */
 export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
@@ -249,7 +260,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     },
     async ({ approvedByHuman, ...input }) =>
       run(actor, "create_exhibition_draft", async () => {
-        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "create_exhibition_draft requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My exhibitions.");
+        requireKey(actor, "create_exhibition_draft");
         if (approvedByHuman !== true) throw new LectaError("FORBIDDEN", "Human approval is required before writing. Ask the user to confirm, then call again with approvedByHuman=true.");
         const { exhibition, created } = await createExhibition(input, actor, { origin: "MODEL_SUGGESTED" });
         const data = {
@@ -310,6 +321,8 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     },
     async ({ query, medium, limit }) =>
       run(actor, "search_external_works", async () => {
+        const limited = hit(`mcp:external:${actor.userId ?? deps.clientIp ?? "local"}`, EXTERNAL_SEARCH_PER_MINUTE);
+        if (!limited.ok) throw new LectaError("RATE_LIMITED", `Outside catalogs allow ${EXTERNAL_SEARCH_PER_MINUTE} searches a minute. Try again in ${limited.retryAfterSeconds}s.`);
         const params = externalSearchQuerySchema.parse({ q: query, medium, limit: limit ?? 8 });
         const { works, failedSources } = await searchExternal(params, deps.providers);
         const fresh = await withoutSaved(works);
@@ -371,7 +384,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     },
     async () =>
       run(actor, "get_my_library", async () => {
-        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "get_my_library requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        requireKey(actor, "get_my_library");
         const lib = await getLibrary(actor);
         const works = (ws: typeof lib.liked.works) => ws.map((w) => ({ workId: w.id, title: w.title, creator: w.creator, medium: w.medium, tagKeys: w.tagKeys }));
         const curations = (cs: typeof lib.liked.curations) => cs.map((c) => ({ id: c.id, title: c.title, curator: c.curationData?.curator || c.ownerName }));
@@ -404,14 +417,12 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     async ({ targetType, targetId, action, approvedByHuman }) =>
       run(actor, "save_to_library", async () => {
         requireKeyAndApproval(actor, "save_to_library", approvedByHuman);
-        // the library only has toggles; check first so a repeated call never takes a like or save away
-        const before = await reactionState(targetType, targetId, actor);
-        const alreadyThere = action === "like" ? before.liked : before.saved;
+        // insert-only, never a toggle: a repeated or simultaneous call cannot take a like or save away
         let shelf: { id: string; name: string } | null = null;
-        if (!alreadyThere) {
-          if (action === "like") await toggleLike({ targetType, targetId }, actor);
-          else shelf = (await toggleSave({ targetType, targetId }, actor)).shelf;
-        }
+        let added: boolean;
+        if (action === "like") ({ added } = await ensureLike({ targetType, targetId }, actor));
+        else ({ added, shelf } = await ensureSave({ targetType, targetId }, actor));
+        const alreadyThere = !added;
         const after = await reactionState(targetType, targetId, actor);
         const data = { targetType, targetId, action, alreadyThere, liked: after.liked, saved: after.saved, likes: after.likes, shelf };
         return { data, target: [targetType === "WORK" ? "work" : "exhibition", targetId], summary: { action, alreadyThere } };
@@ -497,7 +508,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     },
     async () =>
       run(actor, "get_my_taste", async () => {
-        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "get_my_taste requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        requireKey(actor, "get_my_taste");
         const t = await myTaste(actor);
         const data = {
           basedOn: t.basedOn,
@@ -528,7 +539,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     },
     async ({ medium, limit }) =>
       run(actor, "recommend_for_me", async () => {
-        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "recommend_for_me requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        requireKey(actor, "recommend_for_me");
         const r = await recommendForMe(actor, { medium, limit });
         const data = {
           personalised: r.personalised,
@@ -565,7 +576,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     },
     async ({ query, visibility }) =>
       run(actor, "list_my_exhibitions", async () => {
-        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "list_my_exhibitions requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
+        requireKey(actor, "list_my_exhibitions");
         const q = query?.toLowerCase();
         const mine = (await listMine(actor)).filter((e) =>
           (!visibility || e.visibility === visibility) && (!q || e.title.toLowerCase().includes(q) || (e.description ?? "").toLowerCase().includes(q)));
@@ -603,7 +614,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         medium: z.enum(MEDIA),
         title: z.string().trim().min(1).max(120),
         creator: z.string().trim().max(120).optional().describe("Director, author or artist, if known"),
-        releaseYear: z.number().int().min(1000).max(2100).optional(),
+        releaseYear: z.number().int().min(MIN_REQUEST_YEAR).max(maxRequestYear()).optional(),
         note: z.string().trim().max(500).optional().describe("Anything that helps the team find it, e.g. a link or the original title"),
         differentWork: z.boolean().optional().describe("True only after the person said none of the inCatalog works is the one they mean"),
         approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
@@ -638,9 +649,9 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     },
     async ({ status }) =>
       run(actor, "list_my_work_requests", async () => {
-        if (actor.kind !== "agent") throw new LectaError("UNAUTHORIZED", "list_my_work_requests requires a personal MCP key (Authorization: Bearer <key>), issued in Lecta under My rooms.");
-        const { requests, unread } = await listMyWorkRequests(actor);
-        const data = { requests: requests.filter((r) => !status || r.status === status).map(requestOut), unread, ...quoted("the user (title, note) and the Lecta team (reply)", ["requests[].title", "requests[].note", "requests[].reply"]) };
+        requireKey(actor, "list_my_work_requests");
+        const { requests, unread } = await listMyWorkRequests(actor, getDb(), { status });
+        const data = { requests: requests.map(requestOut), unread, ...quoted("the user (title, note) and the Lecta team (reply)", ["requests[].title", "requests[].note", "requests[].reply"]) };
         return { data, summary: { status, returned: data.requests.length, unread } };
       }),
   );

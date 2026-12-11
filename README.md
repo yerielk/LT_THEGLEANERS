@@ -10,7 +10,7 @@ This branch (`feat/uat-editorial-mcp`) is the first-UAT MVP (2026-10-31).
 
 | Area | What you can do |
 | --- | --- |
-| Web | Magazine home, Discover (search, medium filter, selection shelf), work detail, exhibition builder with live preview, exhibition page with recommendations you can add, My exhibitions, Agent lab |
+| Web | Magazine home, Discover (search, medium filter, selection shelf), work detail, exhibition builder with live preview, exhibition page with recommendations you can add, My rooms, Agent lab |
 | Data | 132 real works (35 films, 30 series, 33 books, 34 albums) and 4 editorial sample exhibitions in PostgreSQL (Drizzle ORM, versioned migrations) |
 | Recommendation | `coldstart-v1`: deterministic, explainable cross-medium recommendations that need no user history and no API key |
 | MCP | Standalone Streamable HTTP server at `127.0.0.1:3333/mcp` with 17 tools; writes need a bearer key **and** human approval |
@@ -46,7 +46,7 @@ If you install PostgreSQL directly on Windows, start its PostgreSQL 17 service a
 | `KAKAO_CLIENT_SECRET` | Only if Client Secret is enabled in the Kakao app |
 | `KAKAO_REQUEST_EMAIL` | `true` only when the Kakao app may request `account_email` (business app) |
 | `DEMO_MODE` | `true` lets signed-out visitors save as the shared demo user (local UAT only) |
-| `LECTA_MCP_KEY` | Your personal MCP key from **My exhibitions**, used by `agent:demo` |
+| `LECTA_MCP_KEY` | Your personal MCP key from **My rooms**, used by `agent:demo` |
 | `LECTA_ADMIN_USER_IDS` | On a deployment, the user ids that may open `/agent-lab` (comma separated). Locally it is open to everyone |
 
 In Kakao Developers, enable Kakao Login, add the redirect URI `http://localhost:3000/api/auth/callback/kakao`, and turn on the consent items for nickname and profile image.
@@ -148,7 +148,7 @@ Browse work can suggest curations containing the selected works. The Curation pa
 
 - Endpoint: `POST http://127.0.0.1:3333/mcp` (Streamable HTTP, `@modelcontextprotocol/server` v2).
 - Health: `GET /health`.
-- Each request gets a fresh `McpServer` bound to the caller. `Authorization: Bearer <personal MCP key>` maps the caller to the key's owner. Signed-in users issue and revoke keys under **My exhibitions**; only a SHA-256 hash is stored. Without a valid key, the caller is anonymous.
+- Each request gets a fresh `McpServer` bound to the caller. `Authorization: Bearer <personal MCP key>` maps the caller to the key's owner. Signed-in users issue and revoke keys under **My rooms**; only a SHA-256 hash is stored. Without a valid key, the caller is anonymous.
 
 | Tool | Kind | Notes |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ Browse work can suggest curations containing the selected works. The Curation pa
 | `recommend_for_exhibition` | read | `{exhibitionId, targetMedium?, limit?, likedReasons?}` → the same engine as the web app |
 | `create_exhibition_draft` | **write** | Needs a personal MCP key **and** `approvedByHuman: true`. The draft belongs to the key's owner. Takes 2–8 existing works with no duplicates. `requestId` makes it idempotent. Always creates a private `DRAFT`. |
 | `search_curations` | read | `{query?, limit?}` → public curations matching the title, description, works, notes, tags or curator, with links. Without a query, the featured ones |
-| `search_external_works` | read | `{query, medium?, limit?}` → works not yet in Lecta from TMDB, Kakao books, MusicBrainz, KOPIS and 서울시 (whichever have keys configured). Saves nothing; a failing source is listed in `failedSources` |
+| `search_external_works` | read | `{query, medium?, limit?}` → works not yet in Lecta from TMDB, Kakao books, MusicBrainz, KOPIS and 서울시 (whichever have keys configured). Saves nothing; a failing source is listed in `failedSources`. Limited to 20 calls a minute per caller, as on the web |
 | `import_external_work` | **write** | `{source, externalId, medium, title?}` + key + `approvedByHuman: true` → adds the work to the catalog and returns its Lecta work ID. Metadata is refetched from the source, never taken from the arguments. Repeating it returns the same ID |
 | `get_my_library` | read (key) | The key owner's liked works and curations, and their shelves |
 | `save_to_library` | **write** | `{targetType: WORK\|CURATION, targetId, action: like\|save}` + key + `approvedByHuman: true`. Only adds: a repeat leaves it as it is (`alreadyThere: true`) instead of toggling it off like the web button |

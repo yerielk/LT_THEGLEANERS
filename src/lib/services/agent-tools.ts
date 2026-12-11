@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { tasteSignals } from "../schema";
 import { curationItemSchema, type CurationDocument } from "../curation/document";
@@ -31,20 +31,12 @@ async function ownExhibition(id: string, actor: Actor, db: Db): Promise<Exhibiti
 }
 
 /**
- * saveCuration records every reason in the document as the person's own. Lines an agent wrote, now or in an earlier
- * call, are marked MODEL_SUGGESTED instead, as create_exhibition_draft does, so they do not pass for the person's taste.
- * Saving the curation in the web editor makes them the person's own.
+ * saveCuration records the reasons as the person's own, except agentLines: lines an agent wrote, now or in an earlier
+ * call, are recorded MODEL_SUGGESTED in the same transaction, as create_exhibition_draft does, so they do not pass for
+ * the person's taste. Saving the curation in the web editor makes them the person's own.
  */
-async function saveAsAgent(id: string, document: CurationDocument, version: number, written: string[], actor: Actor, db: Db): Promise<ExhibitionView> {
-  const earlier = await db.select({ workId: tasteSignals.workId }).from(tasteSignals)
-    .where(and(eq(tasteSignals.exhibitionId, id), eq(tasteSignals.signalType, "CURATED"), eq(tasteSignals.origin, "MODEL_SUGGESTED")));
-  const saved = await saveCuration(id, { document, expectedVersion: version }, actor, db);
-  const agentLines = [...new Set([...earlier.map((r) => r.workId).filter((w): w is string => !!w), ...written])];
-  if (agentLines.length) {
-    await db.update(tasteSignals).set({ origin: "MODEL_SUGGESTED" })
-      .where(and(eq(tasteSignals.exhibitionId, id), eq(tasteSignals.signalType, "CURATED"), inArray(tasteSignals.workId, agentLines)));
-  }
-  return saved;
+function saveAsAgent(id: string, document: CurationDocument, version: number, written: string[], actor: Actor, db: Db): Promise<ExhibitionView> {
+  return saveCuration(id, { document, expectedVersion: version }, actor, db, { agentLines: written });
 }
 
 export interface AddWorkInput { workId: string; note?: string }

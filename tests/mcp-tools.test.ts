@@ -13,6 +13,8 @@ import { LectaError } from "../src/lib/services/errors";
 import { getExhibition, listFeatured } from "../src/lib/services/exhibitions";
 import { createCuration } from "../src/lib/services/curation-editor";
 import { resolveWorkRequest } from "../src/lib/services/work-requests";
+import { resetRateLimits } from "../src/lib/rate-limit";
+import { maxRequestYear } from "../src/lib/services/work-requests";
 import { stamp, type ExternalProvider, type ExternalWork } from "../src/lib/external/types";
 
 const agent: Actor = { userId: DEMO_USER.id, kind: "agent", label: "agent (demo)" };
@@ -35,9 +37,9 @@ const broken: ExternalProvider = {
   lookup: async () => null,
 };
 
-async function connect(actor: Actor) {
+async function connect(actor: Actor, clientIp?: string) {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  await buildServer(actor, { providers: [tmdb, broken] }).connect(serverSide);
+  await buildServer(actor, { providers: [tmdb, broken], clientIp }).connect(serverSide);
   const client = new Client({ name: "mcp-tools-test", version: "0.0.0" });
   await client.connect(clientSide);
   return client;
@@ -49,7 +51,7 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
   return { data: res.structuredContent, isError: !!res.isError };
 }
 
-beforeEach(async () => { await freshDb(); });
+beforeEach(async () => { await freshDb(); resetRateLimits(); });
 
 describe("MCP tools", () => {
   it("lists every tool, with the new ones", async () => {
@@ -79,6 +81,15 @@ describe("MCP tools", () => {
     expect(res.data.works).toHaveLength(1);
     expect(res.data.works[0]).toMatchObject({ source: "TMDB", externalId: "movie:11423", title: "살인의 추억", attribution: expect.stringContaining("TMDB") });
     expect(res.data.failedSources).toEqual([expect.objectContaining({ source: "KAKAO_BOOK", code: "SERVICE_UNAVAILABLE" })]);
+  });
+
+  it("search_external_works is limited per caller, like the web's outside search", async () => {
+    const client = await connect(anon, "203.0.113.7");
+    for (let i = 0; i < 20; i++) expect((await call(client, "search_external_works", { query: "살인의 추억" })).isError).toBe(false);
+    const limited = await call(client, "search_external_works", { query: "살인의 추억" });
+    expect(limited.data.error).toMatchObject({ code: "RATE_LIMITED", retryable: true });
+    // another caller has its own budget
+    expect((await call(await connect(anon, "203.0.113.8"), "search_external_works", { query: "살인의 추억" })).isError).toBe(false);
   });
 
   it("import_external_work needs a key and approval, then gives a Lecta work ID that the catalog tools know", async () => {
@@ -119,13 +130,17 @@ describe("MCP tools", () => {
     // a repeat (an agent retrying) must not take the like away, as the web toggle would
     const repeat = await call(client, "save_to_library", { ...like, approvedByHuman: true });
     expect(repeat.data).toMatchObject({ liked: true, alreadyThere: true, likes: 1 });
+    // two calls at once (a retry racing the first) must not cancel each other out either
+    const both = await Promise.all([1, 2].map(() => call(client, "save_to_library", { targetType: "WORK", targetId: "w_book_norwegian_wood", action: "like", approvedByHuman: true })));
+    expect(both.map((r) => r.data.liked)).toEqual([true, true]);
+    expect(both.filter((r) => r.data.alreadyThere === false)).toHaveLength(1);
 
     const [curation] = await listFeatured(anon);
     const saved = await call(client, "save_to_library", { targetType: "CURATION", targetId: curation.id, action: "save", approvedByHuman: true });
     expect(saved.data).toMatchObject({ saved: true, alreadyThere: false, shelf: { name: "보관함" } });
 
     const lib = await call(client, "get_my_library");
-    expect(lib.data.liked.works.map((w: { workId: string }) => w.workId)).toEqual(["w_book_stoner"]);
+    expect(lib.data.liked.works.map((w: { workId: string }) => w.workId).sort()).toEqual(["w_book_norwegian_wood", "w_book_stoner"]);
     const shelf = lib.data.shelves.find((s: { isDefault: boolean }) => s.isDefault);
     expect(shelf.curations.map((c: { id: string }) => c.id)).toEqual([curation.id]);
 
@@ -275,6 +290,9 @@ describe("MCP tools for shaping a curation and reading taste", () => {
     const ask = { medium: "FILM", title: "우리들", creator: "윤가은", releaseYear: 2016, note: "독립영화" };
     expect((await call(await connect(anon), "request_missing_work", { ...ask, approvedByHuman: true })).data.error.code).toBe("UNAUTHORIZED");
     expect((await call(await connect(anon), "list_my_work_requests")).data.error.code).toBe("UNAUTHORIZED");
+    // the tool takes the same latest year as the service, so a far-future year fails at the tool with a clear reason
+    const tooLate = await call(await connect(agent), "request_missing_work", { ...ask, releaseYear: maxRequestYear() + 1, approvedByHuman: true });
+    expect(tooLate.isError).toBe(true);
     const client = await connect(agent);
     expect((await call(client, "request_missing_work", { ...ask, approvedByHuman: false })).data.error.code).toBe("FORBIDDEN");
 

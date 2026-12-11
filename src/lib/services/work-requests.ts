@@ -17,13 +17,18 @@ import type { Actor } from "./actor";
 import { getWork, getWorksByIds, type WorkView } from "./works";
 import { refreshInferredTags } from "./inferred-tags";
 
+export type WorkRequestStatus = (typeof workRequests.$inferSelect)["status"];
+
 /** Unanswered requests one person may have open at a time. */
 export const MAX_PENDING = 20;
 
 const plain = (max: number) =>
   z.string().max(max).transform((s) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim());
 const optionalText = (max: number) => plain(max).optional().transform((s) => s || null);
-const year = z.coerce.number().int().min(1000).max(new Date().getFullYear() + 5);
+/** The latest release year a request may name. The MCP tool uses the same bounds. */
+export const MIN_REQUEST_YEAR = 1000;
+export const maxRequestYear = () => new Date().getFullYear() + 5;
+const year = z.coerce.number().int().min(MIN_REQUEST_YEAR).refine((y) => y <= maxRequestYear(), { message: "Release year is too far ahead" });
 const optionalYear = z.union([year, z.literal("").transform(() => null), z.null()]).optional().transform((y) => y ?? null);
 const httpsUrl = z.string().trim().max(500).url().refine((u) => u.startsWith("https://"), "https 주소만 쓸 수 있어요");
 
@@ -129,9 +134,12 @@ export async function createWorkRequest(input: unknown, actor: Actor, db: Db = g
 }
 
 /** The requester's own requests, newest first, with how many answers they have not seen yet. */
-export async function listMyWorkRequests(actor: Actor, db: Db = getDb()): Promise<{ requests: WorkRequestView[]; unread: number }> {
+export async function listMyWorkRequests(actor: Actor, db: Db = getDb(), opts: { status?: WorkRequestStatus } = {}): Promise<{ requests: WorkRequestView[]; unread: number }> {
   if (!actor.userId) return { requests: [], unread: 0 };
-  const rows = await db.select().from(workRequests).where(eq(workRequests.userId, actor.userId)).orderBy(desc(workRequests.createdAt)).limit(50);
+  const mine = eq(workRequests.userId, actor.userId);
+  // filtered in the query, so an old answer is still found once a person has more than 50 requests
+  const rows = await db.select().from(workRequests).where(opts.status ? and(mine, eq(workRequests.status, opts.status)) : mine)
+    .orderBy(desc(workRequests.createdAt)).limit(50);
   const requests = await toViews(rows, db);
   return { requests, unread: requests.filter((r) => r.unread).length };
 }
