@@ -7,6 +7,7 @@ import { createMusicBrainz, genresOf } from "../src/lib/external/musicbrainz";
 import { stamp, type ExternalWork } from "../src/lib/external/types";
 import { importExternalWorks, refreshExpiredWorks } from "../src/lib/services/external-works";
 import { refreshInferredTags } from "../src/lib/services/inferred-tags";
+import { getWork, searchWorks } from "../src/lib/services/works";
 import { works, workTags } from "../src/lib/schema";
 
 const NOW = new Date("2026-12-05T00:00:00.000Z");
@@ -87,5 +88,20 @@ describe("genre labels as taste evidence", () => {
     expect(await refreshExpiredWorks({ db, providers: [tmdb], now: () => new Date("2027-04-01T00:00:00.000Z") })).toEqual({ refreshed: 1, failed: 0 });
     const [row] = await db.select().from(works).where(eq(works.externalId, "movie:7"));
     expect((await db.select().from(workTags).where(eq(workTags.workId, row.id))).map((t) => t.tagKey)).toEqual(["dark", "unsettling"]);
+  });
+});
+
+describe("genres as facts on the work", () => {
+  it("shows a work's genres once each, falls back to the event's genre, and finds works by genre", async () => {
+    const db = await freshDb();
+    await importExternalWorks([
+      work({ source: "TMDB", externalId: "movie:9", medium: "FILM", title: "Arrival", genres: ["Action", "Science Fiction", "action"] }),
+      work({ source: "KOPIS", externalId: "PF2", medium: "PERFORMANCE", event: { venue: null, startDate: null, endDate: null, genre: "연극", workTitle: null } }),
+    ], db);
+    const [film] = await db.select().from(works).where(eq(works.externalId, "movie:9"));
+    const [play] = await db.select().from(works).where(eq(works.externalId, "PF2"));
+    expect((await getWork(film.id, db)).genres).toEqual(["Action", "Science Fiction"]);
+    expect((await getWork(play.id, db)).genres).toEqual(["연극"]);
+    expect((await searchWorks({ q: "action" }, db)).works.map((w) => w.id)).toContain(film.id);
   });
 });
