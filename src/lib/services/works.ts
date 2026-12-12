@@ -34,6 +34,8 @@ export interface WorkView {
   source: { name: string; url: string | null; note: string; attribution: string | null };
   /** Venue, dates and genre of a performance or exhibition. null for everything else. */
   event: Row["event"];
+  /** The source's genre labels, as the source wrote them. Facts about the work, unlike tags. */
+  genres: string[];
   tags: WorkTagView[];
   tagKeys: string[];
 }
@@ -56,6 +58,13 @@ function sourceOf(r: Row) {
         ? "Metadata verified against the external source."
         : "Title, creator and year entered by the team (CURATED). Tags are the team's curated interpretation.",
   };
+}
+
+/** Genre labels without repeats; a performance or exhibition saved before genres were kept still has its event's genre. */
+function genresOf(r: Row): string[] {
+  const seen = new Map<string, string>();
+  for (const g of [...(r.genres ?? []), r.event?.genre]) if (g?.trim() && !seen.has(normalize(g))) seen.set(normalize(g), g.trim());
+  return [...seen.values()];
 }
 
 function toView(r: Row, tags: WorkTagView[]): WorkView {
@@ -83,6 +92,7 @@ function toView(r: Row, tags: WorkTagView[]): WorkView {
     metadataStatus: r.metadataStatus,
     source: sourceOf(r),
     event: r.event,
+    genres: genresOf(r),
     tags,
     tagKeys: tags.map((t) => t.key),
   };
@@ -121,7 +131,7 @@ export async function getWork(id: string, db: Db = getDb()): Promise<WorkView> {
   return w;
 }
 
-/** Search title and creator text together with weighted vocabulary tag similarity. `tag` keeps only works carrying that tag. */
+/** Search title, creator and genre text together with weighted vocabulary tag similarity. `tag` keeps only works carrying that tag. */
 export async function searchWorks(
   params: { q?: string; medium?: Medium; tag?: string; limit?: number },
   db: Db = getDb(),
@@ -144,6 +154,7 @@ export async function searchWorks(
           : fields[0].includes(q) || fields[1].includes(q) ? 8 : 0;
         const creatorScore = fields[2] === q ? 10 : fields[2].includes(q) ? 6 : 0;
         const synopsisScore = normalize(w.synopsis ?? "").includes(q) ? 1.5 : 0;
+        const genreScore = w.genres.some((g) => normalize(g) === q) ? 7 : 0;
 
         const workTags = new Map<string, number>();
         for (const tag of w.tags) workTags.set(tag.key, Math.max(workTags.get(tag.key) ?? 0, Math.max(0, Math.min(1, tag.weight))));
@@ -156,7 +167,7 @@ export async function searchWorks(
         }
         const averageTagFit = queryTagTotal ? weightedFit / queryTagTotal : 0;
         const tagScore = (bestTagFit * 0.65 + averageTagFit * 0.35) * 8;
-        const s = Math.max(titleScore, creatorScore, synopsisScore, tagScore >= 1.8 ? tagScore : 0);
+        const s = Math.max(titleScore, creatorScore, synopsisScore, genreScore, tagScore >= 1.8 ? tagScore : 0);
         return { w, s };
       })
       .filter((x) => x.s > 0)
