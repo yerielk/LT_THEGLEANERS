@@ -1,4 +1,4 @@
-import { extractTagsFromText, normalize, TAGS } from "./tags";
+import { extractIntentTags, normalize, TAGS } from "./tags";
 
 const RELATED_SEARCH_TAGS: Array<[string, string, number]> = [
   ["memory", "wistful", 0.65], ["memory", "vintage", 0.3], ["memory", "lingering_emotion", 0.4],
@@ -54,7 +54,7 @@ function textSimilarity(left: string, right: string): number {
 export function queryTagWeights(query: string, minFuzzyScore = 0): Map<string, number> {
   const normalized = normalizedSearchQuery(query);
   const direct = new Map<string, number>();
-  for (const match of [...extractTagsFromText(query), ...extractTagsFromText(normalized)]) direct.set(match.key, 1);
+  for (const match of [...extractIntentTags(query), ...extractIntentTags(normalized)]) direct.set(match.key, 1);
 
   if (!direct.size) {
     const tokens = normalized.split(" ").filter((token) => token.length >= 3);

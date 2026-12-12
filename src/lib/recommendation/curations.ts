@@ -2,7 +2,7 @@ import { getDb, type Db } from "../db";
 import { allWorks, getWorksByIds, type WorkView } from "../services/works";
 import { listMine, listVisibleForRecommendations, type ExhibitionView } from "../services/exhibitions";
 import type { Actor } from "../services/actor";
-import { TAG_BY_KEY, extractTagsFromText } from "./tags";
+import { TAG_BY_KEY, extractIntentTags } from "./tags";
 
 export type CurationMatch = "included_work" | "keyword" | "content_similarity";
 type RecommendationWork = Pick<WorkView, "id" | "title" | "creator" | "medium" | "releaseYear" | "coverTone" | "artwork">;
@@ -95,7 +95,7 @@ function reasonsFor(keys: string[], matchedWorks: number) {
 export async function recommendCurations(input: { q?: string; workIds?: string[]; limit?: number }, actor: Actor, db: Db = getDb()) {
   const q = (input.q ?? "").trim().slice(0, 80);
   const workIds = [...new Set((input.workIds ?? []).slice(0, 8))];
-  const searchTagKeys = [...new Set(extractTagsFromText(q).map((match) => match.key))];
+  const searchTagKeys = [...new Set(extractIntentTags(q).map((match) => match.key))];
   if (!workIds.length) return { recommendations: [], embeddingAvailable: false };
 
   const [selectedWorks, catalog, views, personalCurations] = await Promise.all([
