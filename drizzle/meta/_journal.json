@@ -71,6 +71,13 @@
       "when": 1797000000001,
       "tag": "0009_temporary_curation_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797000481840,
+      "tag": "0010_reconcile_legacy_migration_order",
+      "breakpoints": true
     }
   ]
 }

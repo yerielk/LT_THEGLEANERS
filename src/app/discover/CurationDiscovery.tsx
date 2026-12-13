@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "next-view-transitions";
 import { CurationCover, curationDisplayTitle } from "@/components/CurationCover";
 import { CurationWorkShelf } from "@/components/CurationWorkShelf";
+import { WorkImage } from "@/components/WorkImage";
 import type { CoverWork } from "@/components/WorkCover";
 import type { CoverLike } from "@/lib/curation/card-cover";
 import { CurationWorkPreviews } from "./CurationSearchResults";
@@ -46,6 +47,9 @@ function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onTog
   onLeave: () => void;
   cardRef: (element: HTMLElement | null) => void;
 }) {
+  const [hoveredWorkIndex, setHoveredWorkIndex] = useState<number | null>(null);
+  const workCount = item.items.length;
+
   const face = <>
     <CurationCover number={item.number} title={item.title} works={item.items} cover={item.cover} curator={item.ownerName} className="curation-popular-cover" />
     <span className={`curation-popular-caption${listLayout ? " curation-search-copy" : ""}`}>
@@ -60,10 +64,71 @@ function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onTog
     ref={cardRef}
     className={`curation-popular-item${expanded ? " is-expanded" : ""}${listLayout ? " curation-search-card is-row-layout" : ""}`}
     onMouseEnter={hoverSupported && item.items.length ? onEnter : undefined}
-    onMouseLeave={hoverSupported && item.items.length ? onLeave : undefined}
+    onMouseLeave={hoverSupported && item.items.length ? () => {
+      setHoveredWorkIndex(null);
+      onLeave();
+    } : undefined}
     onFocus={hoverSupported && item.items.length ? onEnter : undefined}
+    onBlur={hoverSupported && item.items.length ? (event) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onLeave();
+    } : undefined}
   >
-    {hoverSupported || listLayout
+    {hoverSupported && !listLayout
+      ? <div className="curation-popular-face curation-popular-hover-face">
+          <span className="curation-popular-cover-stage">
+            <Link className="curation-popular-cover-link" href={`/exhibitions/${item.id}`} aria-label={`${curationDisplayTitle(item.title)}, curation`}>
+              <CurationCover number={item.number} title={item.title} works={item.items} cover={item.cover} curator={item.ownerName} className="curation-popular-cover" />
+            </Link>
+            <span className="curation-popular-panorama" role="group" aria-label="Works in this curation">
+              <span className={`curation-popular-panorama-artwork-layer${hoveredWorkIndex !== null ? " has-selection" : ""}`}>
+                {item.items.map(({ workId, work }, index) => {
+                  const selected = index === hoveredWorkIndex;
+                  const layoutIndex = hoveredWorkIndex ?? (workCount - 1) / 2;
+                  const relative = workCount > 1 ? (index - layoutIndex) / (workCount - 1) : 0;
+                  const spread = relative * 64;
+                  const arcDrop = relative * relative * 8;
+                  return <span
+                    key={workId}
+                    className={`curation-popular-panorama-work${selected ? " is-active" : ""}`}
+                    style={{ left: `calc(50% + ${spread}%)`, top: selected ? "36%" : "43%", width: selected ? "50%" : "32%", height: selected ? "56%" : "48%", transform: `translate(-50%, ${arcDrop}cqw) rotate(${relative * 6}deg)`, zIndex: selected ? workCount + 1 : index + 1 }}
+                    aria-hidden="true"
+                  ><WorkImage work={work} mini /></span>;
+                })}
+              </span>
+              <span className="curation-popular-panorama-hit-map" role="group" aria-label="Works in this curation">
+                {item.items.map(({ workId, work }, index) => {
+                  const originalRelative = workCount > 1 ? (index - (workCount - 1) / 2) / (workCount - 1) : 0;
+                  const hitWidth = workCount > 1 ? Math.min(32, 64 / (workCount - 1)) : 32;
+                  return <Link
+                    key={workId}
+                    className="curation-popular-panorama-work-target"
+                    href={`/works/${workId}`}
+                    tabIndex={expanded ? undefined : -1}
+                    aria-label={`${work.title}, details`}
+                    style={{ left: `calc(50% + ${originalRelative * 64}%)`, width: `${hitWidth}%` }}
+                    onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredWorkIndex(index); }}
+                    onPointerLeave={(event) => {
+                      if (event.pointerType === "mouse") {
+                        const next = event.relatedTarget;
+                        if (!(next instanceof Element && next.closest(".curation-popular-panorama-work-target"))) setHoveredWorkIndex(null);
+                      }
+                    }}
+                    onFocus={() => setHoveredWorkIndex(index)}
+                    onBlur={(event) => {
+                      if (!event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null)) setHoveredWorkIndex(null);
+                    }}
+                  ><span aria-hidden="true" /></Link>;
+                })}
+              </span>
+            </span>
+          </span>
+          <span className={`curation-popular-caption${listLayout ? " curation-search-copy" : ""}`}>
+            <Link href={`/exhibitions/${item.id}`} className="curation-popular-name">{curationDisplayTitle(item.title)}</Link>
+            {item.description && <span className="curation-popular-lede">{item.description}</span>}
+            <span className="curation-popular-meta">{item.ownerName !== "unknown" ? `${item.ownerName} / ` : ""}{item.items.length} works</span>
+          </span>
+        </div>
+      : hoverSupported || listLayout
       ? <Link className={`curation-popular-face${listLayout ? " curation-search-main" : ""}`} href={`/exhibitions/${item.id}`}>{face}</Link>
       : <button className={`curation-popular-face${listLayout ? " curation-search-main" : ""}`} type="button" aria-expanded={expanded} onClick={onToggle}>{face}</button>}
     {listLayout && item.items.length > 0 && <CurationWorkPreviews
@@ -185,7 +250,7 @@ function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSuppo
                   else cardRefs.current.delete(item.id);
                 }}
               />)}
-              {!listLayout && <div
+              {!listLayout && !hoverSupported && <div
                 className={`curation-popular-details${rowExpandedItem ? ` is-open at-${rowExpandedIndex + 1}` : ""}`}
                 aria-hidden={!rowExpandedItem}
               >
