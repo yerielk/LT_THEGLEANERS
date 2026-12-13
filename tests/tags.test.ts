@@ -22,6 +22,15 @@ describe("tag extraction from free text", () => {
     expect(keys("서로를 대하는 태도")).not.toContain("long_haul");
   });
 
+  it("does not take everyday words in synopses for themes", () => {
+    expect(keys("몸을 숨기던 킴은 끝내 납치되고")).not.toContain("body");
+    expect(keys("어느 날 낯선 여자 폭스가 나타나")).not.toContain("alienation");
+    expect(keys("사촌의 집에 머물던 에드먼드와 루시")).not.toContain("belonging");
+    expect(keys("죽은 시인의 사회 [대학로]")).not.toContain("school");
+    expect(keys("현재는 대학에서 문학을 가르치고 있다")).not.toContain("school");
+    expect(keys("옆집에 대학생 사교클럽이 들어오고")).toContain("school");
+  });
+
   it("matches a Korean word carrying two particles", () => {
     expect(keys("혼자만의 시간")).toContain("solitude");
     expect(keys("바다에서도 기억에는")).toEqual(["memory", "sea"]);
@@ -29,7 +38,7 @@ describe("tag extraction from free text", () => {
 
   it("still matches Korean words followed by particles and endings", () => {
     expect(keys("아련한 기억이 오래 남는 영화")).toEqual(["lingering_emotion", "memory", "wistful"]);
-    expect(keys("집에 돌아가는 길")).toContain("belonging");
+    expect(keys("고향에 돌아가는 길")).toContain("belonging");
     expect(keys("몽환적인 사운드")).toEqual(["dreamy", "sonic_texture"]);
     expect(keys("부모님과 친구들")).toEqual(["family", "friendship"]);
     expect(keys("불안감이 감도는")).toContain("unsettling");
