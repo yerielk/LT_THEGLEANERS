@@ -1,5 +1,6 @@
 name: refresh-metadata
 # Sources whose terms forbid keeping metadata (TMDB 90 days, Kakao books 1 day) are refetched once a day.
+# Then cover colours are sampled for works that have none (moved here from the deploy, see deploy/remote-refresh.sh).
 on:
   schedule:
     - cron: "0 18 * * *"      # 03:00 KST

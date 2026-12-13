@@ -1,0 +1,1 @@
+ALTER TABLE "works" ADD COLUMN "palette_failed_at" timestamp with time zone;

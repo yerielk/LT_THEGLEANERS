@@ -104,6 +104,8 @@ export const works = pgTable("works", {
   coverTone: text("cover_tone"),
   /** Dominant colours of the artwork, most present first. Filled by scripts/extract-palettes.ts or the editor preview. */
   palette: jsonb("palette").$type<{ hex: string; weight: number }[]>(),
+  /** When scripts/extract-palettes.ts last failed to read the artwork. It skips the work for a while after. */
+  paletteFailedAt: ts("palette_failed_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 }, (t) => [

@@ -8,7 +8,7 @@ dc() { docker compose -f docker-compose.prod.yml --env-file .env.production "$@"
 task() { dc run --rm -T mcp npm run "$@" </dev/null; }
 dc up -d --build </dev/null
 task db:setup                           # 여러 번 실행해도 안전
-# 추천과 표지 색에 쓰는 보조 데이터. 실패해도 배포는 계속한다 (다음 배포에서 이어서 채움)
+# 추천에 쓰는 보조 데이터 (30초 안팎). 실패해도 배포는 계속한다 (다음 배포에서 이어서 채움)
+# 표지 색 추출은 이미지 호스트를 기다리느라 오래 걸려서 배포가 아니라 매일 refresh 에서 돈다 (remote-refresh.sh)
 task tags:backfill || echo "tags:backfill skipped"
-task palettes:extract -- 400 || echo "palettes:extract skipped"
 docker image prune -f                   # 빌드마다 쌓이는 이전 이미지 정리 (디스크 보호)
