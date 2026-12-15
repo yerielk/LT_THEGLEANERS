@@ -1,0 +1,15 @@
+output "instance_id" {
+  value = aws_instance.web.id
+}
+
+output "instance_arn" {
+  value = aws_instance.web.arn
+}
+
+output "backup_bucket" {
+  value = aws_s3_bucket.backups.bucket
+}
+
+output "ssm_log_group" {
+  value = aws_cloudwatch_log_group.ssm.name
+}
