@@ -179,3 +179,44 @@ aws ec2 delete-volume --volume-id $VOL
 aws ec2 describe-instances --filters Name=tag:Name,Values=lecta-restore-drill \
   Name=instance-state-name,Values=running,pending --query 'length(Reservations)'   # 0
 ```
+
+## 3단계: SSH 없는 배포 (OIDC + SSM)
+
+GitHub Actions가 SSH 키 대신 OIDC로 `lecta-github-deploy` 역할을 맡아 SSM Run Command로 배포한다. 역할은 `main` 브랜치에서 돈 워크플로만 맡을 수 있다. 역할 ARN과 인스턴스 ID는 비밀이 아니라서 워크플로 파일에 그대로 적혀 있다. 이 PR은 2단계의 SSM 등록이 확인된 뒤에 머지한다.
+
+1. 로컬에서 apply한다. OIDC 공급자, 역할, 인라인 정책이 추가만 된다.
+
+```bash
+cd infra/prod
+terraform plan     # 추가만 있고 change, destroy는 0
+terraform apply
+```
+
+2. 출력된 역할 ARN이 워크플로에 적힌 값과 같은지 확인한다.
+
+```bash
+terraform output github_deploy_role_arn
+# "arn:aws:iam::478715310167:role/lecta-github-deploy"
+```
+
+3. 서버가 SSM에 Online인지 다시 확인한 뒤 이 PR을 머지한다.
+
+```bash
+aws ssm describe-instance-information \
+  --query 'InstanceInformationList[].[InstanceId,PingStatus]' --output text
+# i-019341bc049beddda	Online
+```
+
+4. 머지 후 확인한다.
+
+- push로 시작된 `test-and-deploy`가 초록이다.
+- Actions 탭에서 `test-and-deploy`를 수동으로 한 번 더 돌려 초록이다. 배포는 모두 두 번 확인한다.
+- `refresh-metadata`를 수동으로 한 번 돌려 초록이다.
+- CloudWatch Logs `/lecta/ssm`에 `<CommandId>/i-019341bc049beddda/aws-runShellScript/stdout` 스트림이 생기고 배포 출력이 쌓인다.
+
+```bash
+aws logs describe-log-streams --log-group-name /lecta/ssm \
+  --order-by LastEventTime --descending --max-items 3 --query 'logStreams[].logStreamName'
+```
+
+실패하면 이 PR을 revert한다. SSH 배포 워크플로로 돌아가고 SSH 키 시크릿(`DEPLOY_HOST`, `DEPLOY_SSH_KEY`)은 그대로 남아 있다. 22번 포트는 이 단계에서 닫지 않는다.
