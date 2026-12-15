@@ -76,10 +76,10 @@ dc run --rm -T mcp npm run catalog:dedupe </dev/null
 dc run --rm -T mcp npm run catalog:dedupe -- --apply </dev/null
 ```
 
-매일 백업(crontab 예시, 7일 보관):
+매일 백업: 서버 crontab이 04:00(KST)에 `deploy/backup-db.sh`를 실행해 DB 덤프를 S3(`lecta-backups-478715310167`, 30일 보관)에 올린다. 디스크 전체는 EBS 스냅샷으로 매일 7개를 보관한다. 설정과 복구 절차는 `infra/README.md` 2단계에 있다.
 
 ```bash
-0 4 * * * cd ~/LT_THEGLEANERS && docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres pg_dump -U lecta lecta | gzip > ~/backups/lecta-$(date +\%F).sql.gz && find ~/backups -name 'lecta-*.sql.gz' -mtime +7 -delete
+0 19 * * * $HOME/LT_THEGLEANERS/deploy/backup-db.sh >> $HOME/backup-db.log 2>&1   # 서버 시간대가 UTC일 때
 ```
 
 ## 알아둘 점
