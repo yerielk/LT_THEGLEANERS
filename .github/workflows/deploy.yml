@@ -22,16 +22,20 @@ jobs:
   deploy:
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:                      # 비밀이 아니라서 그대로 적는다
+      AWS_DEPLOY_ROLE_ARN: arn:aws:iam::478715310167:role/lecta-github-deploy
+      DEPLOY_INSTANCE_ID: i-019341bc049beddda
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy over SSH
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy ubuntu@"$HOST" 'bash -s' < deploy/remote-deploy.sh
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-2
+          role-duration-seconds: 7200
+      - name: Deploy over SSM
+        run: deploy/ssm-run.sh remote-deploy.sh 1800
       - name: Health check
         run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://${{ secrets.DEPLOY_DOMAIN }}/api/health"

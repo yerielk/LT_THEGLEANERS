@@ -13,3 +13,7 @@ output "backup_bucket" {
 output "ssm_log_group" {
   value = aws_cloudwatch_log_group.ssm.name
 }
+
+output "github_deploy_role_arn" {
+  value = aws_iam_role.github_deploy.arn
+}
