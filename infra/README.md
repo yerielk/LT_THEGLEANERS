@@ -1,0 +1,181 @@
+# Lecta 인프라 런북
+
+운영 서버(EC2 한 대)와 그 주변 자원을 Terraform으로 관리한다. 설계와 이유는 `docs/superpowers/specs/2026-12-16-aws-terraform-infra-design.md`에 있다.
+
+- `bootstrap/`: Terraform 상태를 담을 S3 버킷 하나. 이 폴더의 상태는 로컬 파일(`bootstrap/terraform.tfstate`)이고 커밋하지 않는다. 잃어버리면 `terraform import aws_s3_bucket.tfstate lecta-tfstate-478715310167`부터 다시 가져온다.
+- `prod/`: 나머지 전부. 상태는 위 버킷에 있다.
+
+`plan`과 `apply`는 사람이 로컬에서 직접 한다. CI는 Terraform을 실행하지 않는다.
+
+## 사전 준비
+
+| 할 일 | 명령 | 성공이면 보이는 것 |
+|---|---|---|
+| Terraform 설치 | `brew tap hashicorp/tap && brew install hashicorp/tap/terraform` | `terraform version`이 1.17 이상 |
+| Session Manager 플러그인 설치 | `brew install --cask session-manager-plugin` | `session-manager-plugin --version`이 버전 번호를 출력 |
+| AWS 로그인 | `aws login --profile lecta` 후 `export AWS_PROFILE=lecta` | `aws sts get-caller-identity`의 `Arn`이 `...:user/hanjoon` |
+| hanjoon MFA 등록 | 콘솔: IAM, 사용자, hanjoon, 보안 자격 증명, MFA 디바이스 할당 | 같은 화면에 MFA 디바이스 1개 |
+
+`aws login` 세션은 12시간 유효하고, 90일 동안은 브라우저 없이 갱신된다. 아래 명령은 모두 `AWS_PROFILE=lecta`가 설정된 셸에서 실행한다.
+
+## 0단계: 상태 버킷
+
+```bash
+cd infra/bootstrap
+terraform init
+terraform plan     # 4 to add, 0 to change, 0 to destroy
+terraform apply
+```
+
+확인:
+
+```bash
+aws s3api get-bucket-versioning --bucket lecta-tfstate-478715310167
+# "Status": "Enabled"
+```
+
+## 1단계: 기존 자원 가져오기와 새 자원 만들기
+
+콘솔에서 만든 인스턴스, 고정 IP, 보안 그룹과 규칙 6개를 Terraform 관리로 가져오고, 같은 apply에서 2단계의 백업 버킷, 스냅샷 정책, 서버 역할, 로그 그룹을 만든다. `infra/prod`에 두 단계의 코드가 함께 있어서 plan도 한 번에 나온다.
+
+```bash
+cd infra/prod
+terraform init
+terraform plan
+```
+
+plan에서 확인할 것:
+
+- 마지막 줄이 `Plan: 9 to import, 13 to add, 9 to change, 0 to destroy.`
+- `must be replaced`와 `destroy`가 한 군데도 없다. 하나라도 있으면 **apply하지 않는다.** 코드 값을 `aws ec2 describe-...` 결과와 맞춘 뒤 다시 plan한다.
+- 가져오는 9개 중 `aws_instance.web`을 뺀 8개는 `tags_all`의 두 태그(`Project`, `ManagedBy`)만 바뀐다. 보안 그룹에는 `revoke_rules_on_delete = false`가 더 보이는데, Terraform 상태에만 저장되는 설정이라 AWS에 보내는 변경이 없다.
+- `aws_instance.web`은 `iam_instance_profile = "lecta-web"`, 태그 `Backup = "daily"`, `tags_all`의 세 태그, `user_data_replace_on_change = false`(상태에만 저장)만 바뀐다. 역할 연결과 태그는 재부팅 없이 바뀐다.
+
+```bash
+terraform apply
+curl -fsS https://<도메인>/api/health          # 200
+aws ec2 describe-instances --instance-ids i-019341bc049beddda \
+  --query 'Reservations[0].Instances[0].State.Name'   # "running"
+```
+
+apply 후 `terraform plan`을 한 번 더 하면 `No changes.`가 나와야 한다.
+
+## 2단계: 백업
+
+### 2-1. 서버 역할 확인 (SSM 등록)
+
+백업 버킷, 스냅샷 정책, 서버 역할은 1단계 apply에서 만들어졌다. 여기서는 서버가 새 역할로 SSM에 붙었는지 확인한다. 보통 apply 후 몇 분 안에 나타난다.
+
+```bash
+aws ssm describe-instance-information \
+  --query 'InstanceInformationList[].[InstanceId,PingStatus]' --output text
+# i-019341bc049beddda	Online
+```
+
+10분이 지나도 안 보이면 SSH로 들어가 에이전트를 다시 시작한다.
+
+```bash
+sudo snap restart amazon-ssm-agent
+```
+
+등록되면 SSH 없이 셸이 열리는지 확인한다.
+
+```bash
+aws ssm start-session --target i-019341bc049beddda
+sudo -iu ubuntu      # 세션은 ssm-user로 열린다
+```
+
+### 2-2. 매일 DB 덤프 (cron)
+
+`deploy/backup-db.sh`가 main에 머지된 뒤 진행한다. 서버는 main을 받아 그 스크립트를 실행한다.
+
+```bash
+aws ssm start-session --target i-019341bc049beddda
+sudo -iu ubuntu
+cd ~/LT_THEGLEANERS && git pull --ff-only
+
+timedatectl | grep 'Time zone'        # UTC면 아래 cron 식을 그대로 쓴다
+sudo snap install aws-cli --classic
+aws sts get-caller-identity           # Arn에 assumed-role/lecta-web 이 보이면 서버 역할로 동작 중
+
+crontab -l                            # 예전 로컬 백업 줄(~/backups 로 gzip)이 있으면 아래에서 함께 지운다
+crontab -e
+# 추가할 줄 (UTC 19:00 = KST 04:00)
+# 0 19 * * * $HOME/LT_THEGLEANERS/deploy/backup-db.sh >> $HOME/backup-db.log 2>&1
+
+deploy/backup-db.sh                   # 한 번 수동 실행
+# backup-db: uploaded postgres/lecta-2026-12-17.dump (NNNNN bytes)
+```
+
+서버 역할은 업로드만 할 수 있어서 서버에서는 버킷 목록을 볼 수 없다. 확인은 로컬에서 한다.
+
+```bash
+aws s3 ls s3://lecta-backups-478715310167/postgres/
+```
+
+### 2-3. 복구 훈련 (2단계 완료 조건)
+
+**덤프 복구.** 로컬 개발용 DB를 건드리지 않도록 새 DB(`lecta_restore`)에 넣는다.
+
+```bash
+D=lecta-$(TZ=Asia/Seoul date +%F).dump
+aws s3 cp s3://lecta-backups-478715310167/postgres/$D /tmp/$D
+npm run db:up
+docker compose exec -T postgres createdb -U lecta lecta_restore
+docker compose exec -T postgres pg_restore -U lecta -d lecta_restore --no-owner < /tmp/$D
+docker compose exec -T postgres psql -U lecta -d lecta_restore -tAc "select count(*) from works"
+```
+
+운영 행 수와 비교한다(SSM 세션 안, ubuntu 사용자). 덤프 뒤에 refresh가 돌았으면 조금 다를 수 있다.
+
+```bash
+cd ~/LT_THEGLEANERS && docker compose -f docker-compose.prod.yml --env-file .env.production \
+  exec -T postgres psql -U lecta -d lecta -tAc "select count(*) from works"
+```
+
+끝나면 `docker compose exec -T postgres dropdb -U lecta lecta_restore`와 `rm /tmp/$D`로 정리한다.
+
+**스냅샷 복구.** 1단계 apply 다음 날 04:00(KST) 뒤에 한다. 임시 인스턴스와 볼륨은 1시간 안에 지우며 비용은 0.1 USD 미만이다.
+
+```bash
+SNAP=$(aws ec2 describe-snapshots --owner-ids self \
+  --filters Name=tag-key,Values=aws:dlm:lifecycle-policy-id \
+  --query 'sort_by(Snapshots,&StartTime)[-1].SnapshotId' --output text)
+echo $SNAP                            # snap-... 가 나와야 한다. None이면 아직 스냅샷이 없다
+
+AMI=$(aws ssm get-parameter \
+  --name /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id \
+  --query Parameter.Value --output text)
+IID=$(aws ec2 run-instances --image-id $AMI --instance-type t4g.nano \
+  --subnet-id subnet-015fa0b3d7e1f4580 --iam-instance-profile Name=lecta-web \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=lecta-restore-drill}]' \
+  --query 'Instances[0].InstanceId' --output text)
+VOL=$(aws ec2 create-volume --snapshot-id $SNAP --availability-zone ap-northeast-2b --volume-type gp3 \
+  --tag-specifications 'ResourceType=volume,Tags=[{Key=Name,Value=lecta-restore-drill}]' \
+  --query VolumeId --output text)
+aws ec2 wait instance-running --instance-ids $IID
+aws ec2 wait volume-available --volume-ids $VOL
+aws ec2 attach-volume --volume-id $VOL --instance-id $IID --device /dev/sdf
+aws ssm start-session --target $IID   # 등록까지 몇 분 걸릴 수 있다
+```
+
+세션 안에서:
+
+```bash
+lsblk                                  # 20G 디스크의 첫 파티션 (보통 nvme1n1p1)
+sudo mount -o ro /dev/nvme1n1p1 /mnt
+sudo ls -la /mnt/home/ubuntu/LT_THEGLEANERS/.env.production
+sudo ls /mnt/var/lib/docker/volumes | grep pgdata
+sudo umount /mnt
+exit
+```
+
+두 파일이 보이면 통과다. 바로 정리한다.
+
+```bash
+aws ec2 terminate-instances --instance-ids $IID
+aws ec2 wait instance-terminated --instance-ids $IID
+aws ec2 delete-volume --volume-id $VOL
+aws ec2 describe-instances --filters Name=tag:Name,Values=lecta-restore-drill \
+  Name=instance-state-name,Values=running,pending --query 'length(Reservations)'   # 0
+```

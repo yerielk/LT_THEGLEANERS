@@ -1,0 +1,60 @@
+# Role the server runs as: SSM agent, backup uploads, SSM command output.
+data "aws_iam_policy_document" "web_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "web" {
+  name               = "lecta-web"
+  assume_role_policy = data.aws_iam_policy_document.web_assume.json
+}
+
+resource "aws_iam_role_policy_attachment" "web_ssm" {
+  role       = aws_iam_role.web.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+data "aws_iam_policy_document" "web" {
+  # Put only: a compromised server cannot read or delete earlier backups.
+  statement {
+    sid       = "PutBackups"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.backups.arn}/postgres/*"]
+  }
+
+  statement {
+    sid = "WriteSsmOutput"
+    actions = [
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+      "logs:DescribeLogStreams",
+    ]
+    resources = [
+      aws_cloudwatch_log_group.ssm.arn,
+      "${aws_cloudwatch_log_group.ssm.arn}:*",
+    ]
+  }
+
+  statement {
+    sid       = "FindLogGroups"
+    actions   = ["logs:DescribeLogGroups"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "web" {
+  name   = "lecta-web"
+  role   = aws_iam_role.web.id
+  policy = data.aws_iam_policy_document.web.json
+}
+
+resource "aws_iam_instance_profile" "web" {
+  name = "lecta-web"
+  role = aws_iam_role.web.name
+}
