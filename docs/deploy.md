@@ -82,6 +82,12 @@ dc run --rm -T mcp npm run catalog:dedupe -- --apply </dev/null
 0 19 * * * $HOME/LT_THEGLEANERS/deploy/backup-db.sh >> $HOME/backup-db.log 2>&1   # 서버 시간대가 UTC일 때
 ```
 
+매일 이벤트 로그 내보내기: 같은 서버 crontab이 04:10(KST)에 `deploy/export-events.sh`를 실행해 `user_events`, `recommendation_events`, `agent_activity`의 전날(KST) 행을 S3(`lecta-events-478715310167`)에 올린다. 설정, 지난 데이터 채우기, 실패 시 재실행은 `infra/README.md` 6단계에 있다.
+
+```bash
+10 19 * * * $HOME/LT_THEGLEANERS/deploy/export-events.sh >> $HOME/export-events.log 2>&1   # 서버 시간대가 UTC일 때
+```
+
 ## 알아둘 점
 
 - 요청 한도(rate limit)는 프로세스 메모리에 있다. 서버를 여러 대로 늘리면 Redis 같은 공유 저장소로 옮겨야 한다.

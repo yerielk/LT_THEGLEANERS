@@ -361,3 +361,86 @@ cd ~/LT_THEGLEANERS && docker compose -f docker-compose.prod.yml --env-file .env
 **잠시 끄기와 없애기.** 계획된 점검 동안 메일을 막으려면 `aws cloudwatch disable-alarm-actions --alarm-names lecta-site-down`, 끝나면 `enable-alarm-actions`. 그 사이 `terraform plan`이 `actions_enabled` 변경을 보여 주는 것은 정상이다. 없앨 때는 이 PR을 revert하고 apply한다.
 
 **Slack으로도 받기.** Amazon Q Developer in chat applications(옛 AWS Chatbot)에서 Slack 워크스페이스를 승인하고, 채널 설정에 토픽 `lecta-alerts`를 연결한다. 메일 구독은 그대로 둬도 된다.
+
+## 6단계: 이벤트 로그 내보내기
+
+`user_events`, `recommendation_events`, `agent_activity`를 매일 S3(`lecta-events-478715310167`)로 내보낸다. 키는 `<테이블>/dt=YYYY-MM-DD/part.ndjson.gz`(한 줄에 행 하나, gzip)이고 날짜는 KST 기준이다. `agent_activity`는 `actor` 칸을 뺀다. 서버 역할에는 이 버킷에 `s3:PutObject`만 준다. 버전 관리를 켜고 이전 버전은 30일 뒤 지우며, 현재 버전은 만료하지 않는다. 분석은 Mac에서 `ch:load-events`로 한다(`docs/clickhouse-lab.md`).
+
+### 6-1. Terraform
+
+`deploy/export-events.sh`가 main에 머지되기 전에 해도 되지만, cron은 머지 뒤에 건다.
+
+```bash
+cd infra/prod
+terraform plan     # Plan: 5 to add, 1 to change, 0 to destroy.
+terraform apply
+```
+
+plan에서 확인할 것:
+
+- 새로 생기는 5개는 버킷과 그 설정(버전 관리, 암호화, 퍼블릭 접근 차단, 수명 주기)이다. 바뀌는 1개는 `aws_iam_role_policy.web`이고, 서버 역할 정책에 위 `PutObject` 한 줄만 늘어난다.
+- `destroy`와 `must be replaced`가 없다. 있으면 apply하지 않는다.
+
+### 6-2. 서버 cron
+
+`deploy/export-events.sh`가 main에 머지되고 서버가 받은 뒤 진행한다. 2-2와 같은 방식이다.
+
+```bash
+aws ssm start-session --target i-019341bc049beddda
+sudo -iu ubuntu
+cd ~/LT_THEGLEANERS && git pull --ff-only
+
+crontab -e
+# 추가할 줄 (UTC 19:10 = KST 04:10)
+# 10 19 * * * $HOME/LT_THEGLEANERS/deploy/export-events.sh >> $HOME/export-events.log 2>&1
+
+deploy/export-events.sh               # 한 번 수동 실행 (어제 날짜)
+# export-events: user_events dt=2026-12-16 N rows
+# export-events: recommendation_events dt=2026-12-16 N rows
+# export-events: agent_activity dt=2026-12-16 N rows
+```
+
+### 6-3. 지난 데이터 채우기
+
+가장 이른 이벤트의 날짜(KST)를 확인하고, 그날부터 어제까지 하루씩 내보낸다. 같은 날짜를 다시 내보내면 같은 키를 덮어쓰므로 중복이 생기지 않는다.
+
+```bash
+cd ~/LT_THEGLEANERS
+docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres psql -U lecta -d lecta -tAc \
+  "select to_char(min(d) at time zone 'Asia/Seoul', 'YYYY-MM-DD') from (
+     select min(created_at) d from user_events union all
+     select min(created_at) from recommendation_events union all
+     select min(created_at) from agent_activity) t"
+
+FROM=<위 출력>
+TO=$(TZ=Asia/Seoul date -d yesterday +%F)
+for d in $(d=$FROM; while [ "$d" != "$(date -d "$TO + 1 day" +%F)" ]; do echo $d; d=$(date -d "$d + 1 day" +%F); done); do
+  deploy/export-events.sh "$d" || break
+done
+```
+
+### 6-4. 확인
+
+로컬에서 올라간 파일을 본다. 서버 역할은 목록을 볼 수 없다.
+
+```bash
+aws s3 ls s3://lecta-events-478715310167/ --recursive | tail
+```
+
+### 6-5. Mac에서 분석
+
+```bash
+npm run ch:up
+AWS_PROFILE=lecta npm run ch:load-events     # .data/lecta-events/ 로 받고 ClickHouse lecta_prod DB에 적재
+```
+
+끝에 테이블별 행 수와 `min(created_at)`, `max(created_at)` 표가 나온다. 날짜별 행 수의 합은 운영 Postgres의 전체 행 수와 같아야 한다.
+
+### 6-6. 실패하면
+
+- 서버 로그는 `$HOME/export-events.log`다. 어느 테이블이 실패했는지 `export-events: failed: <테이블>` 줄로 나오고, 스크립트는 나머지 테이블을 계속 올린 뒤 종료 코드 1로 끝난다.
+- 같은 날짜를 수동으로 다시 실행한다. 덮어쓰기라서 안전하다.
+
+```bash
+cd ~/LT_THEGLEANERS && deploy/export-events.sh 2026-12-16
+```
