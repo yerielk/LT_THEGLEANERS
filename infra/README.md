@@ -444,3 +444,54 @@ AWS_PROFILE=lecta npm run ch:load-events     # .data/lecta-events/ 로 받고 Cl
 ```bash
 cd ~/LT_THEGLEANERS && deploy/export-events.sh 2026-12-16
 ```
+
+## 7단계: 매일 작업 확인 알림
+
+Lambda `lecta-jobcheck`가 매일 KST 05:00에 서버 cron 두 개의 결과 파일을 확인한다. 하나라도 없으면 SNS 토픽 `lecta-alerts`로 메일을 보내고, 본문에 없는 파일의 `s3://` 주소를 한 줄씩 적는다. 설계는 `docs/superpowers/specs/2026-12-16-jobcheck-alert-design.md`.
+
+- 백업: `s3://lecta-backups-478715310167/postgres/lecta-<KST 오늘>.dump`. 없거나 크기가 0이면 누락이다.
+- 이벤트: `s3://lecta-events-478715310167/<테이블>/dt=<KST 어제>/part.ndjson.gz` (`user_events`, `recommendation_events`, `agent_activity`). 빈 날도 작은 gzip이 올라가므로 존재만 본다.
+
+검사기 자체가 실패하면(권한 오류 등) 알람 `lecta-jobcheck-broken`이 같은 토픽으로 메일을 보낸다.
+
+### 7-1. Terraform
+
+```bash
+cd infra/prod
+terraform plan     # Plan: 7 to add, 1 to change, 0 to destroy.
+terraform apply
+```
+
+plan에서 확인할 것:
+
+- 새로 생기는 7개는 Lambda, 역할, 역할 정책, 로그 그룹, 재시도 설정, 스케줄, 알람이다.
+- 바뀌는 1개는 `aws_iam_role_policy.scheduler`다. 스케줄러 역할이 `lecta-jobcheck`도 호출할 수 있도록 `lambda:InvokeFunction` 대상이 한 줄 늘어난다.
+- `destroy`와 `must be replaced`가 없다. 있으면 apply하지 않는다.
+
+### 7-2. 시험
+
+```bash
+aws lambda invoke --function-name lecta-jobcheck /tmp/jc.json && cat /tmp/jc.json
+# {"ok":true}
+```
+
+오늘 KST 04:00 백업과 04:10 내보내기가 이미 돈 뒤라면 `ok`가 `true`다. 그 전에 돌리면 오늘 백업이 아직 없어서 `{"ok":false,"missing":[...]}`와 함께 메일이 온다. 정상이다.
+
+### 7-3. 알림이 왔을 때 할 일
+
+메일 본문의 `s3://` 주소로 어느 작업이 빠졌는지 안다. 서버 로그 두 개를 SSM으로 본다.
+
+```bash
+aws ssm start-session --target i-019341bc049beddda
+sudo -iu ubuntu
+tail -50 $HOME/backup-db.log
+tail -50 $HOME/export-events.log
+```
+
+원인을 고친 뒤 해당 날짜로 다시 실행한다. 두 스크립트 모두 다시 실행해도 안전하다(같은 키를 덮어쓴다).
+
+```bash
+cd ~/LT_THEGLEANERS
+deploy/backup-db.sh                    # 오늘 백업
+deploy/export-events.sh 2026-12-16     # 어제 이벤트. 날짜는 메일의 dt= 값
+```

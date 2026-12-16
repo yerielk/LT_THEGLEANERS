@@ -102,7 +102,7 @@ data "aws_iam_policy_document" "scheduler" {
   statement {
     sid       = "InvokeHealthcheck"
     actions   = ["lambda:InvokeFunction"]
-    resources = [aws_lambda_function.healthcheck.arn]
+    resources = [aws_lambda_function.healthcheck.arn, aws_lambda_function.jobcheck.arn]
   }
 }
 
