@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdi
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { PGlite } from "@electric-sql/pglite";
 
 // Runs deploy/export-events.sh with fake `docker` and `aws` on PATH.
 // docker logs its arguments and prints FAKE_ROWS (or fails when the arguments mention FAKE_FAIL_TABLE);
@@ -106,6 +107,23 @@ describe("deploy/export-events.sh", () => {
       expect(l).toContain("Asia/Seoul");
       expect(l).toContain("+ 1");
     }
+  });
+
+  it("selects exactly the KST day when Postgres runs the query in UTC", async () => {
+    fake("docker", `printf '%s\\n' "\${@: -1}" >> "$FAKE_OUT/sql.log"`);
+    run(["2026-12-15"]);
+    const sql = lines("sql.log").find((l) => l.includes("FROM user_events"))!;
+    const db = new PGlite();
+    await db.exec(`SET timezone = 'UTC';
+      CREATE TABLE user_events (id text, created_at timestamptz);
+      INSERT INTO user_events VALUES
+        ('before', '2026-12-14 14:59:59.999999+00'),
+        ('first',  '2026-12-14 15:00:00+00'),
+        ('last',   '2026-12-15 14:59:59.999999+00'),
+        ('after',  '2026-12-15 15:00:00+00');`);
+    const res = await db.query<{ row_to_json: { id: string } }>(sql);
+    await db.close();
+    expect(res.rows.map((r) => r.row_to_json.id)).toEqual(["first", "last"]);
   });
 
   it("leaves actor out of agent_activity", () => {
