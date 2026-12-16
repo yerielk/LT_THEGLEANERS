@@ -17,3 +17,11 @@ output "ssm_log_group" {
 output "github_deploy_role_arn" {
   value = aws_iam_role.github_deploy.arn
 }
+
+output "alerts_topic_arn" {
+  value = aws_sns_topic.alerts.arn
+}
+
+output "healthcheck_function_name" {
+  value = aws_lambda_function.healthcheck.function_name
+}
