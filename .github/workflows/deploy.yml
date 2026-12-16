@@ -19,8 +19,58 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  deploy:
+  build:
     needs: test
+    runs-on: ubuntu-24.04-arm   # 서버(t4g)가 arm64 라서 같은 아키텍처에서 그대로 빌드한다
+    permissions:
+      id-token: write
+      contents: read
+    env:                      # 비밀이 아니라서 그대로 적는다
+      AWS_DEPLOY_ROLE_ARN: arn:aws:iam::478715310167:role/lecta-github-deploy
+      REGISTRY: 478715310167.dkr.ecr.ap-northeast-2.amazonaws.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-2
+      - name: Find images already pushed for this commit   # 태그가 불변이라 재실행해도 두 번 올리지 않는다
+        id: exists
+        run: |
+          for name in web mcp; do
+            if aws ecr describe-images --repository-name "lecta-$name" --image-ids "imageTag=$GITHUB_SHA" >/dev/null 2>&1; then
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            fi
+          done
+      - uses: aws-actions/amazon-ecr-login@v2
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push web
+        if: steps.exists.outputs.web != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: web
+          platforms: linux/arm64
+          provenance: false
+          push: true
+          tags: ${{ env.REGISTRY }}/lecta-web:${{ github.sha }}
+          cache-from: type=gha,scope=lecta
+          cache-to: type=gha,scope=lecta,mode=max
+      - name: Build and push mcp
+        if: steps.exists.outputs.mcp != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: mcp
+          platforms: linux/arm64
+          provenance: false
+          push: true
+          tags: ${{ env.REGISTRY }}/lecta-mcp:${{ github.sha }}
+          cache-from: type=gha,scope=lecta
+          cache-to: type=gha,scope=lecta,mode=max
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -36,6 +86,8 @@ jobs:
           aws-region: ap-northeast-2
           role-duration-seconds: 7200
       - name: Deploy over SSM
+        env:
+          IMAGE_TAG: ${{ github.sha }}
         run: deploy/ssm-run.sh remote-deploy.sh 1800
       - name: Health check
         run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://${{ secrets.DEPLOY_DOMAIN }}/api/health"

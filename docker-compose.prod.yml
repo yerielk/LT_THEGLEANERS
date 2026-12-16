@@ -1,5 +1,7 @@
 # Single-server deployment: Caddy (HTTPS) → web + MCP, with PostgreSQL. See docs/deploy.md.
-#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Images are built by CI and pulled from ECR; deploy/remote-deploy.sh pulls a commit SHA and tags it "deployed" locally.
+# IMAGE_TAG defaults to "deployed" so refresh and backup commands run the image that was last deployed.
+#   IMAGE_TAG=<commit sha> bash deploy/remote-deploy.sh
 services:
   postgres:
     image: postgres:17
@@ -17,7 +19,7 @@ services:
       retries: 20
 
   web:
-    build: { context: ., target: web }
+    image: 478715310167.dkr.ecr.ap-northeast-2.amazonaws.com/lecta-web:${IMAGE_TAG:-deployed}
     restart: unless-stopped
     env_file: ${LECTA_ENV_FILE:-.env.production}
     environment:
@@ -27,7 +29,7 @@ services:
       postgres: { condition: service_healthy }
 
   mcp:
-    build: { context: ., target: mcp }
+    image: 478715310167.dkr.ecr.ap-northeast-2.amazonaws.com/lecta-mcp:${IMAGE_TAG:-deployed}
     restart: unless-stopped
     env_file: ${LECTA_ENV_FILE:-.env.production}
     environment:

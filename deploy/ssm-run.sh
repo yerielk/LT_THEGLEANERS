@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs deploy/<script> on the production instance over SSM Run Command (CI calls this; no SSH).
 # Usage: deploy/ssm-run.sh <script.sh> <timeout-seconds>
-# Env: DEPLOY_INSTANCE_ID (required), SSM_LOG_GROUP (default /lecta/ssm), SSM_POLL_SECONDS (default 10)
+# Env: DEPLOY_INSTANCE_ID (required), SSM_LOG_GROUP (default /lecta/ssm), SSM_POLL_SECONDS (default 10),
+#      IMAGE_TAG (optional, passed to the remote script; remote-deploy.sh needs it)
 # Exit: 0 remote success, 1 remote failure, 2 bad arguments.
 set -euo pipefail
 
@@ -13,8 +14,12 @@ poll="${SSM_POLL_SECONDS:-10}"
 if [[ ! "$script" =~ ^[a-z0-9-]+\.sh$ ]]; then echo "ssm-run: bad script name '$script'" >&2; exit 2; fi
 if [[ ! "$timeout" =~ ^[0-9]+$ ]]; then echo "ssm-run: bad timeout '$timeout'" >&2; exit 2; fi
 if [ -z "${DEPLOY_INSTANCE_ID:-}" ]; then echo "ssm-run: DEPLOY_INSTANCE_ID is not set" >&2; exit 2; fi
+tag="${IMAGE_TAG:-}"
+if [ -n "$tag" ] && [[ ! "$tag" =~ ^[A-Za-z0-9._-]{1,128}$ ]]; then echo "ssm-run: bad IMAGE_TAG '$tag'" >&2; exit 2; fi
+env_prefix=""
+if [ -n "$tag" ]; then env_prefix="IMAGE_TAG=$tag "; fi
 
-remote="sudo -iu ubuntu bash -lc 'set -euo pipefail; cd ~/LT_THEGLEANERS; git fetch -q origin; git checkout -q main; git pull -q --ff-only; bash deploy/$script'"
+remote="sudo -iu ubuntu bash -lc 'set -euo pipefail; cd ~/LT_THEGLEANERS; git fetch -q origin; git checkout -q main; git pull -q --ff-only; ${env_prefix}bash deploy/$script'"
 params="{\"commands\":[\"$remote\"],\"executionTimeout\":[\"$timeout\"]}"
 
 cmd_id=$(aws ssm send-command \

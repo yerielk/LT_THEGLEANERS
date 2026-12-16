@@ -47,8 +47,9 @@ git clone https://github.com/yerielk/LT_THEGLEANERS.git && cd LT_THEGLEANERS
 git checkout feat/auth-postgres
 dc() { docker compose -f docker-compose.prod.yml --env-file .env.production "$@"; }
 
-dc up -d --build                 # 빌드 후 실행
-dc run --rm mcp npm run db:setup # 마이그레이션 + 카탈로그 seed (여러 번 실행해도 안전)
+# 서버는 빌드하지 않는다. CI(deploy.yml)가 ECR 에 올린 이미지를 받아 실행한다.
+# ECR 로그인, 이미지 받기, 실행, db:setup(마이그레이션 + 카탈로그 seed)을 한 번에 한다. 여러 번 실행해도 안전.
+IMAGE_TAG=<ECR 에 올라간 커밋 SHA> bash deploy/remote-deploy.sh
 curl https://<도메인>/api/health # {"status":"ok", ...}
 ```
 
@@ -64,7 +65,9 @@ dc up -d web
 ## 6. 업데이트와 백업
 
 ```bash
-git pull && dc up -d --build && dc run --rm mcp npm run db:setup
+# main 에 머지하면 GitHub Actions 가 이미지를 빌드해 ECR 에 올리고 SSM 으로 서버에 배포한다.
+# 같은 커밋(또는 이전 커밋)을 수동으로 다시 올릴 때:
+IMAGE_TAG=<커밋 SHA> bash deploy/remote-deploy.sh
 ```
 
 외부 카탈로그 메타데이터는 약관상 보관 기한이 있다(TMDB 90일, 카카오 책 1일). `.github/workflows/refresh-metadata.yml`이 매일 03:00(KST)에 SSM으로 `npm run catalog:refresh`를 실행해 기한이 지난 작품을 다시 받아 온다. Actions 탭에서 수동으로도 돌릴 수 있다.

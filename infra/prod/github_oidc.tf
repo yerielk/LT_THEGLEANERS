@@ -59,6 +59,26 @@ data "aws_iam_policy_document" "github_deploy" {
       "${aws_cloudwatch_log_group.ssm.arn}:*",
     ]
   }
+
+  statement {
+    sid       = "EcrLogin"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  # Push and existence check only; the server's role is the one that pulls.
+  statement {
+    sid = "EcrPush"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:InitiateLayerUpload",
+      "ecr:UploadLayerPart",
+      "ecr:CompleteLayerUpload",
+      "ecr:PutImage",
+      "ecr:DescribeImages",
+    ]
+    resources = [for r in aws_ecr_repository.app : r.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "github_deploy" {

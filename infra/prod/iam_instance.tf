@@ -1,4 +1,4 @@
-# Role the server runs as: SSM agent, backup uploads, SSM command output.
+# Role the server runs as: SSM agent, backup uploads, SSM command output, ECR image pulls.
 data "aws_iam_policy_document" "web_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -52,6 +52,23 @@ data "aws_iam_policy_document" "web" {
     sid       = "FindLogGroups"
     actions   = ["logs:DescribeLogGroups"]
     resources = ["*"]
+  }
+
+  statement {
+    sid       = "EcrLogin"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  # Pull only: the server cannot push or delete images.
+  statement {
+    sid = "EcrPull"
+    actions = [
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:GetDownloadUrlForLayer",
+      "ecr:BatchGetImage",
+    ]
+    resources = [for r in aws_ecr_repository.app : r.arn]
   }
 }
 
