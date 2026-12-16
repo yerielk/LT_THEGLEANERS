@@ -2,6 +2,7 @@ set -euo pipefail
 cd ~/LT_THEGLEANERS
 git checkout main
 git pull --ff-only                      # 서버 코드가 갈라져 있으면 멈춤 (덮어쓰지 않음)
+bash deploy/render-env.sh </dev/null    # .env.production 은 Parameter Store(/lecta/prod)에서 만든다. 실패하면 배포를 멈춘다
 sha="${IMAGE_TAG:?IMAGE_TAG (commit sha built by CI) is required}"
 unset IMAGE_TAG                         # 이후 compose 는 로컬 "deployed" 태그를 쓴다 (refresh, backup 과 같은 이름)
 registry=478715310167.dkr.ecr.ap-northeast-2.amazonaws.com
