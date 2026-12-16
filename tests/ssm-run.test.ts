@@ -87,6 +87,23 @@ describe("deploy/ssm-run.sh", () => {
     expect(exists("aws.log")).toBe(false);
   });
 
+  it("passes IMAGE_TAG to the remote script", () => {
+    const r = run(["remote-deploy.sh", "1800"], { FAKE_STATUSES: "Success", IMAGE_TAG: "abc123" });
+    expect(r.status).toBe(0);
+    expect(read("aws.log")).toContain("IMAGE_TAG=abc123 bash deploy/remote-deploy.sh");
+  });
+
+  it("does not set IMAGE_TAG when none is given", () => {
+    run(["remote-refresh.sh", "7200"], { FAKE_STATUSES: "Success" });
+    expect(read("aws.log")).not.toContain("IMAGE_TAG");
+  });
+
+  it.each([["a;b"], ["x y"], ["$(id)"]])("rejects IMAGE_TAG %j without calling aws", (tag) => {
+    const r = run(["remote-deploy.sh", "1800"], { IMAGE_TAG: tag });
+    expect(r.status).toBe(2);
+    expect(exists("aws.log")).toBe(false);
+  });
+
   it("rejects a non-numeric timeout", () => {
     expect(run(["remote-deploy.sh", "soon"], {}).status).toBe(2);
   });
