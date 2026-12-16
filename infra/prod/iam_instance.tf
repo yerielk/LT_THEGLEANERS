@@ -28,6 +28,16 @@ data "aws_iam_policy_document" "web" {
     resources = ["${aws_s3_bucket.backups.arn}/postgres/*"]
   }
 
+  # Read only: the server renders .env.production from these at deploy time.
+  statement {
+    sid     = "ReadConfig"
+    actions = ["ssm:GetParametersByPath"]
+    resources = [
+      "arn:aws:ssm:ap-northeast-2:478715310167:parameter/lecta/prod",
+      "arn:aws:ssm:ap-northeast-2:478715310167:parameter/lecta/prod/*",
+    ]
+  }
+
   # Put only: event exports are overwritten by key, never read back by the server.
   statement {
     sid       = "PutEvents"
