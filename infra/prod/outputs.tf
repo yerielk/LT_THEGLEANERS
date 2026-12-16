@@ -29,3 +29,7 @@ output "alerts_topic_arn" {
 output "healthcheck_function_name" {
   value = aws_lambda_function.healthcheck.function_name
 }
+
+output "jobcheck_function_name" {
+  value = aws_lambda_function.jobcheck.function_name
+}
