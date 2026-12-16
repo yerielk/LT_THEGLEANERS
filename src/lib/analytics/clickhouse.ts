@@ -1,7 +1,5 @@
 import type { InferInsertModel } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
 import type { recommendationEvents } from "../schema";
-import type { Actor } from "../services/actor";
 
 /**
  * Optional analytics sink (docs/clickhouse-lab.md). With CLICKHOUSE_URL set, events are sent straight to ClickHouse
@@ -115,31 +113,6 @@ export const USER_EVENTS_DDL = `CREATE TABLE IF NOT EXISTS user_events (
 ) ENGINE = MergeTree
 PARTITION BY toYYYYMM(created_at)
 ORDER BY (user_id, created_at)`;
-
-export type UserEventType = "LIKED" | "UNLIKED" | "SAVED" | "UNSAVED" | "WORK_VIEWED";
-
-export type UserEvent = {
-  type: UserEventType;
-  targetType: "WORK" | "CURATION";
-  targetId: string;
-  /** Where or how it happened, e.g. { via: "recommendation" }. */
-  props?: Record<string, string>;
-};
-
-/** Records what a signed-in person (or the local demo user, or an agent acting for one) did. Anonymous visits are not tracked. */
-export function recordUserEvent(actor: Actor, e: UserEvent): void {
-  if (!actor.userId) return;
-  insertAsync("user_events", [{
-    event_id: randomUUID(),
-    user_id: actor.userId,
-    event_type: e.type,
-    target_type: e.targetType,
-    target_id: e.targetId,
-    actor_kind: actor.kind,
-    props: e.props ?? {},
-    created_at: new Date().toISOString(),
-  }]);
-}
 
 /** Waits for sends still in flight. For scripts and tests that exit right after recording. */
 export async function flushAnalytics(): Promise<void> {

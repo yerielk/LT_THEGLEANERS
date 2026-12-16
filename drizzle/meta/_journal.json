@@ -78,6 +78,13 @@
       "when": 1797147400495,
       "tag": "0010_palette_failed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797403931593,
+      "tag": "0011_workable_baron_strucker",
+      "breakpoints": true
     }
   ]
 }

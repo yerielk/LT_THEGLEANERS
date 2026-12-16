@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { flushAnalytics, recordUserEvent, sendRecommendationEvents, type RecommendationEventRow } from "../src/lib/analytics/clickhouse";
-import type { Actor } from "../src/lib/services/actor";
+import { flushAnalytics, sendRecommendationEvents, type RecommendationEventRow } from "../src/lib/analytics/clickhouse";
 
 const row: RecommendationEventRow = {
   id: "rev_1", userId: "u_1", exhibitionId: null, seedWorkIds: ["w_a", "w_b"], candidateWorkId: "w_c",
@@ -61,32 +60,6 @@ describe("ClickHouse analytics sink", () => {
     const logged = warn.mock.calls.map((c) => String(c[0])).join("\n");
     expect(logged).toContain("does not exist");
     expect(logged).toContain("ECONNREFUSED");
-  });
-
-  it("records a signed-in person's action in user_events", async () => {
-    process.env.CLICKHOUSE_URL = "http://ch.test:8123";
-    fetchMock.mockResolvedValue(new Response("", { status: 200 }));
-    const user: Actor = { userId: "u_1", kind: "user", label: "Kim" };
-    recordUserEvent(user, { type: "WORK_VIEWED", targetType: "WORK", targetId: "w_c", props: { via: "recommendation" } });
-    await flushAnalytics();
-
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(new URL(url).searchParams.get("query")).toBe("INSERT INTO user_events FORMAT JSONEachRow");
-    const ev = JSON.parse(String(init.body));
-    expect(ev).toMatchObject({
-      user_id: "u_1", event_type: "WORK_VIEWED", target_type: "WORK", target_id: "w_c", actor_kind: "user",
-      props: { via: "recommendation" },
-    });
-    expect(ev.event_id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(Number.isNaN(Date.parse(ev.created_at))).toBe(false);
-    expect(JSON.stringify(ev)).not.toContain("Kim"); // the display name never leaves the app
-  });
-
-  it("does not track anonymous visitors", async () => {
-    process.env.CLICKHOUSE_URL = "http://ch.test:8123";
-    recordUserEvent({ userId: null, kind: "anonymous", label: "anonymous" }, { type: "WORK_VIEWED", targetType: "WORK", targetId: "w_c" });
-    await flushAnalytics();
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("skips empty batches", async () => {
