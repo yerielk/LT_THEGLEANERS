@@ -244,7 +244,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
   server.registerTool(
     "create_exhibition_draft",
     {
-      title: "Create exhibition draft (WRITE — needs human approval)",
+      title: "Create exhibition draft (WRITE, needs human approval)",
       description:
         "WRITE. Creates a PRIVATE draft exhibition owned by the key holder from 2–8 existing work IDs. Requires `Authorization: Bearer <personal MCP key>` on the connection AND approvedByHuman=true, which an agent may only set after the human explicitly confirmed this exact draft. Pass a requestId so retries do not create duplicates. Verify afterwards with get_exhibition.",
       inputSchema: z.object({
@@ -344,7 +344,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
   server.registerTool(
     "import_external_work",
     {
-      title: "Import an outside work (WRITE — needs human approval)",
+      title: "Import an outside work (WRITE, needs human approval)",
       description:
         "WRITE. Adds one work found by search_external_works to Lecta's catalog and returns its Lecta work ID, usable in every other tool. " +
         "The metadata is fetched again from the source itself, never taken from your arguments. Safe to repeat: importing a work that is already there returns the same ID. " +
@@ -400,7 +400,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
   server.registerTool(
     "save_to_library",
     {
-      title: "Like or save to my library (WRITE — needs human approval)",
+      title: "Like or save to my library (WRITE, needs human approval)",
       description:
         "WRITE. Likes a work or curation (\"this is my taste\", feeds recommendations) or saves it to the key owner's default shelf (보관함, to come back to). " +
         "Only adds: if it is already liked or saved, nothing changes and alreadyThere=true. Get IDs from search_works, import_external_work or search_curations. " +
@@ -439,7 +439,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
   server.registerTool(
     "add_to_exhibition",
     {
-      title: "Add a work to my curation (WRITE — needs human approval)",
+      title: "Add a work to my curation (WRITE, needs human approval)",
       description:
         "WRITE. Adds one catalog work, with an optional 'why I loved it' line, to the end of a curation the key owner made (draft or published). " +
         "Get workId from search_works, find_related_works, recommend_for_exhibition or import_external_work, and exhibitionId from list_my_exhibitions or create_exhibition_draft. " +
@@ -466,7 +466,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
   server.registerTool(
     "update_exhibition",
     {
-      title: "Edit my curation (WRITE — needs human approval)",
+      title: "Edit my curation (WRITE, needs human approval)",
       description:
         "WRITE. Changes the title, description, order of works and/or the 'why I loved it' lines of a curation the key owner made. " +
         "Never adds or removes works: order must list every work already in it (add with add_to_exhibition; removing is done on the web). " +
@@ -603,7 +603,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
   server.registerTool(
     "request_missing_work",
     {
-      title: "Ask the team for a missing work (WRITE — needs human approval)",
+      title: "Ask the team for a missing work (WRITE, needs human approval)",
       description:
         "WRITE. Last step when a work cannot be found: not by search_works, and not by search_external_works (or the source is not set up). " +
         "Sends the person's request to the Lecta team's inbox, the same as \"찾는 작품이 없나요?\" on the web; the team adds or links the work, or declines with a reply, and the answer shows in My rooms and in list_my_work_requests. " +
