@@ -67,10 +67,12 @@ data "aws_iam_policy_document" "github_deploy" {
   }
 
   # Push and existence check only; the server's role is the one that pulls.
+  # buildx reads the manifest back while pushing, so BatchGetImage is needed here too.
   statement {
     sid = "EcrPush"
     actions = [
       "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchGetImage",
       "ecr:InitiateLayerUpload",
       "ecr:UploadLayerPart",
       "ecr:CompleteLayerUpload",
