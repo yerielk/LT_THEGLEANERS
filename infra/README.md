@@ -279,7 +279,7 @@ SSM이 안 되면 콘솔에서 보안 그룹 `launch-wizard-3`에 내 IP/32의 2
 
 ### 정리 목록 (삭제는 되돌릴 수 없으니 하나씩 대상을 출력해 확인한 뒤 진행)
 
-- [ ] 안 쓰는 보안 그룹 4개 삭제: `launch-wizard-1`, `launch-wizard-2`, `ec2-rds-1`, `rds-ec2-1`. `default`는 지울 수 없다.
+- [x] 안 쓰는 보안 그룹 4개 삭제: `launch-wizard-1`, `launch-wizard-2`, `ec2-rds-1`, `rds-ec2-1`. `default`는 지울 수 없다. (2026-12-16 완료. `ec2-rds-1`과 `rds-ec2-1`은 3306번 규칙으로 서로를 참조해서 그 규칙 두 개를 먼저 지웠다)
 
 ```bash
 # 어떤 네트워크 인터페이스도 쓰지 않는지 확인. 빈 목록이어야 한다
@@ -289,7 +289,8 @@ aws ec2 describe-security-group-rules --filters Name=referenced-group-id,Values=
 aws ec2 delete-security-group --group-id <sg-id>
 ```
 
-- [ ] `github-actions-user`: 액세스 키를 비활성화하고, 일주일 뒤 문제없으면 사용자를 지운다.
+- [x] `github-actions-user`: 액세스 키 비활성화 (2026-12-16 완료. 이 사용자는 `admin` 그룹이었고 키의 마지막 사용은 2026-07-04)
+- [ ] `github-actions-user` 사용자 삭제: 2026-12-23 이후, 아래 사용 기록이 비활성화 전 날짜 그대로면 그룹에서 빼고 지운다.
 
 ```bash
 aws iam list-access-keys --user-name github-actions-user
