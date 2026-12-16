@@ -299,3 +299,65 @@ aws iam get-access-key-last-used --access-key-id <id>     # 일주일 뒤 사용
 ```
 
 - [ ] `hanjoon` MFA 등록(콘솔: IAM, 사용자, hanjoon, 보안 자격 증명, MFA 디바이스 할당).
+
+## 5단계: 헬스체크 알림
+
+Lambda `lecta-healthcheck`가 5분마다 `https://15-165-169-171.sslip.io/api/health`를 부른다. 200이면서 `"status":"ok"`가 아니면 실패로 끝난다. 두 번 연달아 실패하거나 검사가 멈추면 알람 `lecta-site-down`이 SNS 토픽 `lecta-alerts`로 메일을 보내고, 복구되면 한 통 더 보낸다. 설계는 `docs/superpowers/specs/2026-12-16-healthcheck-alert-design.md`.
+
+1. 메일 주소를 넣고 apply한다. `terraform.tfvars`는 git이 무시한다.
+
+```bash
+cd infra/prod
+cp terraform.tfvars.example terraform.tfvars    # alert_email 값을 바꾼다
+terraform plan     # Plan: 11 to add, 0 to change, 0 to destroy.
+terraform apply
+```
+
+apply 직후 첫 10분은 아직 지표가 없어서 알람이 한 번 ALARM으로 갔다가 OK로 돌아올 수 있다.
+
+2. 메일함의 "AWS Notification - Subscription Confirmation"에서 승인 링크를 누른다.
+
+```bash
+aws sns list-subscriptions-by-topic --topic-arn $(terraform output -raw alerts_topic_arn) \
+  --query 'Subscriptions[].SubscriptionArn'
+# PendingConfirmation 이 아니라 arn:aws:sns:... 가 보이면 끝
+```
+
+3. 한 번 직접 실행한다.
+
+```bash
+aws lambda invoke --function-name lecta-healthcheck /tmp/hc.json && cat /tmp/hc.json
+# {"status":200,"ms":...}
+```
+
+4. 30분 뒤 Errors 지표에 0이 찍히는지 본다. 데이터 포인트가 비어 있으면 "데이터 없음 = 경보" 때문에 알람이 계속 울리므로 설계 문서의 대안(Invocations 기준)으로 바꾼다.
+
+```bash
+aws cloudwatch get-metric-statistics --namespace AWS/Lambda --metric-name Errors \
+  --dimensions Name=FunctionName,Value=lecta-healthcheck --statistics Sum --period 300 \
+  --start-time $(date -u -v-30M +%FT%TZ) --end-time $(date -u +%FT%TZ) \
+  --query 'Datapoints[].Sum'
+# [0.0, 0.0, 0.0, 0.0, 0.0] 처럼 5개 이상, 모두 0.0
+```
+
+5. 알림 경로를 시험한다. ALARM 메일이 오고, 5분 안에 다음 평가에서 OK 메일이 온다.
+
+```bash
+aws cloudwatch set-alarm-state --alarm-name lecta-site-down --state-value ALARM --state-reason "manual test"
+```
+
+**알림이 왔을 때 할 일**
+
+```bash
+curl -sS https://15-165-169-171.sslip.io/api/health
+aws logs tail /aws/lambda/lecta-healthcheck --since 30m      # 실패 줄의 reason
+aws ssm start-session --target i-019341bc049beddda
+sudo -iu ubuntu
+cd ~/LT_THEGLEANERS && docker compose -f docker-compose.prod.yml --env-file .env.production ps
+```
+
+배포나 refresh가 도는 중인지 Actions 탭도 본다.
+
+**잠시 끄기와 없애기.** 계획된 점검 동안 메일을 막으려면 `aws cloudwatch disable-alarm-actions --alarm-names lecta-site-down`, 끝나면 `enable-alarm-actions`. 그 사이 `terraform plan`이 `actions_enabled` 변경을 보여 주는 것은 정상이다. 없앨 때는 이 PR을 revert하고 apply한다.
+
+**Slack으로도 받기.** Amazon Q Developer in chat applications(옛 AWS Chatbot)에서 Slack 워크스페이스를 승인하고, 채널 설정에 토픽 `lecta-alerts`를 연결한다. 메일 구독은 그대로 둬도 된다.
