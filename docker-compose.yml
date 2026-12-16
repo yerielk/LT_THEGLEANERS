@@ -35,6 +35,7 @@ services:
       nofile: { soft: 262144, hard: 262144 }
     volumes:
       - lecta-ch:/var/lib/clickhouse
+      - ./.data/lecta-events:/var/lib/clickhouse/user_files/lecta-events:ro
     healthcheck:
       test: ["CMD-SHELL", "clickhouse-client --user lecta --password lecta -q 'SELECT 1'"]
       interval: 2s

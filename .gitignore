@@ -4,6 +4,7 @@ node_modules/
 .next-template-qa-build/
 out/
 /data/
+.data/
 *.db
 *.db-wal
 *.db-shm
