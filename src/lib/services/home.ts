@@ -53,6 +53,18 @@ export function tasteMatch(ex: ExhibitionView, taste: Map<string, number>): numb
   return sum / ex.items.length;
 }
 
+/**
+ * The works that stand for a person's taste: their liked works, then their first-run picks (/welcome),
+ * at most 16 (the recommender's seed limit). Empty when signed out or nothing is on record yet.
+ */
+export async function tasteSeeds(actor: Actor, db: Db = getDb()): Promise<WorkView[]> {
+  if (!actor.userId) return [];
+  const [taste, liked] = await Promise.all([getTaste(actor, db), likedWorkIds(actor.userId, db)]);
+  // recent likes first: they say more about today than the first-run picks
+  const ids = [...new Set([...liked, ...taste.workIds])].slice(0, 16);
+  return getWorksByIds(ids, db);
+}
+
 export interface HomePicks {
   pick: ExhibitionView | null;
   popular: ExhibitionView[];
@@ -64,13 +76,7 @@ export interface HomePicks {
 export async function homePicks(actor: Actor, db: Db = getDb(), rand: Rand = Math.random): Promise<HomePicks> {
   const all = (await listFeatured(actor, db)).filter((e) => e.items.length > 0);
 
-  let seeds: WorkView[] = [];
-  if (actor.userId) {
-    const [taste, liked] = await Promise.all([getTaste(actor, db), likedWorkIds(actor.userId, db)]);
-    // recent likes first: they say more about today than the first-run picks
-    const ids = [...new Set([...liked, ...taste.workIds])].slice(0, 16);
-    seeds = await getWorksByIds(ids, db);
-  }
+  const seeds = await tasteSeeds(actor, db);
   const taste = tasteVector(seeds);
   const personalised = taste.size > 0;
 

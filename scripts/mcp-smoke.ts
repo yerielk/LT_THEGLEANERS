@@ -14,7 +14,12 @@ const URL_ = process.env.LECTA_MCP_URL || "http://127.0.0.1:3333/mcp";
 let KEY = process.env.LECTA_MCP_KEY;
 let issuedKeyId: string | null = null;
 const SEED_EXHIBITION = "ex_on_things_left_unsaid";
-const REQUIRED = ["search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft"];
+const REQUIRED = [
+  "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
+  "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
+  "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me", "list_my_exhibitions",
+  "request_missing_work", "list_my_work_requests",
+];
 
 let passed = 0;
 function check(cond: unknown, label: string, detail?: unknown) {
@@ -123,6 +128,72 @@ async function main() {
   check(back.data.visibility === "DRAFT", "read-back visibility is DRAFT");
   const peek = await call(anon, "get_exhibition", { exhibitionId: created.data.exhibitionId });
   check(peek.isError && peek.data.error?.code === "UNAUTHORIZED", "the private draft is not readable without the key");
+
+  console.log("8) search_curations");
+  const cur = await call(anon, "search_curations", { limit: 5 });
+  check(!cur.isError && cur.data.curations?.length > 0, `featured curations listed: ${cur.data.curations?.length}`, cur.data);
+  const curHit = await call(anon, "search_curations", { query: cur.data.curations[0].title });
+  check(curHit.data.curations?.some((c: any) => c.id === cur.data.curations[0].id), "searching a curation's title finds it");
+
+  console.log("9) search_external_works (live sources; ones without a key are listed as failed)");
+  const ext = await call(anon, "search_external_works", { query: "Blonde Frank Ocean", medium: "ALBUM", limit: 3 });
+  check(!ext.isError && Array.isArray(ext.data.works) && Array.isArray(ext.data.failedSources), `outside search answered: ${ext.data.works?.length} works, failed sources: ${ext.data.failedSources?.map((f: any) => f.source).join(", ") || "none"}`, ext.data);
+  const extWrite = await call(anon, "import_external_work", { source: "MUSICBRAINZ", externalId: "x", medium: "ALBUM", approvedByHuman: true });
+  check(extWrite.isError && extWrite.data.error?.code === "UNAUTHORIZED", "anonymous import → UNAUTHORIZED");
+
+  console.log("10) library: read needs the key; save is add-only");
+  const libAnon = await call(anon, "get_my_library", {});
+  check(libAnon.isError && libAnon.data.error?.code === "UNAUTHORIZED", "anonymous get_my_library → UNAUTHORIZED");
+  const saveArgs = { targetType: "CURATION", targetId: SEED_EXHIBITION, action: "save" };
+  const saveNo = await call(authed, "save_to_library", { ...saveArgs, approvedByHuman: false });
+  check(saveNo.isError && saveNo.data.error?.code === "FORBIDDEN", "save without approval → FORBIDDEN");
+  const saved = await call(authed, "save_to_library", { ...saveArgs, approvedByHuman: true });
+  check(!saved.isError && saved.data.saved === true, `saved to shelf ${saved.data.shelf?.name ?? "(already there)"}`, saved.data);
+  const savedAgain = await call(authed, "save_to_library", { ...saveArgs, approvedByHuman: true });
+  check(savedAgain.data.saved === true && savedAgain.data.alreadyThere === true, "a repeat keeps it saved (no toggle-off)");
+  const lib = await call(authed, "get_my_library", {});
+  check(!lib.isError && lib.data.shelves.some((s: any) => s.curations.some((c: any) => c.id === SEED_EXHIBITION)), "read-back: the curation is on a shelf");
+
+  console.log("\n11. shaping the draft from step 7: add_to_exhibition, update_exhibition");
+  const draftId = created.data.exhibitionId;
+  const addArgs = { exhibitionId: draftId, workId: "w_film_past_lives", note: "smoke: 말하지 못한 마음" };
+  const addNo = await call(authed, "add_to_exhibition", { ...addArgs, approvedByHuman: false });
+  check(addNo.isError && addNo.data.error?.code === "FORBIDDEN", "add without approval → FORBIDDEN");
+  const added = await call(authed, "add_to_exhibition", { ...addArgs, approvedByHuman: true });
+  check(!added.isError && added.data.items?.some((i: any) => i.workId === addArgs.workId), `work added (alreadyThere=${added.data.alreadyThere})`, added.data);
+  const addedAgain = await call(authed, "add_to_exhibition", { ...addArgs, approvedByHuman: true });
+  check(addedAgain.data.alreadyThere === true && addedAgain.data.items.length === added.data.items.length, "a repeat does not add it twice");
+  const fresh = await call(authed, "get_exhibition", { exhibitionId: draftId });
+  const reversed = [...fresh.data.items.map((i: any) => i.workId)].reverse();
+  const edited = await call(authed, "update_exhibition", { exhibitionId: draftId, expectedVersion: fresh.data.version, order: reversed, approvedByHuman: true });
+  check(!edited.isError && JSON.stringify(edited.data.items.map((i: any) => i.workId)) === JSON.stringify(reversed), "reordered", edited.data);
+  const stale = await call(authed, "update_exhibition", { exhibitionId: draftId, expectedVersion: fresh.data.version, title: "stale", approvedByHuman: true });
+  check(stale.isError && stale.data.error?.code === "CONFLICT", "a stale version → CONFLICT, nothing overwritten");
+
+  const mineAnon = await call(anon, "list_my_exhibitions", {});
+  check(mineAnon.isError && mineAnon.data.error?.code === "UNAUTHORIZED", "anonymous list_my_exhibitions → UNAUTHORIZED");
+  const mine = await call(authed, "list_my_exhibitions", { visibility: "DRAFT" });
+  check(!mine.isError && mine.data.exhibitions.some((e: any) => e.id === draftId), `my drafts listed: ${mine.data.total}, the smoke draft among them`, mine.data);
+
+  console.log("\n12. taste: get_my_taste, recommend_for_me");
+  const tasteAnon = await call(anon, "get_my_taste", {});
+  check(tasteAnon.isError && tasteAnon.data.error?.code === "UNAUTHORIZED", "anonymous get_my_taste → UNAUTHORIZED");
+  const taste = await call(authed, "get_my_taste", {});
+  check(!taste.isError && taste.data.profile && Array.isArray(taste.data.works), `taste read: ${taste.data.works?.length} works, tags ${taste.data.profile?.tags?.map((t: any) => t.key).join(", ") || "none"}`, taste.data);
+  const forMe = await call(authed, "recommend_for_me", { limit: 3 });
+  check(!forMe.isError && typeof forMe.data.personalised === "boolean", `for me: personalised=${forMe.data.personalised}, ${forMe.data.works?.length} works, ${forMe.data.curations?.length} curations`, forMe.data);
+  if (forMe.data.personalised) {
+    const tasteIds = taste.data.works.map((w: any) => w.workId);
+    check(forMe.data.works.every((w: any) => !tasteIds.includes(w.workId) && w.reasons?.length), "no liked work comes back, each has reasons");
+  }
+
+  console.log("\n13. missing works: request_missing_work (catalog match only, nothing sent), list_my_work_requests");
+  const reqAnon = await call(anon, "request_missing_work", { medium: "FILM", title: "Burning", approvedByHuman: true });
+  check(reqAnon.isError && reqAnon.data.error?.code === "UNAUTHORIZED", "anonymous request → UNAUTHORIZED");
+  const reqKnown = await call(authed, "request_missing_work", { medium: "FILM", title: "Burning", approvedByHuman: true });
+  check(!reqKnown.isError && reqKnown.data.sent === false && reqKnown.data.inCatalog.some((w: any) => w.workId === "w_film_burning"), "a work already in Lecta is shown, not requested", reqKnown.data);
+  const myReqs = await call(authed, "list_my_work_requests", {});
+  check(!myReqs.isError && Array.isArray(myReqs.data.requests), `my requests read: ${myReqs.data.requests?.length}, unread ${myReqs.data.unread}`, myReqs.data);
 
   await anon.close();
   await authed.close();

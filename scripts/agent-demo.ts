@@ -16,7 +16,7 @@ import { API_KEY_ENV, createChat, pickProvider, type ToolResult } from "./llm";
 loadEnv();
 const MCP_URL = process.env.LECTA_MCP_URL || "http://127.0.0.1:3333/mcp";
 const MAX_CALLS = 8;
-const WRITE_TOOLS = new Set(["create_exhibition_draft"]);
+const WRITE_TOOLS = new Set(["create_exhibition_draft", "add_to_exhibition", "update_exhibition", "import_external_work", "save_to_library", "request_missing_work"]);
 const args = process.argv.slice(2);
 const autoApprove = args.includes("--approve-write");
 const prompt =
@@ -44,8 +44,9 @@ async function main() {
   console.log(`[agent:demo] MCP ${MCP_URL} — discovered tools: ${tools.map((t) => t.name).join(", ")}`);
   const system =
     "You are an agent using the Lecta MCP tools. Only use IDs returned by tools; never invent works. " +
-    "Do not ask for write approval in chat: when the draft is ready, call create_exhibition_draft directly. " +
-    "The runtime then shows the exact draft to the human, asks y/N and sets approvedByHuman itself; if the write is refused, stop. " +
+    "Do not ask for write approval in chat: when a write is ready (create_exhibition_draft, add_to_exhibition, update_exhibition, import_external_work, save_to_library, request_missing_work), call the tool directly. " +
+    "The runtime then shows the exact write to the human, asks y/N and sets approvedByHuman itself; if the write is refused, stop. " +
+    "When search_works cannot find a work, try search_external_works and import_external_work; if it is not there either, offer request_missing_work. " +
     "After creating a draft, call get_exhibition to verify it, then report the persisted title, items and draft id.";
 
   // MCP tools/list → the model's tool definitions (the JSON schema is passed through as-is)

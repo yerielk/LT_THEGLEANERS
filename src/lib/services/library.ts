@@ -89,6 +89,33 @@ export async function toggleSave(input: unknown, actor: Actor, db: Db = getDb())
   return { saved: true, shelf: { id: shelf.id, name: shelf.name }, collectionIds };
 }
 
+/**
+ * Likes without toggling: a like that is already there stays. Two calls at once cannot cancel each other out,
+ * which a check-then-toggle could (an agent retrying after a timeout). added=false when it was already liked.
+ */
+export async function ensureLike(input: unknown, actor: Actor, db: Db = getDb()): Promise<{ added: boolean }> {
+  const userId = requireUser(actor);
+  const { targetType, targetId } = await parseTarget(input, actor, db);
+  const rows = await db.insert(likes).values({ userId, targetType, targetId }).onConflictDoNothing().returning({ id: likes.targetId });
+  return { added: rows.length > 0 };
+}
+
+/**
+ * Saves without toggling, like ensureLike. Something already in any of the person's folders stays where it is
+ * (added=false); otherwise it goes to the default folder.
+ */
+export async function ensureSave(input: unknown, actor: Actor, db: Db = getDb()): Promise<{ added: boolean; shelf: { id: string; name: string } }> {
+  const userId = requireUser(actor);
+  const { targetType, targetId } = await parseTarget(input, actor, db);
+  const [already] = await db.select({ id: collections.id, name: collections.name }).from(collectionItems)
+    .innerJoin(collections, eq(collections.id, collectionItems.collectionId))
+    .where(and(eq(collections.userId, userId), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId))).limit(1);
+  if (already) return { added: false, shelf: already };
+  const shelf = await defaultShelf(db, userId);
+  const rows = await db.insert(collectionItems).values({ collectionId: shelf.id, targetType, targetId }).onConflictDoNothing().returning({ id: collectionItems.targetId });
+  return { added: rows.length > 0, shelf: { id: shelf.id, name: shelf.name } };
+}
+
 export async function createShelf(input: unknown, actor: Actor, db: Db = getDb()) {
   const userId = requireUser(actor);
   const parsed = nameSchema.safeParse(input);
