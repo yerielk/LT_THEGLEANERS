@@ -7,6 +7,7 @@ import type { Actor } from "./actor";
 import { zodMessage } from "../validators";
 import { getWorksByIds, type WorkView } from "./works";
 import { getExhibition, type ExhibitionView } from "./exhibitions";
+import { recordUserEvent } from "../analytics/clickhouse";
 
 /**
  * Likes and saved shelves. A like says "this is my taste" and feeds recommendations and popularity;
@@ -58,6 +59,7 @@ export async function toggleLike(input: unknown, actor: Actor, db: Db = getDb())
   const mine = and(eq(likes.userId, userId), eq(likes.targetType, targetType), eq(likes.targetId, targetId));
   const removed = await db.delete(likes).where(mine).returning({ id: likes.targetId });
   if (!removed.length) await db.insert(likes).values({ userId, targetType, targetId }).onConflictDoNothing();
+  recordUserEvent(actor, { type: removed.length ? "UNLIKED" : "LIKED", targetType, targetId });
   return { liked: !removed.length, likes: await likeCount(targetType, targetId, db) };
 }
 
@@ -73,6 +75,7 @@ export async function toggleSave(input: unknown, actor: Actor, db: Db = getDb())
     .where(and(inArray(collectionItems.collectionId, ownIds), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId))) : [];
   if (action === "remove" || (action === "toggle" && existing.length > 0)) {
     if (ownIds.length) await db.delete(collectionItems).where(and(inArray(collectionItems.collectionId, ownIds), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId)));
+    if (existing.length) recordUserEvent(actor, { type: "UNSAVED", targetType, targetId });
     const fallback = await defaultShelf(db, userId);
     return { saved: false, shelf: { id: fallback.id, name: fallback.name }, collectionIds: [] as string[] };
   }
@@ -84,7 +87,8 @@ export async function toggleSave(input: unknown, actor: Actor, db: Db = getDb())
   if (action === "move" && ownIds.length) {
     await db.delete(collectionItems).where(and(inArray(collectionItems.collectionId, ownIds), eq(collectionItems.targetType, targetType), eq(collectionItems.targetId, targetId)));
   }
-  await db.insert(collectionItems).values({ collectionId: shelf.id, targetType, targetId }).onConflictDoNothing();
+  const inserted = await db.insert(collectionItems).values({ collectionId: shelf.id, targetType, targetId }).onConflictDoNothing().returning({ id: collectionItems.targetId });
+  if (inserted.length) recordUserEvent(actor, { type: "SAVED", targetType, targetId, props: action === "move" ? { shelf_id: shelf.id, action: "move" } : { shelf_id: shelf.id } });
   const collectionIds = action === "move" ? [shelf.id] : [...new Set([...existing.map((item) => item.collectionId), shelf.id])];
   return { saved: true, shelf: { id: shelf.id, name: shelf.name }, collectionIds };
 }
@@ -97,6 +101,7 @@ export async function ensureLike(input: unknown, actor: Actor, db: Db = getDb())
   const userId = requireUser(actor);
   const { targetType, targetId } = await parseTarget(input, actor, db);
   const rows = await db.insert(likes).values({ userId, targetType, targetId }).onConflictDoNothing().returning({ id: likes.targetId });
+  if (rows.length) recordUserEvent(actor, { type: "LIKED", targetType, targetId });
   return { added: rows.length > 0 };
 }
 
@@ -113,6 +118,7 @@ export async function ensureSave(input: unknown, actor: Actor, db: Db = getDb())
   if (already) return { added: false, shelf: already };
   const shelf = await defaultShelf(db, userId);
   const rows = await db.insert(collectionItems).values({ collectionId: shelf.id, targetType, targetId }).onConflictDoNothing().returning({ id: collectionItems.targetId });
+  if (rows.length) recordUserEvent(actor, { type: "SAVED", targetType, targetId, props: { shelf_id: shelf.id } });
   return { added: rows.length > 0, shelf: { id: shelf.id, name: shelf.name } };
 }
 

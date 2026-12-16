@@ -16,5 +16,31 @@ services:
       timeout: 3s
       retries: 20
 
+  # Analytics sandbox, off by default. `npm run ch:up`, then `npm run ch:load`. See docs/clickhouse-lab.md.
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    profiles: [analytics]
+    environment:
+      CLICKHOUSE_USER: lecta
+      CLICKHOUSE_PASSWORD: lecta
+      CLICKHOUSE_DB: lecta
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    # lets the container reach a Postgres on the host (an SSH tunnel, say) as host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ulimits:
+      nofile: { soft: 262144, hard: 262144 }
+    volumes:
+      - lecta-ch:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user lecta --password lecta -q 'SELECT 1'"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   lecta-pg:
+  lecta-ch:
