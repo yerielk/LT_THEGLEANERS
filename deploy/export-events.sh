@@ -38,7 +38,8 @@ for table in user_events recommendation_events agent_activity; do
     cols="id, tool_name, request_id, target_type, target_id, status, duration_ms, safe_summary, created_at"
   fi
   # row_to_json keeps each row on one line (newlines and backslashes are escaped); COPY would double the backslashes.
-  sql="SELECT row_to_json(t) FROM (SELECT $cols FROM $table WHERE created_at >= DATE '$D' AT TIME ZONE 'Asia/Seoul' AND created_at < (DATE '$D' + 1) AT TIME ZONE 'Asia/Seoul' ORDER BY created_at) t"
+  # The ::timestamp matters: DATE AT TIME ZONE casts to timestamptz first and shifts the day by 18 hours.
+  sql="SELECT row_to_json(t) FROM (SELECT $cols FROM $table WHERE created_at >= (DATE '$D')::timestamp AT TIME ZONE 'Asia/Seoul' AND created_at < (DATE '$D' + 1)::timestamp AT TIME ZONE 'Asia/Seoul' ORDER BY created_at) t"
   if ! docker compose -f docker-compose.prod.yml --env-file .env.production \
     exec -T postgres psql -U lecta -d lecta -At -v ON_ERROR_STOP=1 -c "$sql" > "$tmp"; then
     failed="$failed $table"

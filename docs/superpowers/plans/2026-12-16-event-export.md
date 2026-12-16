@@ -140,7 +140,7 @@ Expected: 표의 `user_events`, `recommendation_events` 포함 모든 행이 `ok
 - [ ] **Step 3: 구현.** `backup-db.sh`와 같은 머리(설명 주석, `set -euo pipefail`, cron용 `PATH`). 날짜 검사 `^[0-9]{4}-[0-9]{2}-[0-9]{2}$`와 `date -d`로 실제 날짜인지 확인(실패 시 2). 기본 날짜는 `TZ=Asia/Seoul date -d yesterday +%F`(GNU date. 서버는 Ubuntu). 테이블별로 `docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres psql -U lecta -d lecta -At -v ON_ERROR_STOP=1 -c "<SQL>" > "$tmp"`, 실패하면 기록하고 다음 테이블. 성공하면 `gzip -c "$tmp" > "$tmp.gz"`, `aws s3 cp "$tmp.gz" "s3://$EVENTS_BUCKET/<table>/dt=$D/part.ndjson.gz" --only-show-errors`. SQL:
   ```sql
   SELECT row_to_json(t) FROM (SELECT <cols> FROM <table>
-    WHERE created_at >= DATE '<D>' AT TIME ZONE 'Asia/Seoul' AND created_at < (DATE '<D>' + 1) AT TIME ZONE 'Asia/Seoul'
+    WHERE created_at >= (DATE '<D>')::timestamp AT TIME ZONE 'Asia/Seoul' AND created_at < (DATE '<D>' + 1)::timestamp AT TIME ZONE 'Asia/Seoul'
     ORDER BY created_at) t
   ```
   `<cols>`: `user_events`, `recommendation_events`는 `*`. `agent_activity`는 `id, tool_name, request_id, target_type, target_id, status, duration_ms, safe_summary, created_at`.
