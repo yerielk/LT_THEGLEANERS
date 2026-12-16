@@ -13,6 +13,7 @@ import { LectaError } from "../src/lib/services/errors";
 import { getExhibition, listFeatured } from "../src/lib/services/exhibitions";
 import { createCuration } from "../src/lib/services/curation-editor";
 import { resolveWorkRequest } from "../src/lib/services/work-requests";
+import { createShelf, toggleSave } from "../src/lib/services/library";
 import { resetRateLimits } from "../src/lib/rate-limit";
 import { maxRequestYear } from "../src/lib/services/work-requests";
 import { stamp, type ExternalProvider, type ExternalWork } from "../src/lib/external/types";
@@ -138,6 +139,11 @@ describe("MCP tools", () => {
     const [curation] = await listFeatured(anon);
     const saved = await call(client, "save_to_library", { targetType: "CURATION", targetId: curation.id, action: "save", approvedByHuman: true });
     expect(saved.data).toMatchObject({ saved: true, alreadyThere: false, shelf: { name: "보관함" } });
+    // something the person already keeps in another folder stays there; saving again changes nothing
+    const folder = await createShelf({ name: "겨울" }, agent);
+    await toggleSave({ targetType: "WORK", targetId: "w_book_stoner", action: "save", collectionId: folder.id }, agent);
+    const kept = await call(client, "save_to_library", { targetType: "WORK", targetId: "w_book_stoner", action: "save", approvedByHuman: true });
+    expect(kept.data).toMatchObject({ saved: true, alreadyThere: true, shelf: { id: folder.id } });
 
     const lib = await call(client, "get_my_library");
     expect(lib.data.liked.works.map((w: { workId: string }) => w.workId).sort()).toEqual(["w_book_norwegian_wood", "w_book_stoner"]);
