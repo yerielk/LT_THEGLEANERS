@@ -148,7 +148,7 @@ deploy/
 **GitHub OIDC**
 
 - `aws_iam_openid_connect_provider`: `token.actions.githubusercontent.com`, audience `sts.amazonaws.com`.
-- 역할 `lecta-github-deploy`. 신뢰 조건은 `aud = sts.amazonaws.com`, `sub = repo:yerielk/LT_THEGLEANERS:ref:refs/heads/main`. 두 워크플로(push, schedule, 수동 실행)가 모두 main에서 돌아서 이 조건 하나로 충분하다. 다른 브랜치에서 수동 실행하면 거부되는데, 의도한 동작이다.
+- 역할 `lecta-github-deploy`. 신뢰 조건은 `aud = sts.amazonaws.com`, `sub = repo:yerielk@264913984/LT_THEGLEANERS@1438006313:ref:refs/heads/main`(레포가 GitHub의 immutable subject 형식을 써서 소유자, 레포 ID가 붙는다). 두 워크플로(push, schedule, 수동 실행)가 모두 main에서 돌아서 이 조건 하나로 충분하다. 다른 브랜치에서 수동 실행하면 거부되는데, 의도한 동작이다.
 - 권한: 인스턴스 ARN과 `AWS-RunShellScript` 문서에 대한 `ssm:SendCommand`, `ssm:GetCommandInvocation`, `ssm:ListCommandInvocations`. 실패 시 로그 끝부분을 보여 주려고 `/lecta/ssm` 로그 그룹 읽기(`logs:GetLogEvents`, `logs:FilterLogEvents`)도 준다.
 - 최대 세션 시간은 2시간이다. refresh가 최대 약 54분이라 기본값 1시간이면 폴링 중 자격 증명이 끊길 수 있다. 워크플로의 `role-duration-seconds`도 7200으로 맞춘다.
 
