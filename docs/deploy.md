@@ -12,7 +12,7 @@ EC2 또는 Lightsail 한 대에 `docker-compose.prod.yml`로 웹, MCP 서버, Po
 ## 1. 서버 준비
 
 - 인스턴스: Ubuntu 24.04, 메모리 2GB 이상(t4g.small 이상). 이미지 빌드에 메모리가 들어서 1GB면 스왑을 2GB 잡는다.
-- 보안 그룹: 80, 443은 전체 허용. 22는 내 IP만.
+- 보안 그룹: 80, 443만 전체 허용. 22는 닫혀 있다. 서버 접속은 `aws ssm start-session --target i-019341bc049beddda`(hanjoon만, `infra/README.md` 4단계).
 - 탄력적 IP를 붙이고, 도메인의 A 레코드를 그 IP로 연결한다.
 - Docker 설치: `curl -fsSL https://get.docker.com | sh`, 이후 `sudo usermod -aG docker $USER`로 권한을 주고 다시 로그인한다.
 

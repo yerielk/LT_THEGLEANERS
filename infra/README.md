@@ -220,3 +220,81 @@ aws logs describe-log-streams --log-group-name /lecta/ssm \
 ```
 
 실패하면 이 PR을 revert한다. SSH 배포 워크플로로 돌아가고 SSH 키 시크릿(`DEPLOY_HOST`, `DEPLOY_SSH_KEY`)은 그대로 남아 있다. 22번 포트는 이 단계에서 닫지 않는다.
+
+## 4단계: 22번 닫기
+
+3단계의 확인(SSM 배포 2번, refresh 1번 초록)이 끝난 뒤에 한다. 이후 서버 접속은 hanjoon만 SSM으로 한다. 팀원은 배포와 Actions 로그만 쓴다.
+
+1. 팀에 공지한다. 서버 SSH가 막히고, 서버에서 할 일은 hanjoon에게 요청한다.
+
+2. 22번 규칙 3개를 지운다.
+
+```bash
+cd infra/prod
+terraform plan     # Plan: 0 to add, 0 to change, 3 to destroy. 대상은 ssh_* 규칙 3개뿐
+terraform apply
+nc -vz -w 3 <고정 IP> 22                  # 시간 초과
+curl -fsS https://<도메인>/api/health      # 200
+aws ssm start-session --target i-019341bc049beddda   # 열린다
+```
+
+3. 서버 `~/.ssh/authorized_keys`에서 `Lecta-key`만 남긴다(배포용 키와 팀원 키 삭제). SSM 세션에서 `sudo -iu ubuntu` 후:
+
+```bash
+ssh-keygen -lf ~/.ssh/authorized_keys        # 지우기 전 목록
+cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak-$(date +%F)
+```
+
+로컬에서 `Lecta-key` 공개키를 확인하고, 서버 파일을 그 한 줄로 바꾼다.
+
+```bash
+aws ec2 describe-key-pairs --key-names Lecta-key --include-public-key \
+  --query 'KeyPairs[0].PublicKey' --output text
+```
+
+```bash
+# 서버에서. 위 출력과 같은 줄만 남긴다
+grep -F '<위 출력의 두 번째 필드>' ~/.ssh/authorized_keys.bak-$(date +%F) > ~/.ssh/authorized_keys
+ssh-keygen -lf ~/.ssh/authorized_keys        # Lecta-key (RSA) 한 줄
+```
+
+4. 레포 소유자가 Actions secrets `DEPLOY_SSH_KEY`, `DEPLOY_HOST`를 지운다. `DEPLOY_DOMAIN`은 헬스체크에 쓰므로 둔다.
+
+5. 다음 push 배포가 초록인지 본다.
+
+### 비상 접속
+
+SSM이 안 되면 콘솔에서 보안 그룹 `launch-wizard-3`에 내 IP/32의 22번을 잠시 열고 `ssh -i ~/.ssh/lecta-key.pem ubuntu@<고정 IP>`로 들어간다. 끝나면 규칙을 지운다(`terraform plan`이 그 규칙을 지우겠다고 나오면 정상). 키 페어 `Lecta-key`는 이 비상구라서 지우지 않는다.
+
+### Terraform 밖에 두는 자원
+
+| 자원 | 이유 |
+|---|---|
+| IAM 사용자 `hanjoon`, admin 그룹 | Terraform을 실행하는 자격 증명 자체라서. 코드로 관리하면 실수 한 번에 자기 권한을 잃는다 |
+| 키 페어 `Lecta-key` | 비상 접속용. 개인 키는 Terraform이 다룰 수 없다 |
+| 예산 알림 2개 | 계정 단위 안전장치라 이 서비스와 수명이 다르다 |
+| 상태 버킷 | `infra/bootstrap`의 로컬 상태로 관리한다 |
+| 도메인 DNS 레코드 | Route 53 호스팅 영역이 없다. 도메인 등록처 DNS에 있다 |
+| 기본 VPC, 서브넷 | AWS가 만든 것. 읽기만 한다 |
+
+### 정리 목록 (삭제는 되돌릴 수 없으니 하나씩 대상을 출력해 확인한 뒤 진행)
+
+- [ ] 안 쓰는 보안 그룹 4개 삭제: `launch-wizard-1`, `launch-wizard-2`, `ec2-rds-1`, `rds-ec2-1`. `default`는 지울 수 없다.
+
+```bash
+# 어떤 네트워크 인터페이스도 쓰지 않는지 확인. 빈 목록이어야 한다
+aws ec2 describe-network-interfaces --filters Name=group-id,Values=<sg-id> --query 'NetworkInterfaces[].NetworkInterfaceId'
+# 다른 보안 그룹 규칙이 참조하는지 확인. 빈 목록이어야 한다
+aws ec2 describe-security-group-rules --filters Name=referenced-group-id,Values=<sg-id> --query 'SecurityGroupRules[].GroupId'
+aws ec2 delete-security-group --group-id <sg-id>
+```
+
+- [ ] `github-actions-user`: 액세스 키를 비활성화하고, 일주일 뒤 문제없으면 사용자를 지운다.
+
+```bash
+aws iam list-access-keys --user-name github-actions-user
+aws iam update-access-key --user-name github-actions-user --access-key-id <id> --status Inactive
+aws iam get-access-key-last-used --access-key-id <id>     # 일주일 뒤 사용 기록 확인
+```
+
+- [ ] `hanjoon` MFA 등록(콘솔: IAM, 사용자, hanjoon, 보안 자격 증명, MFA 디바이스 할당).
