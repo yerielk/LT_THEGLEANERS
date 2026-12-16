@@ -28,6 +28,13 @@ data "aws_iam_policy_document" "web" {
     resources = ["${aws_s3_bucket.backups.arn}/postgres/*"]
   }
 
+  # Put only: event exports are overwritten by key, never read back by the server.
+  statement {
+    sid       = "PutEvents"
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.events.arn}/*"]
+  }
+
   statement {
     sid = "WriteSsmOutput"
     actions = [

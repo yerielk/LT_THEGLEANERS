@@ -10,6 +10,10 @@ output "backup_bucket" {
   value = aws_s3_bucket.backups.bucket
 }
 
+output "events_bucket" {
+  value = aws_s3_bucket.events.bucket
+}
+
 output "ssm_log_group" {
   value = aws_cloudwatch_log_group.ssm.name
 }
