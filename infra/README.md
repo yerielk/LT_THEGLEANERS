@@ -495,3 +495,33 @@ cd ~/LT_THEGLEANERS
 deploy/backup-db.sh                    # 오늘 백업
 deploy/export-events.sh 2026-12-16     # 어제 이벤트. 날짜는 메일의 dt= 값
 ```
+
+## 8단계: `.env.production`을 Parameter Store로
+
+서버 디스크에 손으로 만들던 `.env.production`을 Parameter Store(`/lecta/prod/<변수 이름>`)에서 만든다. 배포 때마다 `deploy/render-env.sh`가 파일을 다시 쓴다. 비밀값은 SecureString(AWS 관리형 키 `aws/ssm`, 추가 비용 없음), 나머지는 String이다.
+
+### 8-1. 값 바꾸기
+
+비밀값은 대화나 셸 히스토리에 남지 않게 `read -s`로 받는다. 파일은 다음 배포 때 바뀐다.
+
+```bash
+export AWS_PROFILE=lecta AWS_REGION=ap-northeast-2
+read -rs "V?KAKAO_CLIENT_SECRET 값: "; echo
+aws ssm put-parameter --name /lecta/prod/KAKAO_CLIENT_SECRET --type SecureString --overwrite --value "$V"; unset V
+```
+
+- 새 변수를 추가할 때도 같은 명령(`--overwrite` 없이)이다. 이름이 곧 변수 이름이다.
+- Parameter Store는 빈 값을 저장하지 못한다. 비워 둘 변수(`LECTA_ADMIN_USER_IDS`)는 파라미터를 만들지 않는다. 앱은 없는 것과 빈 것을 같게 읽는다.
+- 값에 줄바꿈이나 탭이 있으면 `render-env.sh`가 거부한다.
+- `DOMAIN`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `POSTGRES_PASSWORD` 중 하나라도 없으면 배포가 멈추고 기존 파일은 그대로다.
+- `POSTGRES_PASSWORD`는 이미 초기화된 DB의 비밀번호와 같아야 한다. 값만 바꾸면 DB에 접속하지 못한다.
+
+### 8-2. 지금 파일과 파라미터가 같은지 보기
+
+서버에서 실행한다. 아무것도 바꾸지 않고, 다른 변수는 이름만 보여 준다.
+
+```bash
+cd ~/LT_THEGLEANERS && deploy/render-env.sh --check
+```
+
+내용이 바뀐 배포에서는 이전 파일이 `.env.production.bak`으로 남는다(`.env.*`는 git이 무시한다). 문제가 생기면 그 파일을 `.env.production`으로 되돌리고, 원인을 고친 뒤 다시 배포한다.
