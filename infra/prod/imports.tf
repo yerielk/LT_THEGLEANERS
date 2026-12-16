@@ -26,21 +26,6 @@ import {
 }
 
 import {
-  to = aws_vpc_security_group_ingress_rule.ssh_anywhere
-  id = "sgr-01c4fe19bcd53a24b"
-}
-
-import {
-  to = aws_vpc_security_group_ingress_rule.ssh_current_network
-  id = "sgr-05859f4b157f5622c"
-}
-
-import {
-  to = aws_vpc_security_group_ingress_rule.ssh_2026_11_08
-  id = "sgr-0c9915854c44e53cf"
-}
-
-import {
   to = aws_vpc_security_group_egress_rule.all
   id = "sgr-0aa6e070ff4c5ce62"
 }

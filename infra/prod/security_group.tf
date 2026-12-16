@@ -22,32 +22,7 @@ resource "aws_vpc_security_group_ingress_rule" "https" {
   to_port           = 443
 }
 
-# SSH stays open until deploys run over SSM (infra/README.md, 4단계).
-resource "aws_vpc_security_group_ingress_rule" "ssh_anywhere" {
-  security_group_id = aws_security_group.web.id
-  cidr_ipv4         = "0.0.0.0/0"
-  ip_protocol       = "tcp"
-  from_port         = 22
-  to_port           = 22
-}
-
-resource "aws_vpc_security_group_ingress_rule" "ssh_current_network" {
-  security_group_id = aws_security_group.web.id
-  description       = "ssh-current-network"
-  cidr_ipv4         = "147.47.156.106/32"
-  ip_protocol       = "tcp"
-  from_port         = 22
-  to_port           = 22
-}
-
-resource "aws_vpc_security_group_ingress_rule" "ssh_2026_11_08" {
-  security_group_id = aws_security_group.web.id
-  description       = "ssh-2026-11-08"
-  cidr_ipv4         = "112.187.154.161/32"
-  ip_protocol       = "tcp"
-  from_port         = 22
-  to_port           = 22
-}
+# No port 22: deploys and server access go through SSM (infra/README.md, 4단계).
 
 resource "aws_vpc_security_group_egress_rule" "all" {
   security_group_id = aws_security_group.web.id
