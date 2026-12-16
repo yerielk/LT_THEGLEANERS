@@ -19,10 +19,12 @@ data "aws_iam_policy_document" "github_deploy_assume" {
       values   = ["sts.amazonaws.com"]
     }
 
+    # The repo uses GitHub's immutable subject format (owner and repo ids after "@").
+    # Check with: gh api repos/yerielk/LT_THEGLEANERS/actions/oidc/customization/sub
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:yerielk/LT_THEGLEANERS:ref:refs/heads/main"]
+      values   = ["repo:yerielk@264913984/LT_THEGLEANERS@1438006313:ref:refs/heads/main"]
     }
   }
 }
