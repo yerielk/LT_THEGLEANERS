@@ -1,5 +1,6 @@
 import { getDb, newId, type Db } from "../db";
 import { recommendationEvents } from "../schema";
+import { sendRecommendationEvents } from "../analytics/clickhouse";
 import { allWorks, type WorkView } from "../services/works";
 import { getExhibition } from "../services/exhibitions";
 import type { Actor } from "../services/actor";
@@ -243,10 +244,13 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   const fallbackUsed = recs.length > 0 && recs.every((r) => r.matchedTags.length === 0);
 
   if (opts.log !== false && recs.length) {
-    await db.insert(recommendationEvents).values(recs.map((r) => ({
+    const createdAt = new Date();
+    const events = recs.map((r) => ({
       id: newId("rev"), userId: actor.userId, exhibitionId: req.exhibitionId ?? null, seedWorkIds: seedIds, candidateWorkId: r.workId,
-      score: r.score, scoreBreakdown: r.scoreBreakdown, modelVersion: ALGORITHM_VERSION, action: "EXPOSED" as const,
-    })));
+      score: r.score, scoreBreakdown: r.scoreBreakdown, modelVersion: ALGORITHM_VERSION, action: "EXPOSED" as const, createdAt,
+    }));
+    await db.insert(recommendationEvents).values(events);
+    sendRecommendationEvents(events);
   }
 
   return {

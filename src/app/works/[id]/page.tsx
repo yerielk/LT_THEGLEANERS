@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getWork } from "@/lib/services/works";
 import { reactionState } from "@/lib/services/library";
 import { webActor } from "@/lib/services/web-actor";
+import { recordUserEvent } from "@/lib/analytics/clickhouse";
 import { Reactions } from "@/components/Reactions";
 import { LectaError } from "@/lib/services/errors";
 import { MEDIUM_KO, MEDIUM_LABEL } from "@/components/WorkCover";
@@ -26,7 +27,7 @@ const LISTEN = [
   { name: "YouTube Music", url: (q: string) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}` },
 ];
 
-export default async function WorkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; medium?: string }> }) {
+export default async function WorkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; medium?: string; via?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   let w;
@@ -45,7 +46,10 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
   if (query) discoverParams.set("q", query);
   discoverParams.set("medium", medium);
   const returnHref = medium === "CURATION" ? `/curation?${discoverParams.toString()}` : `/discover?${discoverParams.toString()}`;
-  const reactions = await reactionState("WORK", w.id, await webActor());
+  const actor = await webActor();
+  // This page is dynamic with no loading.js, so <Link> prefetch never renders it: one render is one visit.
+  recordUserEvent(actor, { type: "WORK_VIEWED", targetType: "WORK", targetId: w.id, props: sp.via === "recommendation" ? { via: "recommendation" } : {} });
+  const reactions = await reactionState("WORK", w.id, actor);
   const work = { id: w.id, title: w.title, originalTitle: w.originalTitle, creator: w.creator, medium: w.medium, releaseYear: w.releaseYear, coverTone: w.coverTone, artwork: w.artwork };
   return (
     <>
