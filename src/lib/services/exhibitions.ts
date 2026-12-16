@@ -8,7 +8,6 @@ import { createExhibitionSchema, patchExhibitionSchema, addItemSchema, zodMessag
 import { extractTagsFromText, normalize } from "../recommendation/tags";
 import { queryTagWeights } from "../recommendation/search-tags";
 import type { CurationDocument } from "../curation/document";
-import { sendRecommendationEvents, type RecommendationEventRow } from "../analytics/clickhouse";
 
 /** PUBLIC is listed everywhere; UNLISTED opens for anyone with the link but is never listed; DRAFT and PRIVATE are the owner's only. */
 export type Visibility = "DRAFT" | "PRIVATE" | "PUBLIC" | "UNLISTED";
@@ -336,7 +335,6 @@ export async function addItem(id: string, input: unknown, actor: Actor, db: Db =
   const [{ n }] = await db.select({ n: count() }).from(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
   const capacity = row.curationData ? 64 : 16;
   if (n >= capacity) throw new LectaError("VALIDATION_ERROR", `A curation can hold at most ${capacity} works.`);
-  let added: RecommendationEventRow | undefined;
   await db.transaction(async (tx) => {
     const [{ p }] = await tx.select({ p: max(exhibitionItems.position) }).from(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
     await tx.insert(exhibitionItems).values({ id: newId("exi"), exhibitionId: id, workId, position: (p ?? -1) + 1, curatorNote: curatorNote || null });
@@ -344,15 +342,12 @@ export async function addItem(id: string, input: unknown, actor: Actor, db: Db =
     if (fromRecommendation) {
       const seeds = await tx.select({ workId: exhibitionItems.workId }).from(exhibitionItems)
         .where(and(eq(exhibitionItems.exhibitionId, id), ne(exhibitionItems.workId, workId))).orderBy(asc(exhibitionItems.position));
-      added = {
+      await tx.insert(recommendationEvents).values({
         id: newId("rev"), userId, exhibitionId: id, seedWorkIds: seeds.map((s) => s.workId), candidateWorkId: workId,
-        score: score ?? 0, scoreBreakdown: {}, modelVersion: "coldstart-v1", action: "ADDED", createdAt: new Date(),
-      };
-      await tx.insert(recommendationEvents).values(added);
+        score: score ?? 0, scoreBreakdown: {}, modelVersion: "coldstart-v1", action: "ADDED",
+      });
       await tx.insert(tasteSignals).values({ id: newId("sig"), userId, workId, exhibitionId: id, signalType: "RECOMMENDATION_ADDED", origin: "USER_EXPLICIT" });
     }
   });
-  // only after the commit, so ClickHouse never holds an event that was rolled back
-  if (added) sendRecommendationEvents([added]);
   return getExhibition(id, actor, db);
 }

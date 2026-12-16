@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getWork } from "@/lib/services/works";
 import { reactionState } from "@/lib/services/library";
 import { webActor } from "@/lib/services/web-actor";
-import { recordUserEvent } from "@/lib/analytics/clickhouse";
+import { recordUserEvent } from "@/lib/services/user-events";
 import { Reactions } from "@/components/Reactions";
 import { LectaError } from "@/lib/services/errors";
 import { MEDIUM_KO, MEDIUM_LABEL } from "@/components/WorkCover";
@@ -48,7 +48,7 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
   const returnHref = medium === "CURATION" ? `/curation?${discoverParams.toString()}` : `/discover?${discoverParams.toString()}`;
   const actor = await webActor();
   // This page is dynamic with no loading.js, so <Link> prefetch never renders it: one render is one visit.
-  recordUserEvent(actor, { type: "WORK_VIEWED", targetType: "WORK", targetId: w.id, props: sp.via === "recommendation" ? { via: "recommendation" } : {} });
+  await recordUserEvent(actor, { type: "WORK_VIEWED", targetType: "WORK", targetId: w.id, props: sp.via === "recommendation" ? { via: "recommendation" } : {} });
   const reactions = await reactionState("WORK", w.id, actor);
   const work = { id: w.id, title: w.title, originalTitle: w.originalTitle, creator: w.creator, medium: w.medium, releaseYear: w.releaseYear, coverTone: w.coverTone, artwork: w.artwork };
   return (

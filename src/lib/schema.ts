@@ -5,7 +5,7 @@
  * field names Better Auth expects, the SQL column names are snake_case.
  */
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { CurationDocument } from "./curation/document";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
@@ -254,6 +254,20 @@ export const recommendationEvents = pgTable("recommendation_events", {
   action: recActionEnum("action").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
+
+export const userEvents = pgTable("user_events", {
+  eventId: uuid("event_id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull(),
+  eventType: text("event_type").notNull(),
+  targetType: text("target_type").notNull(),
+  targetId: text("target_id").notNull(),
+  actorKind: text("actor_kind").notNull(),
+  props: jsonb("props").$type<Record<string, string>>().notNull().default({}),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  index("user_events_user_created_idx").on(t.userId, t.createdAt),
+  index("user_events_created_idx").on(t.createdAt),
+]);
 
 export const agentActivity = pgTable("agent_activity", {
   id: text("id").primaryKey(),

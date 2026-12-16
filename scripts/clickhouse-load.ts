@@ -1,13 +1,11 @@
 import { Client } from "pg";
 import { databaseUrl } from "../src/lib/db";
-import { clickhouseConfig, clickhouseQuery, RECOMMENDATION_EVENTS_DDL, USER_EVENTS_DDL } from "../src/lib/analytics/clickhouse";
+import { clickhouseConfig, clickhouseQuery } from "./clickhouse";
 import { loadEnv } from "./env";
 
 // Copies Lecta's event-like Postgres tables into the local ClickHouse sandbox (docs/clickhouse-lab.md). Safe to
-// re-run: most tables are replaced whole; recommendation_events, which the app also writes to directly, only gets
-// the rows it is missing. ClickHouse pulls the rows itself through its postgresql() table function; nothing streams
-// through this script. It ends by checking row counts on both sides. It also creates the tables that exist only in
-// ClickHouse (user_events), which the app writes to and Postgres never holds.
+// re-run: every table is replaced whole. ClickHouse pulls the rows itself through its postgresql() table function;
+// nothing streams through this script. It ends by checking row counts on both sides.
 loadEnv();
 
 const cfg = clickhouseConfig("http://localhost:8123")!;
@@ -25,10 +23,7 @@ const pgAddr = process.env.CLICKHOUSE_PG_ADDR
 const lit = (s: string) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
 const source = (table: string) => `postgresql(${[pgAddr, pgDb, table, pgUser, pgPassword].map(lit).join(", ")})`;
 
-type Spec =
-  | { table: string; orderBy: string; partitionBy?: string; columns: string }
-  /** A table with its own DDL that other writers append to: create it if needed, then add the rows it lacks by id. */
-  | { table: string; ddl: string; columns: string };
+type Spec = { table: string; orderBy: string; partitionBy?: string; columns: string };
 
 // Only what analysis needs: no emails, names, free-text notes or curation documents.
 const TABLES: Spec[] = [
@@ -84,13 +79,24 @@ const TABLES: Spec[] = [
       CAST(origin AS LowCardinality(String)) AS origin, created_at`,
   },
   {
-    // one row per candidate shown (EXPOSED) or added from a recommendation (ADDED); also sent live by the app
+    // one row per candidate shown (EXPOSED) or added from a recommendation (ADDED)
     table: "recommendation_events",
-    ddl: RECOMMENDATION_EVENTS_DDL,
+    orderBy: "(model_version, action, created_at)",
+    partitionBy: "toYYYYMM(created_at)",
     columns: `id, user_id, exhibition_id, JSONExtract(seed_work_ids, 'Array(String)') AS seed_work_ids,
       candidate_work_id, score, JSONExtract(score_breakdown, 'Map(String, Nullable(Float64))') AS score_breakdown,
       CAST(model_version AS LowCardinality(String)) AS model_version,
       CAST(action AS LowCardinality(String)) AS action, created_at`,
+  },
+  {
+    // one row per user action (see recordUserEvent)
+    table: "user_events",
+    orderBy: "(user_id, created_at)",
+    partitionBy: "toYYYYMM(created_at)",
+    columns: `event_id, user_id, CAST(event_type AS LowCardinality(String)) AS event_type,
+      CAST(target_type AS LowCardinality(String)) AS target_type, target_id,
+      CAST(actor_kind AS LowCardinality(String)) AS actor_kind,
+      CAST(JSONExtractKeysAndValues(props, 'String') AS Map(String, String)) AS props, created_at`,
   },
   {
     // one row per MCP tool call
@@ -108,15 +114,7 @@ await ch("SELECT 1").catch((e) => {
   throw new Error(`cannot reach ClickHouse at ${cfg.url}; start it with \`npm run ch:up\`\n${e}`);
 });
 
-await ch(USER_EVENTS_DDL);
-
 for (const t of TABLES) {
-  if ("ddl" in t) {
-    await ch(t.ddl);
-    await ch(`INSERT INTO ${t.table} SELECT ${t.columns} FROM ${source(t.table)}
-      WHERE id NOT IN (SELECT id FROM ${t.table})`);
-    continue;
-  }
   const partition = t.partitionBy ? `PARTITION BY ${t.partitionBy}` : "";
   await ch(`CREATE OR REPLACE TABLE ${t.table} ENGINE = MergeTree ${partition} ORDER BY ${t.orderBy}
     AS SELECT ${t.columns} FROM ${source(t.table)}`);
@@ -137,5 +135,4 @@ if (counts.some((c) => !c.ok)) {
   console.error("[ch:load] row counts differ (rows written to Postgres during the load also cause this): re-run");
   process.exit(1);
 }
-const userEvents = Number((await ch("SELECT count() FROM user_events FORMAT TabSeparated")).trim());
-console.log(`[ch:load] loaded ${counts.length} tables; user_events (ClickHouse only) holds ${userEvents} rows`);
+console.log(`[ch:load] loaded ${counts.length} tables`);

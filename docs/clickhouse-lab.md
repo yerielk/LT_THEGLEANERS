@@ -8,12 +8,15 @@ Lecta의 Postgres에 쌓이는 이벤트성 테이블을 로컬 ClickHouse로 �
 npm run db:up && npm run db:setup   # 로컬 Postgres (이미 떠 있으면 생략)
 npm run ch:up                       # ClickHouse 기동 (http 8123, native 9000)
 npm run ch:load                     # 테이블 생성 + Postgres → ClickHouse 적재, 끝에 양쪽 행 수 비교
+AWS_PROFILE=lecta npm run ch:load-events   # 운영 이벤트 로그(S3)를 lecta_prod DB로 적재
 npm run ch:client                   # clickhouse-client 접속 (lecta DB)
 ```
 
-- `ch:load`는 대부분의 테이블을 `CREATE OR REPLACE TABLE ... AS SELECT ... FROM postgresql(...)`로 통째로 다시 만든다. `recommendation_events`만 예외로, 앱이 직접 쓰는 테이블이라 지우지 않고 ClickHouse에 없는 id만 채운다(아래 "직접 적재" 참고). 행은 ClickHouse가 Postgres에서 직접 읽어 오고, 스크립트는 SQL만 보낸다. 몇 번을 다시 실행해도 같은 결과가 나온다.
+- `ch:load`는 모든 테이블을 `CREATE OR REPLACE TABLE ... AS SELECT ... FROM postgresql(...)`로 통째로 다시 만든다. 행은 ClickHouse가 Postgres에서 직접 읽어 오고, 스크립트는 SQL만 보낸다. 몇 번을 다시 실행해도 같은 결과가 나온다. 앱은 ClickHouse에 아무것도 보내지 않는다. 이벤트는 앱이 Postgres에 쓰고, `ch:load`가 복사한다.
 - Postgres 주소는 `DATABASE_URL`에서 가져온다. ClickHouse는 컨테이너 안에서 돌기 때문에 `localhost`는 `host.docker.internal`로 바꿔서 접속한다. 직접 지정하려면 `CLICKHOUSE_PG_ADDR=host:port`를 쓴다.
-- 운영 데이터로 실습하려면 매일 S3에 올라가는 덤프(`infra/README.md` 2-2)를 로컬 Postgres의 별도 DB에 복원한 뒤 그 DB에서 적재한다. 운영 서버에 접속하지 않고, 운영 DB 비밀번호도 쓰지 않는다. 로컬에서 쌓은 `recommendation_events`와 섞이지 않게 하려면 먼저 ClickHouse에서 `DROP TABLE recommendation_events`를 한다.
+- 운영 데이터로 실습하는 방법은 두 가지다. 둘 다 운영 서버에 접속하지 않고, 운영 DB 비밀번호도 쓰지 않는다.
+  - 이벤트 로그만 필요하면 `AWS_PROFILE=lecta npm run ch:load-events`를 쓴다. 매일 S3(`lecta-events-478715310167`)에 올라가는 `user_events`, `recommendation_events`, `agent_activity`를 `.data/lecta-events/`로 받아(`aws s3 sync`) ClickHouse의 `lecta_prod` DB에 통째로 다시 만든다. 로컬 `lecta` DB는 건드리지 않아서 로컬에서 쌓은 이벤트와 섞이지 않는다. 이미 받아 둔 파일만 읽으려면 `npm run ch:load-events -- --no-sync`를 쓴다. `agent_activity`에는 `actor` 칸이 없다(내보내기에서 뺐다). 설정은 `infra/README.md` 6단계에 있다.
+  - 모든 테이블이 필요하면 매일 S3에 올라가는 덤프(`infra/README.md` 2-2)를 로컬 Postgres의 별도 DB에 복원한 뒤 그 DB에서 `ch:load`로 적재한다. 로컬에서 쌓은 이벤트와 섞이지 않게 하려면 먼저 ClickHouse에서 해당 테이블을 `DROP`한다.
 
 ```bash
 D=$(aws s3 ls s3://lecta-backups-478715310167/postgres/ | sort | tail -1 | awk '{print $4}')   # 가장 최근 덤프
@@ -31,30 +34,16 @@ rm /tmp/$D    # 덤프에는 이메일 같은 개인정보가 있다. 다 쓰면
 
 | 테이블 | ORDER BY | 비고 |
 |---|---|---|
-| `recommendation_events` | `(model_version, action, created_at)`, 월 파티션 | 앱이 직접 적재. DDL은 `src/lib/analytics/clickhouse.ts`. `seed_work_ids` → `Array(String)`, `score_breakdown` → `Map(String, Nullable(Float64))` |
+| `recommendation_events` | `(model_version, action, created_at)`, 월 파티션 | `seed_work_ids` → `Array(String)`, `score_breakdown` → `Map(String, Nullable(Float64))` |
 | `agent_activity` | `(tool_name, created_at)`, 월 파티션 | MCP 도구 호출 1건당 1행. `status`는 `ok` 또는 `error:<code>` |
 | `taste_signals` | `(signal_type, created_at)` | `structured_tags` → `Array(String)` |
 | `likes`, `collections`, `collection_items`, `work_requests` | 대상 종류·상태 + 시각 | |
 | `works`, `exhibitions`, `exhibition_items`, `users` | id 기준 | 조인용 차원 테이블 |
-| `user_events` | `(user_id, created_at)`, 월 파티션 | ClickHouse에만 있는 행동 로그. `ch:load`는 테이블만 만들고 채우지 않는다 |
-
-## recommendation_events 직접 적재
-
-`recommendation_events`는 앱에서만 쓰고 분석에서만 읽는 로그라서, 생길 때 ClickHouse로 바로 보낸다.
-
-```bash
-CLICKHOUSE_URL=http://localhost:8123 npm run dev   # 또는 .env에 CLICKHOUSE_URL 추가 (MCP 서버도 같은 방식)
-```
-
-- 보내는 곳: 추천 노출(`EXPOSED`, `src/lib/recommendation/engine.ts`)과 추천에서 추가(`ADDED`, `addItem`). `ADDED`는 트랜잭션이 커밋된 뒤에 보내므로, 롤백된 이벤트가 ClickHouse에만 남는 일은 없다.
-- 형식: HTTP `INSERT ... FORMAT JSONEachRow`에 `async_insert=1`을 켠다. ClickHouse는 INSERT 한 번마다 데이터 파트를 하나씩 만들기 때문에, 이벤트를 한 건씩 넣으면 파트가 폭증한다(`too many parts`). async insert는 서버가 작은 INSERT를 모아 한 번에 쓴다. `wait_for_async_insert=1`이라 실제로 써질 때까지 응답을 기다리고, 실패하면 에러를 돌려받는다.
-- 장애 격리: 앱은 응답을 기다리지 않고(fire-and-forget), 실패하면 `[analytics]` 경고 로그만 남긴다. ClickHouse가 꺼져 있거나 테이블이 없어도 추천은 정상 동작한다.
-- `CLICKHOUSE_URL`이 없으면 아무것도 보내지 않는다. 운영에는 ClickHouse가 없으므로 지금은 Postgres 기록도 그대로 둔다(이중 쓰기). Postgres가 원본이고, 전송에 실패한 행은 `ch:load`를 실행하면 id 기준으로 채워진다.
-- 운영에 ClickHouse를 두게 되면, Postgres 쪽 insert를 없애고 ClickHouse만 쓰는 것이 다음 단계다. 그때는 이벤트 유실을 어디까지 허용할지(재시도, 로컬 버퍼, Kafka)를 함께 정해야 한다.
+| `user_events` | `(user_id, created_at)`, 월 파티션 | 사용자 행동 로그. 앱이 Postgres에 쓰고 `ch:load`가 복사한다. `props` → `Map(String, String)` |
 
 ## user_events: 사용자 행동 로그
 
-CDP용 행동 이력이다. Postgres의 `likes`, `collection_items`는 "지금 좋아요 중인가" 같은 현재 상태만 들고 있어서 취소하면 행이 사라진다. `user_events`는 무엇을 언제 했는지를 지우지 않고 쌓는다. 앱이 직접 쓰고 Postgres에는 사본이 없다. 그래서 `CLICKHOUSE_URL`을 켠 동안의 행동만 남는다.
+CDP용 행동 이력이다. Postgres의 `likes`, `collection_items`는 "지금 좋아요 중인가" 같은 현재 상태만 들고 있어서 취소하면 행이 사라진다. `user_events`는 무엇을 언제 했는지를 지우지 않고 쌓는다. 앱이 `recordUserEvent`(`src/lib/services/user-events.ts`)로 Postgres의 `user_events` 테이블에 쓰고, `ch:load`가 ClickHouse로 복사한다. 기록에 실패해도 요청은 그대로 진행하고 `[user-events]` 경고 로그만 남긴다.
 
 | event_type | 기록 위치 | props |
 |---|---|---|
@@ -108,4 +97,4 @@ FROM user_events WHERE event_type = 'WORK_VIEWED';
 
 - `rec_action` enum의 `CLICKED`, `DISMISSED`를 기록하는 코드가 아직 없다. 지금은 노출(`EXPOSED`)과 추가(`ADDED`)만 있어서, 퍼널의 클릭 단계는 볼 수 없다.
 - `ADDED` 행의 `model_version`은 `"coldstart-v1"`로 하드코딩돼 있다(`src/lib/services/exhibitions.ts`). `EXPOSED`는 `ALGORITHM_VERSION`을 쓰므로, 알고리즘 버전이 바뀌면 버전별 전환율이 어긋난다.
-- 새로 만든 로컬 DB에는 이벤트가 없다. 앱이나 MCP를 직접 써서 쌓거나, 운영 데이터를 터널로 가져와야 한다.
+- 새로 만든 로컬 DB에는 이벤트가 없다. 앱이나 MCP를 직접 써서 쌓거나, `ch:load-events`로 운영 로그를 가져와야 한다.

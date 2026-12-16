@@ -22,6 +22,7 @@
     "palettes:extract": "tsx scripts/extract-palettes.ts",
     "ch:up": "docker compose --profile analytics up -d --wait clickhouse",
     "ch:load": "tsx scripts/clickhouse-load.ts",
+    "ch:load-events": "tsx scripts/clickhouse-load-events.ts",
     "ch:client": "docker compose --profile analytics exec clickhouse clickhouse-client --user lecta --password lecta --database lecta",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
