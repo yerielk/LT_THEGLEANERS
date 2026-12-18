@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lecta 최종 발표회 | THE GLEANERS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Sans+KR:wght@300;400;500;600;700&family=Sacramento&family=Caveat:wght@400;500&display=swap">
+<style>
+/* =========================================================
+   LECTA FINAL DEMO DECK
+   Minimal Swiss-Editorial White Canvas + Deep Botanical Forest
+   ========================================================= */
+:root {
+  --stage-bg: #e9e9e5;
+  --paper: #ffffff;
+  --mist: #f5f5f2;
+  --line: #e6e6e1;
+  --ink: #1d1d1b;
+  --body: #4a4a45;
+  --muted: #8a8a82;
+  --accent: #1b4d3e;        /* Deep Botanical Forest */
+  --accent-mid: #3a6f5e;    /* Muted Pine */
+  --accent-soft: #eaf0ed;   /* Pale Sage Wash */
+  --accent-light: #89a89d;  /* Secondary Chart Tone */
+  --sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --script: "Sacramento", "Caveat", cursive;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --pad: 124px;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%; margin: 0; overflow: hidden;
+  background: var(--stage-bg);
+  font-family: var(--sans); color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+}
+
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg); }
+.deck-stage {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  overflow: hidden; transform-origin: 0 0; background: var(--paper);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.12);
+}
+
+.slide {
+  position: absolute; inset: 0; width: 1920px; height: 1080px;
+  overflow: hidden; display: block; visibility: hidden; opacity: 0;
+  pointer-events: none; background: var(--paper);
+}
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+
+img { display: block; max-width: 100%; max-height: 100%; }
+code {
+  font-family: var(--mono); font-size: 0.88em;
+  background: var(--mist); color: var(--accent);
+  padding: 2px 8px; border-radius: 3px;
+}
+
+/* === PRINT === */
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+  .deck-viewport, .deck-stage { position: static; width: auto; height: auto; transform: none !important; box-shadow: none; background: #fff; }
+  .slide {
+    position: relative; display: block !important; visibility: visible !important;
+    opacity: 1 !important; pointer-events: auto !important;
+    width: 1920px; height: 1080px; break-after: page; page-break-after: always;
+  }
+  .slide:last-child { break-after: auto; page-break-after: auto; }
+  .slide .r { opacity: 1 !important; transform: none !important; }
+  .deck-controls, .progress, .edit-toggle, .edit-hotzone { display: none !important; }
+}
+
+/* === REVEAL === */
+.r { opacity: 0; transform: translateY(18px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
+.slide.visible .r { opacity: 1; transform: none; }
+.slide.visible .r:nth-child(2) { transition-delay: 0.06s; }
+.slide.visible .r:nth-child(3) { transition-delay: 0.12s; }
+.slide.visible .r:nth-child(4) { transition-delay: 0.18s; }
+.slide.visible .r:nth-child(5) { transition-delay: 0.24s; }
+.slide.visible .r:nth-child(6) { transition-delay: 0.30s; }
+
+/* === CHROME & FOLIO === */
+.chrome {
+  position: absolute; left: var(--pad); right: var(--pad); top: 52px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 16px; font-weight: 400; color: var(--muted); letter-spacing: 0.04em;
+  z-index: 10;
+}
+.chrome .brand { font-family: var(--serif); font-size: 28px; color: var(--ink); letter-spacing: 0; }
+.folio {
+  position: absolute; left: var(--pad); right: var(--pad); bottom: 44px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 15px; color: var(--muted); z-index: 10;
+}
+.folio b { font-weight: 500; color: var(--ink); font-size: 16px; letter-spacing: 0.06em; }
+
+/* === SIGNATURE TYPOGRAPHY (Reference DNA) === */
+.script {
+  font-family: var(--script);
+  font-weight: 400;
+  color: var(--accent);
+  line-height: 0.85;
+  letter-spacing: 0.01em;
+  transform: rotate(-4deg);
+  user-select: none;
+  pointer-events: none;
+  z-index: 6;
+}
+.kicker {
+  font-size: 17px; font-weight: 500; color: var(--accent);
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 18px;
+}
+.q-title {
+  font-size: 46px; font-weight: 300; line-height: 1.34;
+  letter-spacing: -0.03em; color: var(--ink);
+}
+.q-title b { font-weight: 500; }
+.q-title.sm { font-size: 38px; line-height: 1.38; }
+.lead {
+  font-size: 21px; font-weight: 500; line-height: 1.55;
+  color: var(--ink); margin-bottom: 14px; letter-spacing: -0.02em;
+}
+.copy {
+  font-size: 18px; font-weight: 300; line-height: 1.75;
+  color: var(--body); letter-spacing: -0.01em;
+}
+.copy strong { font-weight: 500; color: var(--ink); }
+.rule { width: 36px; height: 2px; background: var(--accent); margin: 26px 0; }
+.note-line {
+  font-size: 16px; font-weight: 400; line-height: 1.6;
+  color: var(--muted); border-left: 2px solid var(--accent);
+  padding-left: 16px; margin-top: 24px;
+}
+
+/* === ARCHETYPE A: SECTION DIVIDER / COVER (Ref Slide 1) === */
+.divider-frame {
+  position: absolute; left: 92px; right: 92px; top: 0; bottom: 0;
+  background: var(--mist); overflow: hidden;
+}
+.divider-head {
+  position: absolute; left: 0; right: 0; top: 176px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; z-index: 4;
+}
+.divider-head .sec-no {
+  font-size: 15px; font-weight: 500; letter-spacing: 0.18em;
+  color: var(--accent); text-transform: uppercase; margin-bottom: 22px;
+}
+.divider-head h1, .divider-head h2 {
+  font-size: 58px; font-weight: 300; letter-spacing: -0.03em; color: var(--ink);
+}
+.divider-head p {
+  margin-top: 22px; font-size: 19px; font-weight: 300; color: var(--body);
+  line-height: 1.7; max-width: 720px;
+}
+.arch-crop {
+  position: absolute; left: 50%; bottom: -40px; transform: translateX(-50%);
+  width: 980px; height: 520px;
+  border-radius: 490px 490px 0 0;
+  overflow: hidden; border: 12px solid #fff;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.08);
+  background: #e4e4df;
+}
+.arch-crop img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(100%) brightness(1.22) contrast(0.92); opacity: 0.78; }
+.arch-crop::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.18) 100%);
+}
+.arch-crop.color-wall img { filter: saturate(0.92); opacity: 1; }
+.arch-crop.color-wall::after { display: none; }
+.divider-script {
+  position: absolute; left: 0; right: 0; bottom: 132px;
+  text-align: center; font-size: 176px; z-index: 7;
+  color: var(--accent);
+}
+
+/* Cover collage inside arch */
+.cover-wall {
+  width: 100%; height: 100%; background: #ffffff;
+  display: flex; align-items: flex-end; justify-content: center; gap: 36px;
+  padding: 58px 60px 66px;
+}
+.cover-wall figure { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.cover-wall .fr { overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,0.14); background: var(--mist); }
+.cover-wall img { width: 100%; height: 100%; object-fit: cover; }
+.cover-wall figcaption { font-size: 14px; color: var(--muted); }
+
+/* === MINIMAL DEVICE MOCKUPS (Ref Slides 2, 3, 5, 6) === */
+.phone {
+  width: 390px; height: 730px; background: #fbfbfa;
+  border-radius: 46px; border: 2px solid #dcdcd6;
+  box-shadow: 0 30px 70px rgba(20, 20, 18, 0.08), inset 0 0 0 6px #ffffff;
+  padding: 56px 20px 64px; position: relative;
+}
+.phone::before {
+  content: ""; position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+  width: 64px; height: 5px; border-radius: 3px; background: #dfdfd9;
+}
+.phone::after {
+  content: ""; position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+  width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #dfdfd9;
+}
+.phone-screen {
+  width: 100%; height: 100%; background: #ffffff;
+  border: 1px solid #ecece7; overflow: hidden; padding: 26px 22px;
+  display: flex; flex-direction: column;
+}
+
+.tablet {
+  background: #fbfbfa; border-radius: 34px 0 0 34px;
+  border: 2px solid #dcdcd6; border-right: none;
+  box-shadow: -20px 26px 70px rgba(20, 20, 18, 0.07), inset 0 0 0 6px #ffffff;
+  padding: 26px 0 26px 52px; position: relative;
+}
+.tablet::before {
+  content: ""; position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #d5d5ce;
+}
+.tablet-screen {
+  width: 100%; height: 100%; background: #ffffff;
+  border: 1px solid #eaeae4; border-right: none;
+  overflow: hidden; padding: 36px 44px;
+}
+
+.laptop {
+  position: relative;
+}
+.laptop-lid {
+  background: #1a1a18; border-radius: 26px 0 0 0;
+  padding: 26px 0 26px 28px;
+  box-shadow: -24px 28px 70px rgba(20, 20, 18, 0.14);
+}
+.laptop-screen {
+  background: #ffffff; height: 100%; overflow: hidden; position: relative;
+  padding: 40px 48px;
+}
+.laptop-base {
+  height: 22px; margin-left: -46px; background: linear-gradient(180deg, #e7e7e2 0%, #d2d2cc 100%);
+  border-radius: 0 0 0 18px;
+}
+
+/* === MINIMAL TABLES & LISTS === */
+table.clean { width: 100%; border-collapse: collapse; font-size: 18px; }
+table.clean th {
+  text-align: left; font-weight: 500; font-size: 14px; color: var(--muted);
+  letter-spacing: 0.05em; padding: 0 16px 14px 0; border-bottom: 1.5px solid var(--ink);
+}
+table.clean td {
+  padding: 16px 16px 16px 0; border-bottom: 1px solid var(--line);
+  vertical-align: top; line-height: 1.55; color: var(--body); font-weight: 300;
+}
+table.clean td b, table.clean td strong { font-weight: 500; color: var(--ink); }
+table.clean tr.hl td { background: var(--accent-soft); color: var(--ink); font-weight: 400; }
+table.clean tr.hl td:first-child { padding-left: 12px; color: var(--accent); font-weight: 600; }
+
+.ed-list { list-style: none; display: flex; flex-direction: column; gap: 22px; }
+.ed-list li { padding-left: 24px; position: relative; font-size: 18px; line-height: 1.65; color: var(--body); font-weight: 300; }
+.ed-list li::before {
+  content: ""; position: absolute; left: 0; top: 11px;
+  width: 8px; height: 2px; background: var(--accent);
+}
+.ed-list li b { display: block; font-size: 19px; font-weight: 500; color: var(--ink); margin-bottom: 3px; }
+
+/* === HORIZONTAL METRIC BARS === */
+.hbar-group { display: flex; flex-direction: column; gap: 18px; }
+.hbar-row { display: grid; grid-template-columns: 150px 1fr 78px; align-items: center; gap: 18px; font-size: 17px; }
+.hbar-row .lbl { color: var(--ink); font-weight: 400; }
+.hbar-row .track { height: 14px; background: var(--mist); position: relative; overflow: hidden; }
+.hbar-row .fill { height: 100%; background: var(--accent); }
+.hbar-row .fill.sub { background: var(--accent-light); }
+.hbar-row .val { text-align: right; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* === SEGMENTED WEIGHT BAR === */
+.wbar { display: flex; height: 84px; gap: 4px; margin: 22px 0 14px; }
+.wbar > div {
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 10px 12px; color: #fff; font-size: 14px; line-height: 1.2; position: relative;
+}
+.wbar > div b { font-size: 28px; font-weight: 500; font-family: var(--serif); letter-spacing: 0.02em; }
+.wbar > div.new { outline: 2px solid var(--ink); outline-offset: -2px; }
+.wbar > div.new::before {
+  content: "NEW"; position: absolute; top: 8px; left: 10px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.1em; opacity: 0.9;
+}
+
+/* === DEPLOY CHART (Actual 40 runs) === */
+.dchart { position: relative; height: 340px; width: 100%; margin-top: 28px; }
+.dchart .bars {
+  position: absolute; left: 54px; right: 0; top: 34px; bottom: 38px;
+  display: flex; align-items: flex-end; gap: 4px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.dchart .bars i { flex: 1; display: block; background: #c7ccc9; min-height: 3px; }
+.dchart .bars i.before { background: #3c3c38; }
+.dchart .bars i.after { background: var(--accent); }
+.dchart .bars i.cut { flex: 0 0 2px; background: none; border-left: 2px dashed var(--accent); height: 100%; }
+.dchart .gline {
+  position: absolute; left: 54px; right: 0; border-top: 1px dashed var(--line);
+  font-size: 13px; color: var(--muted);
+}
+.dchart .gline span { position: absolute; left: -50px; top: -9px; }
+.dchart .dticks { position: absolute; left: 54px; right: 0; bottom: 0; height: 28px; font-size: 14px; color: var(--muted); }
+.dchart .dticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+/* === RECEIPT MOCKUP === */
+.receipt-card {
+  width: 248px; background: #faf9f6; border: 1px solid #e2e0da;
+  padding: 20px 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.14);
+  font-family: var(--mono); color: var(--ink);
+}
+.receipt-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); border-bottom: 1px dashed #ccc9c0; padding-bottom: 10px; margin-bottom: 12px; }
+.receipt-row { display: flex; justify-content: space-between; font-size: 12px; padding: 6px 0; border-bottom: 1px dotted #e6e3db; }
+.receipt-row span:last-child { color: var(--muted); font-size: 10px; }
+.barcode {
+  margin-top: 14px; height: 26px;
+  background: repeating-linear-gradient(90deg, #1d1d1b 0 2px, transparent 2px 5px, #1d1d1b 5px 6px, transparent 6px 8px, #1d1d1b 8px 11px, transparent 11px 14px);
+  opacity: 0.78;
+}
+
+/* === CLOSING FULL-BLEED (Ref Slide 7) === */
+.slide.closing { background: var(--accent); color: #ffffff; }
+.closing .chrome { color: rgba(255,255,255,0.65); }
+.closing .chrome .brand { color: #ffffff; }
+.closing-thanks {
+  position: absolute; left: 100px; bottom: -26px;
+  font-family: var(--script); font-size: 360px; line-height: 0.8;
+  color: #ffffff; transform: rotate(-4deg);
+  pointer-events: none; user-select: none;
+}
+
+/* === PRESENTER CONTROLS === */
+.progress { position: fixed; left: 0; top: 0; height: 3px; background: var(--accent); z-index: 1000; transition: width 0.45s var(--ease); }
+.deck-controls {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1000;
+  display: flex; gap: 10px; align-items: center;
+  font: 400 13px var(--sans); color: var(--muted);
+  background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(10px);
+  padding: 7px 16px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.06);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+}
+.deck-controls button {
+  background: none; border: 0; font: inherit; color: var(--ink);
+  cursor: pointer; padding: 3px 8px; border-radius: 6px;
+}
+.deck-controls button:hover { background: var(--mist); }
+.deck-controls .sep { width: 1px; height: 14px; background: var(--line); }
+.deck-controls .app-btn { color: var(--accent); font-weight: 500; }
+
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle {
+  position: fixed; top: 16px; left: 16px; z-index: 10001;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  font: 500 13px var(--sans); background: var(--ink); color: #fff;
+  border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer;
+}
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+body.editing [data-edit] { outline: 1.5px dashed rgba(27, 77, 62, 0.55); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="편집 모드 (E)">편집</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<!-- =========================================================
+     01 COVER (Archetype A: Framed White + Arch Visual + Script)
+     ========================================================= -->
+<section class="slide active" aria-label="표지">
+  <div class="divider-frame">
+    <div class="chrome" style="left:60px;right:60px;">
+      <span>LIKELION SNU 2026 2학기 장기 프로젝트</span>
+      <span>2026.12.19 최종 발표회</span>
+    </div>
+    <div class="divider-head" style="top:154px;">
+      <span class="sec-no r">THE GLEANERS / 3조</span>
+      <h1 class="r" data-edit style="font-size:64px;">선집(選集), 취향의 원본</h1>
+      <p class="r" data-edit>
+        좋아하는 영화, 책, 음악, 공연을 이유와 함께 한 권의 큐레이션으로 엮고,<br>
+        사람과 AI 에이전트가 같은 엔진으로 그 취향을 읽고 쓰는 서비스
+      </p>
+    </div>
+    <div class="arch-crop color-wall r" style="height:500px;bottom:-30px;">
+      <div class="cover-wall">
+        <figure>
+          <div class="fr" style="width:175px;height:262px;"><img src="img/2abdf1fca3.webp" alt="Aftersun"></div>
+          <figcaption>Aftersun, 영화</figcaption>
+        </figure>
+        <figure style="transform:translateY(-22px);">
+          <div class="fr" style="width:170px;height:272px;"><img src="img/5e09a3bfd6.webp" alt="Stoner"></div>
+          <figcaption>Stoner, 책</figcaption>
+        </figure>
+        <figure>
+          <div class="fr" style="width:210px;height:210px;"><img src="img/59692ada9e.webp" alt="Pink Moon"></div>
+          <figcaption>Pink Moon, 앨범</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="script divider-script r" style="bottom:86px;font-size:196px;text-shadow:0 4px 22px rgba(255,255,255,0.85);">lecta</div>
+    <div class="folio" style="left:60px;right:60px;">
+      <span>김예은, 배한준, 서지안, 홍순형</span>
+      <b>01</b>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================
+     02 PROBLEM & DEFINITION (Archetype B: Left Title, Center Phone, Right Copy)
+     ========================================================= -->
+<section class="slide" aria-label="문제 정의">
+  <div class="chrome"><span class="brand">Lecta</span><span>Overview</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:240px;width:430px;">
+    <p class="kicker r">Problem</p>
+    <h2 class="q-title r" data-edit>취향은 이어져 있는데<br>기록은 흩어지고<br><b>AI는 나를 모릅니다</b></h2>
+    <div class="rule r"></div>
+    <p class="copy r" data-edit>
+      Lecta는 라틴어로 "골라 모은 것"입니다.<br>
+      홈 첫 화면도 사전 항목처럼<br>
+      <strong>선집(選集)</strong>으로 시작합니다.
+    </p>
+  </div>
+
+  <!-- Center Vertical Phone Mockup -->
+  <div class="r" style="position:absolute;left:670px;top:174px;">
+    <div class="phone">
+      <div class="phone-screen" style="justify-content:space-between;">
+        <div>
+          <p style="font-family:var(--serif);font-size:26px;color:var(--ink);">Lecta</p>
+          <p style="font-size:12px;color:var(--muted);margin-top:2px;">선집 選集 / anthology</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;gap:14px;align-items:center;padding:12px;background:var(--mist);">
+            <img src="img/2abdf1fca3.webp" alt="Aftersun" style="width:46px;height:68px;object-fit:cover;">
+            <div>
+              <p style="font-size:14px;font-weight:500;">Aftersun</p>
+              <p style="font-size:12px;color:var(--muted);margin-top:2px;">영화 / 끝난 뒤에 남는 여름</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center;padding:12px;background:var(--mist);">
+            <img src="img/b38fe3e709.webp" alt="Never Let Me Go" style="width:46px;height:68px;object-fit:cover;">
+            <div>
+              <p style="font-size:14px;font-weight:500;">Never Let Me Go</p>
+              <p style="font-size:12px;color:var(--muted);margin-top:2px;">책 / 기억하는 한 사라지지 않는다</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center;padding:12px;background:var(--mist);">
+            <img src="img/59692ada9e.webp" alt="Pink Moon" style="width:46px;height:46px;object-fit:cover;">
+            <div>
+              <p style="font-size:14px;font-weight:500;">Pink Moon</p>
+              <p style="font-size:12px;color:var(--muted);margin-top:2px;">앨범 / 밤에 혼자 꺼내 듣는 목소리</p>
+            </div>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:14px;font-size:12px;color:var(--muted);">
+          같은 방을 사람과 AI가 함께 읽습니다
+        </div>
+      </div>
+    </div>
+    <div class="script" style="position:absolute;left:-76px;bottom:56px;font-size:138px;">anthology</div>
+  </div>
+
+  <!-- Right Copy -->
+  <div style="position:absolute;left:1185px;right:var(--pad);top:248px;">
+    <ul class="ed-list">
+      <li class="r" data-edit>
+        <b>01 매체마다 앱이 다릅니다</b>
+        영화는 왓챠피디아나 Letterboxd, 책은 독서 앱, 음악은 스트리밍에 흩어져 있어 한 사람의 취향이 매체를 넘어 이어지는 모습을 볼 수 없습니다.
+      </li>
+      <li class="r" data-edit>
+        <b>02 왜 좋았는지가 사라집니다</b>
+        남는 기록은 별점과 시청 이력뿐입니다. 무엇을 봤는지는 남아도 어떤 장면과 문장이 좋았는지는 금방 잊힙니다.
+      </li>
+      <li class="r" data-edit>
+        <b>03 AI에게 매번 처음부터 설명합니다</b>
+        에이전트는 내 실제 감상 기록을 읽지 못해, 추천을 부탁할 때마다 좋아하는 영화와 분위기를 다시 적어야 합니다.
+      </li>
+    </ul>
+  </div>
+
+  <div class="folio"><span>THE GLEANERS 최종 발표</span><b>02</b></div>
+</section>
+
+<!-- =========================================================
+     03 SECTION 01: PRODUCT (Archetype A)
+     ========================================================= -->
+<section class="slide" aria-label="섹션 1 프로덕트 소개">
+  <div class="divider-frame">
+    <div class="chrome" style="left:60px;right:60px;"><span class="brand">Lecta</span><span>Part 01</span></div>
+    <div class="divider-head">
+      <span class="sec-no r">01 / Product</span>
+      <h2 class="r" data-edit>프로덕트 소개</h2>
+      <p class="r" data-edit>
+        왜 기존 서비스와 다른지, 어떤 흐름으로 작품을 담아 선집을 만들고,<br>
+        그 아래 추천 엔진 v2가 어떻게 동작하는지 설명합니다.
+      </p>
+    </div>
+    <div class="arch-crop r">
+      <img src="../public/curation/scenes/midnight-theater.webp" alt="Midnight Theater">
+    </div>
+    <div class="script divider-script r">product</div>
+    <div class="folio" style="left:60px;right:60px;"><span>프로덕트 소개</span><b>03</b></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     04 POSITIONING (Archetype D: Left Quiet Title + Left-Bleed Script, Right Table)
+     ========================================================= -->
+<section class="slide" aria-label="서비스 정체성과 차별점">
+  <div class="chrome"><span class="brand">Lecta</span><span>01 Product / Positioning</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:248px;width:480px;">
+    <p class="kicker r">Identity</p>
+    <h2 class="q-title r" data-edit>블로그와 싸우지 않고<br><b>취향의 원본</b>이 됩니다</h2>
+    <div class="rule r"></div>
+    <p class="copy r" data-edit>
+      1차 UAT에서 "네이버 블로그와 무엇이 다른가", "아카이빙인지 SNS인지 모호하다"는 피드백을 받았습니다.<br><br>
+      11/9 회의에서 팔로우, 댓글, 공동 전시 같은 SNS 기능을 덜어내고, <strong>작품 단위 아카이빙, 완성도 높은 템플릿, 근거 있는 추천, 외부 내보내기</strong>에 집중하기로 정했습니다.
+    </p>
+  </div>
+  <div class="script r" style="position:absolute;left:-24px;bottom:148px;font-size:154px;">original</div>
+
+  <div style="position:absolute;left:700px;right:var(--pad);top:232px;">
+    <p class="lead r" data-edit>기존 서비스와 Lecta의 차이</p>
+    <table class="clean r">
+      <thead>
+        <tr>
+          <th style="width:22%;">서비스</th>
+          <th style="width:24%;">중심 단위</th>
+          <th>Lecta가 다른 점</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>네이버 블로그, 브런치</b></td>
+          <td>긴 글 (포스트)</td>
+          <td>글 속에 작품이 흩어지고 AI가 구조적으로 읽지 못합니다. Lecta는 <strong>작품이 1차 단위</strong>라 한 화면에 모이고 결과물은 이미지와 링크로 블로그에 내보냅니다.</td>
+        </tr>
+        <tr>
+          <td><b>왓챠피디아, Letterboxd</b></td>
+          <td>별점, 단일 매체 중심</td>
+          <td>별점 대신 <strong>좋아한 이유 문장</strong>이 쌓이고, 영화, 책, 음악, 공연을 한 큐레이션에 함께 엮습니다.</td>
+        </tr>
+        <tr>
+          <td><b>Are.na, Pinterest</b></td>
+          <td>이미지, 링크 블록</td>
+          <td>작품 메타데이터와 교차매체 추천이 붙어 있고, <strong>정해진 템플릿</strong>으로 누가 만들어도 일정한 품질이 나옵니다.</td>
+        </tr>
+        <tr>
+          <td><b>Qloo</b></td>
+          <td>B2B 집계 데이터</td>
+          <td>기업용 통계 대신 <strong>개인이 직접 쓴 이유와 선집 맥락</strong>을 본인 동의 하에 MCP로 AI에 연결합니다.</td>
+        </tr>
+        <tr class="hl">
+          <td>Lecta</td>
+          <td>작품 + 이유 + 선집</td>
+          <td>교차매체 아카이빙, 템플릿 편집, 설명 가능한 추천, MCP 양방향 연결을 한곳에서 제공합니다.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="folio"><span>01 프로덕트 소개</span><b>04</b></div>
+</section>
+
+<!-- =========================================================
+     05 USER FLOW: ONBOARDING & DISCOVER (Archetype C: Left Copy, Right Bleed Tablet)
+     ========================================================= -->
+<section class="slide" aria-label="온보딩과 작품 탐색">
+  <div class="chrome"><span class="brand">Lecta</span><span>01 Product / Discover</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:220px;width:540px;">
+    <p class="kicker r">Onboarding &amp; Browse</p>
+    <h2 class="q-title r" data-edit>처음 들어오면 공으로 고르고,<br><b>없으면 찾을 때 불러옵니다</b></h2>
+    <div class="rule r"></div>
+    <ul class="ed-list">
+      <li class="r" data-edit>
+        <b>1. 공 떨어뜨리기 온보딩 (/welcome)</b>
+        카카오 최초 가입 시 작품 공이 떨어져 쌓입니다. 3~16개를 누르면 바로 취향 벡터와 첫 추천이 만들어집니다. "다른 작품 보기"로 고르지 않은 공만 비울 수 있습니다.
+      </li>
+      <li class="r" data-edit>
+        <b>2. 5개 공식 API 실시간 검색 (/discover)</b>
+        미리 다 모으지 않습니다. 카탈로그에 없으면 0.9초 뒤 TMDB, 카카오 책, MusicBrainz, KOPIS, 서울시 API에 동시에 묻고, <strong>+로 담는 순간 저장</strong>합니다.
+      </li>
+      <li class="r" data-edit>
+        <b>3. 태그 102개, 매체별 장르 66개, 신청 창구</b>
+        한글 조합을 기다리는 디바운싱 검색과 매체별 장르 필터를 제공합니다. 그래도 없는 작품은 우측 하단 버튼으로 신청하고 My rooms에서 답변을 받습니다.
+      </li>
+    </ul>
+  </div>
+
+  <!-- Right Cropped Tablet Bleed -->
+  <div class="r" style="position:absolute;left:760px;right:0;top:170px;height:730px;">
+    <div class="tablet" style="width:100%;height:100%;">
+      <div class="tablet-screen" style="display:flex;flex-direction:column;justify-content:space-between;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);padding-bottom:22px;">
+          <div>
+            <p style="font-size:13px;color:var(--muted);letter-spacing:0.06em;">BROWSE WORK</p>
+            <p style="font-family:var(--serif);font-size:44px;line-height:1.05;margin-top:4px;">Explore the collection.</p>
+          </div>
+          <div style="display:flex;gap:10px;font-size:13px;color:var(--body);">
+            <span style="padding:6px 14px;background:var(--accent);color:#fff;">All</span>
+            <span style="padding:6px 14px;background:var(--mist);">Films</span>
+            <span style="padding:6px 14px;background:var(--mist);">Books</span>
+            <span style="padding:6px 14px;background:var(--mist);">Albums</span>
+            <span style="padding:6px 14px;background:var(--mist);">Tracks</span>
+            <span style="padding:6px 14px;background:var(--mist);">Stage</span>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:26px 0;">
+          <div>
+            <div style="aspect-ratio:2/3;overflow:hidden;background:var(--mist);"><img src="img/7c30e3f39c.webp" alt="Past Lives" style="width:100%;height:100%;object-fit:cover;"></div>
+            <p style="font-size:15px;font-weight:500;margin-top:10px;">Past Lives</p>
+            <p style="font-size:13px;color:var(--muted);">Celine Song, 2023</p>
+          </div>
+          <div>
+            <div style="aspect-ratio:2/3;overflow:hidden;background:var(--mist);"><img src="img/5e09a3bfd6.webp" alt="Stoner" style="width:100%;height:100%;object-fit:cover;"></div>
+            <p style="font-size:15px;font-weight:500;margin-top:10px;">Stoner</p>
+            <p style="font-size:13px;color:var(--muted);">John Williams, 1965</p>
+          </div>
+          <div>
+            <div style="aspect-ratio:1/1;overflow:hidden;background:var(--mist);margin-top:34px;"><img src="img/f082bd5791.webp" alt="Blonde" style="width:100%;height:100%;object-fit:cover;"></div>
+            <p style="font-size:15px;font-weight:500;margin-top:10px;">Blonde</p>
+            <p style="font-size:13px;color:var(--muted);">Frank Ocean, 2016</p>
+          </div>
+          <div>
+            <div style="aspect-ratio:2/3;overflow:hidden;background:var(--mist);"><img src="img/2abdf1fca3.webp" alt="Aftersun" style="width:100%;height:100%;object-fit:cover;"></div>
+            <p style="font-size:15px;font-weight:500;margin-top:10px;">Aftersun</p>
+            <p style="font-size:13px;color:var(--muted);">Charlotte Wells, 2022</p>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:18px 22px;background:var(--mist);font-size:14px;">
+          <span><strong>외부 실시간 검색</strong> TMDB, 카카오 책, MusicBrainz, KOPIS, 서울시 문화행사</span>
+          <span style="color:var(--accent);font-weight:500;">+ 담는 순간 저장</span>
+        </div>
+      </div>
+    </div>
+    <div class="script" style="position:absolute;left:-140px;bottom:28px;font-size:150px;">discover</div>
+  </div>
+
+  <div class="folio"><span>01 프로덕트 소개</span><b>05</b></div>
+</section>
+
+<!-- =========================================================
+     06 CURATION, TEMPLATES, RECEIPT & SHARE (Archetype E: Bottom-Left Copy, Top-Right Laptop)
+     ========================================================= -->
+<section class="slide" aria-label="편집기와 템플릿과 공유">
+  <div class="chrome"><span class="brand">Lecta</span><span>01 Product / Curation &amp; Export</span></div>
+
+  <!-- Top-Right Laptop Bleed -->
+  <div class="r" style="position:absolute;left:720px;right:0;top:116px;height:640px;">
+    <div class="laptop" style="height:100%;">
+      <div class="laptop-lid" style="height:616px;">
+        <div class="laptop-screen" style="display:grid;grid-template-columns:1fr 340px;gap:42px;align-items:center;">
+          <!-- Left: Editorial Spread Preview -->
+          <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:8px 0;">
+            <div>
+              <p style="font-size:12px;color:var(--muted);letter-spacing:0.08em;">COVER 12 / INNER 4 / EDITOR V5</p>
+              <p style="font-family:var(--serif);font-size:66px;line-height:0.96;margin-top:12px;color:var(--ink);">After the<br>Last Scene.</p>
+              <p style="font-size:16px;color:var(--body);margin-top:16px;line-height:1.6;">
+                표지 12종(Search, Swatch, Contents, My cover)과<br>
+                내지 4종(The Spread, Edit, Afterimage, The Folio).
+              </p>
+            </div>
+            <div style="display:flex;gap:14px;align-items:center;border-top:1px solid var(--line);padding-top:18px;font-size:13px;color:var(--muted);">
+              <span>1:1 정사각</span>
+              <span>/</span>
+              <span>4:5 피드</span>
+              <span>/</span>
+              <span>9:16 스토리</span>
+              <span>/</span>
+              <span>1.91:1 블로그</span>
+            </div>
+          </div>
+
+          <!-- Right: Blurred Cover + Receipt Hover Showcase -->
+          <div style="position:relative;height:440px;display:flex;align-items:center;justify-content:center;background:#ecebe7;overflow:hidden;">
+            <img src="../public/curation/scenes/rainy-window-bus.webp" alt="Blurred Cover" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(12px) brightness(0.92);transform:scale(1.1);">
+            <div class="receipt-card" style="position:relative;z-index:2;">
+              <div class="receipt-top"><span>RECEIPT / 04 WORKS</span><span>NO. 01</span></div>
+              <div class="receipt-row"><span>Aftersun</span><span>FILM</span></div>
+              <div class="receipt-row"><span>Stoner</span><span>BOOK</span></div>
+              <div class="receipt-row"><span>Pink Moon</span><span>ALBUM</span></div>
+              <div class="receipt-row"><span>Past Lives</span><span>FILM</span></div>
+              <div class="barcode"></div>
+            </div>
+          </div>
+          <div class="script" style="position:absolute;left:42px;bottom:92px;font-size:120px;opacity:0.9;">curate</div>
+        </div>
+      </div>
+      <div class="laptop-base"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Quiet Editorial Text -->
+  <div style="position:absolute;left:var(--pad);top:360px;width:520px;">
+    <p class="kicker r">Editor &amp; Export</p>
+    <h2 class="q-title r" data-edit>쓰기에 집중하고,<br><b>어디서나 공유합니다</b></h2>
+    <div class="rule r"></div>
+    <p class="copy r" data-edit>
+      <strong>편집기 v5</strong>는 Write, Design, Preview, Focus 4모드와 드래그 순서 변경, 다중 사진 드래그앤드롭, 한글 글꼴 15종을 지원합니다. 템플릿이 실제 가진 배치만 노출해 눌러도 안 바뀌는 버튼을 없앴습니다.<br><br>
+      완성된 선집은 카드 호버 시 <strong>영수증 슬립</strong>으로 담긴 작품을 바로 훑어볼 수 있고, 표지 OG 링크와 <strong>4가지 비율의 SNS 이미지</strong>로 내보냅니다.
+    </p>
+  </div>
+
+  <div class="folio"><span>01 프로덕트 소개</span><b>06</b></div>
+</section>
+
+<!-- =========================================================
+     07 RECOMMENDATION ENGINE V2 (Archetype D: Left Script, Right Formula + Real Examples)
+     ========================================================= -->
+<section class="slide" aria-label="추천 엔진 v2">
+  <div class="chrome"><span class="brand">Lecta</span><span>01 Product / Taste Engine v2</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:220px;width:450px;">
+    <p class="kicker r">Explainable Recs</p>
+    <h2 class="q-title r" data-edit>추천 엔진에 LLM은 없습니다.<br><b>점수가 곧 이유입니다</b></h2>
+    <div class="rule r"></div>
+    <p class="copy r" data-edit>
+      요청 경로에서 외부 LLM이나 API 키를 쓰지 않습니다. 계보와 문장 벡터는 밤 배치 작업이 미리 테이블에 계산해 두고, 추천 요청은 테이블만 읽어 같은 입력에 항상 같은 결과를 냅니다.<br><br>
+      값이 없는 항목은 0점으로 깎지 않고 제외 후 나머지 가중치로 다시 나눕니다.
+    </p>
+  </div>
+  <div class="script r" style="position:absolute;left:-20px;bottom:130px;font-size:150px;">explain</div>
+
+  <!-- Right Formula & Real Evidence -->
+  <div style="position:absolute;left:660px;right:var(--pad);top:186px;">
+    <p class="r" style="font-family:var(--serif);font-size:36px;color:var(--ink);letter-spacing:0.01em;">
+      score = 0.28 S + 0.18 W + 0.14 C + <span style="color:var(--accent);">0.18 R</span> + <span style="color:var(--accent);">0.08 G</span> + 0.07 D + 0.07 N <span style="font-size:24px;color:var(--muted);">(+ 0.3 × Lineage)</span>
+    </p>
+
+    <div class="wbar r">
+      <div style="width:28%;background:#26322e;"><b>28</b>S 맥락</div>
+      <div style="width:18%;background:#3f554d;"><b>18</b>W 이유단어</div>
+      <div style="width:14%;background:#5c746b;"><b>14</b>C 주제</div>
+      <div class="new" style="width:18%;background:var(--accent);"><b>18</b>R 이유문장</div>
+      <div class="new" style="width:8%;background:var(--accent-mid);"><b>8</b>G</div>
+      <div style="width:7%;background:#96a8a1;color:var(--ink);"><b>7</b>D</div>
+      <div style="width:7%;background:#c2cec9;color:var(--ink);"><b>7</b>N</div>
+    </div>
+    <p class="r" style="font-size:14px;color:var(--muted);margin-bottom:34px;">
+      S 태그+TF-IDF 맥락, W 좋아한 이유 단어, C 전시 주제, R 이유 문장 임베딩, G 매체별 장르 IDF, D 다양성 MMR, N 새 매체 확장
+    </p>
+
+    <!-- Two Concrete Evidence Boxes (Minimal Hairline) -->
+    <div class="r" style="display:grid;grid-template-columns:1fr 1fr;gap:34px;">
+      <div style="border-top:2px solid var(--accent);padding-top:20px;">
+        <p style="font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0.08em;">LINEAGE / WIKIDATA (CC0)</p>
+        <p style="font-size:22px;font-weight:500;margin:10px 0 12px;">원작에서 각색, 사운드트랙까지</p>
+        <div style="padding:18px 20px;background:var(--mist);font-size:16px;line-height:1.6;">
+          <span style="color:var(--muted);">시드(책)</span> <strong>Pachinko</strong> → <span style="color:var(--accent);font-weight:500;">추천 1위(시리즈)</span><br>
+          "「Pachinko」(책)을 각색한 시리즈"
+        </div>
+        <p style="font-size:15px;color:var(--body);margin-top:12px;line-height:1.6;">
+          원작(P144), 파생작(P4969), 사운드트랙(P406)을 연결합니다.
+        </p>
+      </div>
+
+      <div style="border-top:2px solid var(--ink);padding-top:20px;">
+        <p style="font-size:13px;font-weight:600;color:var(--ink);letter-spacing:0.08em;">REASON ECHO / MULTILINGUAL-E5-SMALL</p>
+        <p style="font-size:22px;font-weight:500;margin:10px 0 12px;">뜻이 닿는 이유 문장을 그대로 인용</p>
+        <div style="padding:18px 20px;background:var(--accent-soft);font-size:16px;line-height:1.6;color:var(--ink);">
+          "기억하는 한 사라지지 않는다"<br>
+          <span style="color:var(--accent);font-weight:600;">≈</span> "기억은 믿을 만한 증인이 아니다"
+        </div>
+        <p style="font-size:15px;color:var(--body);margin-top:12px;line-height:1.6;">
+          평균 벡터를 빼는 센터링 후 R &gt; 0이면 작성자("편집팀이", "다른 큐레이터가")와 함께 반드시 인용합니다.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="folio"><span>01 프로덕트 소개 / 세부 구현</span><b>07</b></div>
+</section>
+
+<!-- =========================================================
+     08 SECTION 02: THEME / AGENT EXPERIENCE (Archetype A)
+     ========================================================= -->
+<section class="slide" aria-label="섹션 2 주제와의 연관성">
+  <div class="divider-frame">
+    <div class="chrome" style="left:60px;right:60px;"><span class="brand">Lecta</span><span>Part 02</span></div>
+    <div class="divider-head">
+      <span class="sec-no r">02 / Agent Experience</span>
+      <h2 class="r" data-edit>주제와의 연관성</h2>
+      <p class="r" data-edit>
+        "User뿐만 아니라 AI agent가 사용할 수 있는 프로덕트 만들기"<br>
+        AI를 기능으로 끼워 넣지 않고, AI도 사용자로 쓰는 구조를 설계했습니다.
+      </p>
+    </div>
+    <div class="arch-crop r">
+      <img src="../public/curation/scenes/turntable-headphones.webp" alt="Turntable">
+    </div>
+    <div class="script divider-script r">agent</div>
+    <div class="folio" style="left:60px;right:60px;"><span>주제와의 연관성</span><b>08</b></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     09 ONE ENGINE TWO DOORS (Archetype E: Top-Right Diagram Frame, Bottom-Left Copy)
+     ========================================================= -->
+<section class="slide" aria-label="하나의 엔진 두 개의 입구">
+  <div class="chrome"><span class="brand">Lecta</span><span>02 Agent Experience / Architecture</span></div>
+
+  <!-- Top-Right Clean Architecture Stage -->
+  <div class="r" style="position:absolute;left:700px;right:var(--pad);top:156px;height:560px;border:1px solid var(--line);background:var(--mist);padding:52px 54px;display:flex;flex-direction:column;justify-content:space-between;">
+    <p style="font-size:13px;color:var(--muted);letter-spacing:0.1em;">ONE ENGINE, TWO SURFACES</p>
+
+    <div style="display:grid;grid-template-columns:240px 56px 260px 56px 1fr;align-items:center;">
+      <div style="display:flex;flex-direction:column;gap:28px;">
+        <div style="background:#fff;padding:22px 24px;border:1px solid var(--line);">
+          <p style="font-size:13px;color:var(--muted);">SURFACE 01</p>
+          <p style="font-size:21px;font-weight:500;margin-top:4px;">사람 (브라우저)</p>
+          <p style="font-size:14px;color:var(--body);margin-top:6px;">Next.js 웹 UI + REST API</p>
+        </div>
+        <div style="background:var(--accent);color:#fff;padding:22px 24px;">
+          <p style="font-size:13px;opacity:0.75;">SURFACE 02</p>
+          <p style="font-size:21px;font-weight:500;margin-top:4px;">AI 에이전트</p>
+          <p style="font-size:14px;opacity:0.9;margin-top:6px;">Claude, ChatGPT, Cursor<br>MCP Streamable HTTP</p>
+        </div>
+      </div>
+
+      <div style="text-align:center;font-size:28px;color:var(--accent);">→</div>
+
+      <div style="background:#1d1d1b;color:#fff;padding:34px 26px;">
+        <p style="font-size:12px;opacity:0.65;letter-spacing:0.08em;">SHARED CORE</p>
+        <p style="font-size:23px;font-weight:500;margin-top:8px;">공용 서비스 &amp;<br>추천 엔진 v2</p>
+        <p style="font-size:14px;opacity:0.8;margin-top:14px;line-height:1.6;">
+          Zod 입력 스키마 공유<br>
+          recommend(), works,<br>
+          exhibitions, library
+        </p>
+      </div>
+
+      <div style="text-align:center;font-size:28px;color:var(--ink);">→</div>
+
+      <div style="background:#fff;padding:30px 24px;border:1px solid var(--line);">
+        <p style="font-size:12px;color:var(--muted);letter-spacing:0.08em;">STORAGE</p>
+        <p style="font-size:22px;font-weight:500;margin-top:6px;">PostgreSQL</p>
+        <p style="font-size:14px;color:var(--body);margin-top:10px;line-height:1.6;">
+          Drizzle ORM<br>
+          PGlite 373 테스트<br>
+          일일 S3 백업
+        </p>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;font-size:14px;color:var(--body);border-top:1px solid var(--line);padding-top:18px;">
+      <span>웹의 <code>/api/recommendations</code> = MCP의 <code>recommend_for_exhibition</code></span>
+      <span style="color:var(--accent);font-weight:500;">언제나 같은 결과와 같은 근거</span>
+    </div>
+    <div class="script" style="position:absolute;right:34px;bottom:-46px;font-size:140px;">shared</div>
+  </div>
+
+  <!-- Bottom-Left Quiet Copy -->
+  <div style="position:absolute;left:var(--pad);top:370px;width:510px;">
+    <p class="kicker r">Core Principle</p>
+    <h2 class="q-title r" data-edit>하나의 엔진,<br><b>두 개의 입구</b></h2>
+    <div class="rule r"></div>
+    <p class="copy r" data-edit>
+      2장프 주제는 "무조건 AI가 들어간 서비스"가 아니라, <strong>AI 에이전트도 하나의 사용자로서 서비스를 탐색하고 실행하는 제품</strong>입니다.<br><br>
+      Lecta는 웹과 MCP 서버가 별도 프로세스로 돌지만 같은 서비스 코드와 DB를 공유합니다. 그래서 기능을 하나 만들면 사람과 에이전트가 똑같이 쓸 수 있습니다.
+    </p>
+  </div>
+
+  <div class="folio"><span>02 주제와의 연관성</span><b>09</b></div>
+</section>
+
+<!-- =========================================================
+     10 OT 7-POINT CHECKLIST & SAFETY (Archetype D)
+     ========================================================= -->
+<section class="slide" aria-label="OT 7대 기준과 안전장치">
+  <div class="chrome"><span class="brand">Lecta</span><span>02 Agent Experience / Checklist &amp; Safety</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:220px;width:440px;">
+    <p class="kicker r">Safety First</p>
+    <h2 class="q-title r" data-edit>화면을 없애도 쓰고,<br><b>위험한 일은<br>서버가 막습니다</b></h2>
+    <div class="rule r"></div>
+    <p class="copy r" data-edit>
+      AI가 할 수 있는 일(18개 도구: 읽기 12, 쓰기 6)보다 <strong>AI가 절대 할 수 없는 일</strong>을 먼저 정했습니다.<br><br>
+      삭제, 공개 전환, 작품 제거, 좋아요 취소는 도구 자체를 열지 않았습니다.
+    </p>
+  </div>
+  <div class="script r" style="position:absolute;left:-20px;bottom:124px;font-size:152px;">safety</div>
+
+  <div style="position:absolute;left:640px;right:var(--pad);top:172px;">
+    <p class="lead r" data-edit>OT "Agent가 사용하기 좋은 제품이란?" 7대 기준 검증</p>
+    <table class="clean r" style="font-size:16px;">
+      <thead>
+        <tr>
+          <th style="width:34%;">OT 체크리스트 질문</th>
+          <th>Lecta의 실제 구현</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>1. 화면 없이 이해하고 쓸 수 있는가</b></td>
+          <td>MCP 서버 <code>instructions</code>와 <strong>18개 도구</strong>만으로 검색, 외부 가져오기, 큐레이션 작성, 추천, 보관함, 신청까지 전 과정 수행</td>
+        </tr>
+        <tr>
+          <td><b>2. 어떤 기능이 있는지 아는가</b></td>
+          <td><code>tools/list</code>에 각 도구의 역할과 제약을 자연어 설명으로 노출</td>
+        </tr>
+        <tr>
+          <td><b>3. 입력과 결과를 이해하는가</b></td>
+          <td>웹과 같은 <strong>Zod 스키마</strong> 검증, 실제 <code>workId</code>, 태그, 출처, 추천 근거 문장을 구조화해 반환</td>
+        </tr>
+        <tr>
+          <td><b>4. 실제 행동을 수행하는가</b></td>
+          <td>쓰기 도구 6개: 초안 생성, 작품 추가, 순서와 이유 수정, 외부 작품 가져오기, 보관함 저장, 없는 작품 신청</td>
+        </tr>
+        <tr>
+          <td><b>5. 결과와 상태를 확인하는가</b></td>
+          <td><code>get_exhibition</code>, <code>list_my_exhibitions</code>, <code>get_my_library</code>로 즉시 재조회, 웹 My rooms 실시간 반영</td>
+        </tr>
+        <tr>
+          <td><b>6. 위험한 행동에 제약이 있는가</b></td>
+          <td><strong>더하기 전용</strong>(삭제, 공개 전환 불가), OAuth/키 인증 + <code>approvedByHuman: true</code> 필수, 비공개 초안 기본, 타인 텍스트 <code>untrustedText</code> 마킹</td>
+        </tr>
+        <tr>
+          <td><b>7. 실패 원인을 알고 재시도하는가</b></td>
+          <td>구조화 오류 <code>{code, message, retryable}</code>, <code>requestId</code> 멱등성, <code>expectedVersion</code> 충돌 검사(<code>CONFLICT</code>), <code>failedSources</code> 명시</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="folio"><span>02 주제와의 연관성</span><b>10</b></div>
+</section>
+
+<!-- =========================================================
+     11 OAUTH 1-CLICK & 4 REAL SCENARIOS (Archetype B)
+     ========================================================= -->
+<section class="slide" aria-label="OAuth 연결과 에이전트 시나리오">
+  <div class="chrome"><span class="brand">Lecta</span><span>02 Agent Experience / OAuth</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:240px;width:420px;">
+    <p class="kicker r">Zero Friction</p>
+    <h2 class="q-title r" data-edit>키 복사에서<br><b>OAuth 링크 하나로</b></h2>
+    <div class="rule r"></div>
+    <p class="copy r" data-edit>
+      초기에는 My rooms에서 Bearer 키를 복사해 붙여 넣어야 했습니다. 비개발자에게는 연결 자체가 벽이었습니다.<br><br>
+      <strong>OAuth 2.1 + PKCE</strong>를 붙여 이제 링크 하나만 넣으면 카카오 로그인과 동의 화면으로 자동 연결됩니다.
+    </p>
+  </div>
+
+  <!-- Center Phone: OAuth Consent & Chat Flow -->
+  <div class="r" style="position:absolute;left:655px;top:174px;">
+    <div class="phone">
+      <div class="phone-screen" style="justify-content:space-between;">
+        <div>
+          <p style="font-size:12px;color:var(--accent);font-weight:600;letter-spacing:0.08em;">MCP CONNECTOR</p>
+          <p style="font-size:14px;color:var(--ink);font-family:var(--mono);background:var(--mist);padding:10px 12px;margin-top:8px;word-break:break-all;">.../mcp/oauth</p>
+        </div>
+
+        <div style="border:1px solid var(--line);padding:18px;background:#fff;">
+          <p style="font-size:15px;font-weight:500;">Claude가 내 Lecta 계정에<br>접근하려고 합니다</p>
+          <p style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;">
+            읽기: 내 취향, 보관함, 큐레이션<br>
+            쓰기: 매번 승인 후 비공개 초안만
+          </p>
+          <div style="margin-top:14px;display:flex;gap:8px;">
+            <span style="flex:1;text-align:center;padding:8px;background:var(--accent);color:#fff;font-size:13px;">허용</span>
+            <span style="flex:1;text-align:center;padding:8px;background:var(--mist);color:var(--body);font-size:13px;">거부</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="align-self:flex-end;background:var(--mist);padding:10px 14px;font-size:13px;max-width:86%;">
+            내 취향 보고 주말에 볼 영화 추천해 줘
+          </div>
+          <div style="align-self:flex-start;background:var(--accent-soft);padding:12px 14px;font-size:13px;line-height:1.5;max-width:92%;">
+            <span style="font-size:11px;color:var(--accent);font-weight:600;">get_my_taste → recommend_for_me</span><br>
+            「Aftersun」에 남긴 여운 기록과 닿는 「Past Lives」를 추천합니다. 보관함에 담을까요?
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="script" style="position:absolute;left:-68px;bottom:44px;font-size:146px;">oauth</div>
+  </div>
+
+  <!-- Right 4 Practical Agent Scenes -->
+  <div style="position:absolute;left:1165px;right:var(--pad);top:234px;">
+    <p class="lead r">연결하면 실제로 편해지는 4가지 장면</p>
+    <ul class="ed-list">
+      <li class="r" data-edit>
+        <b>1. 내 취향이 어디든 따라다닙니다</b>
+        어느 AI에 주말 영화를 물어도 <code>get_my_taste</code>와 <code>recommend_for_me</code>로 내 큐레이션과 이유 문장을 근거 삼아 답합니다.
+      </li>
+      <li class="r" data-edit>
+        <b>2. 대화하다 바로 담아 둡니다</b>
+        이야기 중 마음에 든 작품을 "보관함에 넣어 줘" 한마디로 <code>save_to_library</code>에 저장합니다.
+      </li>
+      <li class="r" data-edit>
+        <b>3. 없는 작품도 AI가 찾아옵니다</b>
+        <code>search_external_works</code>와 <code>import_external_work</code>로 공식 API에서 가져오고, 외부에도 없으면 <code>request_missing_work</code>로 신청합니다.
+      </li>
+      <li class="r" data-edit>
+        <b>4. 대화로 큐레이션 초안을 짓습니다</b>
+        테마를 말하면 DB를 뒤져 사람 승인 후 비공개 초안을 만들고, 웹 My rooms에서 바로 이어 편집합니다.
+      </li>
+    </ul>
+  </div>
+
+  <div class="folio"><span>02 주제와의 연관성</span><b>11</b></div>
+</section>
+
+<!-- =========================================================
+     12 SECTION 03: DEVELOPMENT JOURNEY (Archetype A)
+     ========================================================= -->
+<section class="slide" aria-label="섹션 3 개발 과정">
+  <div class="divider-frame">
+    <div class="chrome" style="left:60px;right:60px;"><span class="brand">Lecta</span><span>Part 03</span></div>
+    <div class="divider-head">
+      <span class="sec-no r">03 / Development Journey</span>
+      <h2 class="r" data-edit>개발 과정</h2>
+      <p class="r" data-edit>
+        9월 LabRoute의 피벗에서 시작해 두 번의 UAT, 페르소나 UAT, 한글 표지 재설계,<br>
+        배포 시간 58분에서 6분까지 팀이 부딪힌 고민과 해결을 정리합니다.
+      </p>
+    </div>
+    <div class="arch-crop r">
+      <img src="../public/curation/scenes/rainy-window-bus.webp" alt="Rainy Bus Window">
+    </div>
+    <div class="script divider-script r">journey</div>
+    <div class="folio" style="left:60px;right:60px;"><span>개발 과정</span><b>12</b></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     13 ORIGIN, PIVOT & COLLABORATION (Archetype F: Top-Left Timeline, Bottom-Left Script, Right Copy)
+     ========================================================= -->
+<section class="slide" aria-label="기획에서 피벗과 협업 방식">
+  <div class="chrome"><span class="brand">Lecta</span><span>03 Journey / Pivot &amp; Process</span></div>
+
+  <!-- Top Full Clean Timeline Strip -->
+  <div class="r" style="position:absolute;left:var(--pad);right:var(--pad);top:164px;display:grid;grid-template-columns:repeat(5,1fr);gap:24px;">
+    <div style="border-top:2px solid var(--line);padding-top:18px;">
+      <p style="font-size:13px;color:var(--muted);">9/5 ~ 10/2</p>
+      <p style="font-size:19px;font-weight:500;margin:6px 0 8px;">LabRoute 검증</p>
+      <p style="font-size:15px;color:var(--body);line-height:1.55;">바이오 연구실 에이전트 기획. 대학원생 3명 인터뷰, 교수님 면담에서 "이미 LIMS가 있다"는 지적 수용.</p>
+    </div>
+    <div style="border-top:2px solid var(--accent);padding-top:18px;">
+      <p style="font-size:13px;color:var(--accent);font-weight:600;">10/26 ~ 10/31</p>
+      <p style="font-size:19px;font-weight:500;margin:6px 0 8px;">Lecta 전면 피벗</p>
+      <p style="font-size:15px;color:var(--body);line-height:1.55;">우리가 매일 쓰고 싶은 취향 문제로 전환. 5일 만에 SQLite, 작품 132개, MCP 5도구 1차 UAT 완료.</p>
+    </div>
+    <div style="border-top:2px solid var(--line);padding-top:18px;">
+      <p style="font-size:13px;color:var(--muted);">11/1 ~ 11/14</p>
+      <p style="font-size:19px;font-weight:500;margin:6px 0 8px;">정체성 재정립, 2차 UAT</p>
+      <p style="font-size:15px;color:var(--body);line-height:1.55;">11/9 SNS 제거 결정. PostgreSQL, 카카오 로그인, 공식 API 5종, 온보딩, v5 편집기 통합.</p>
+    </div>
+    <div style="border-top:2px solid var(--line);padding-top:18px;">
+      <p style="font-size:13px;color:var(--muted);">11/16 ~ 12/13</p>
+      <p style="font-size:19px;font-weight:500;margin:6px 0 8px;">품질 정비와 MCP 확장</p>
+      <p style="font-size:15px;color:var(--body);line-height:1.55;">피드백 26건 추적, 300개 더미 폐기, 폴더 보관함, 신청 창구, MCP 18도구, 배포 58분→6분.</p>
+    </div>
+    <div style="border-top:2px solid var(--accent);padding-top:18px;">
+      <p style="font-size:13px;color:var(--accent);font-weight:600;">12/14 ~ 12/19</p>
+      <p style="font-size:19px;font-weight:500;margin:6px 0 8px;">엔진 v2와 최종 완성</p>
+      <p style="font-size:15px;color:var(--body);line-height:1.55;">추천 v2, 페르소나 UAT, OAuth 연결, Terraform 인프라, 한글 표지 12종, 영수증 호버, SNS 공유.</p>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Quiet Title + Script -->
+  <div style="position:absolute;left:var(--pad);top:520px;width:540px;">
+    <p class="kicker r">How We Worked</p>
+    <h2 class="q-title r" data-edit>문제를 좁히고,<br><b>계약을 먼저 정해</b><br>나란히 만들었습니다</h2>
+  </div>
+  <div class="script r" style="position:absolute;left:110px;bottom:94px;font-size:148px;">pivot</div>
+
+  <!-- Bottom-Right Collaboration & Scope Discipline -->
+  <div style="position:absolute;left:760px;right:var(--pad);top:510px;display:grid;grid-template-columns:1fr 1fr;gap:46px;">
+    <div class="r">
+      <p class="lead">1. 계약 먼저, 4인 병렬 개발 (11/9)</p>
+      <p class="copy" data-edit>
+        화면, 서버, MCP가 주고받을 <code>ExternalWork</code> 타입과 Zod 스키마 PR을 첫날 먼저 머지했습니다. 그다음 백엔드 어댑터, 프론트 가짜 데이터 화면, MCP 도구, 디자인 시안을 서로 기다리지 않고 동시에 진행했습니다.
+      </p>
+      <p class="note-line">커밋 251개, PR 66개, PGlite 자동 테스트 373개</p>
+    </div>
+    <div class="r">
+      <p class="lead">2. 의도적인 덜어내기 (Scope Discipline)</p>
+      <p class="copy" data-edit>
+        10/26 초기 기획에 있던 친구 궁합, 공동 전시, 자유 캔버스, 제목 추천 AI는 과감히 보류했습니다. 대신 실제 피드백에서 요청이 컸던 <strong>유튜브형 폴더 보관함, 없는 작품 신청 창구, 영수증 호버</strong>를 끝까지 완성했습니다.
+      </p>
+      <p class="note-line">김예은(PM, 디자인, 편집기) / 배한준(백엔드, 추천, 인프라) / 홍순형(MCP, OAuth, 온보딩) / 서지안(추천, 보관함, UX)</p>
+    </div>
+  </div>
+
+  <div class="folio"><span>03 개발 과정</span><b>13</b></div>
+</section>
+
+<!-- =========================================================
+     14 CHALLENGES 1: DATA TERMS & PERSONA UAT (Archetype C)
+     ========================================================= -->
+<section class="slide" aria-label="고민과 해결 1 데이터와 추천 신뢰">
+  <div class="chrome"><span class="brand">Lecta</span><span>03 Journey / Data &amp; Trust</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:206px;width:540px;">
+    <p class="kicker r">Challenge 01 &amp; 02</p>
+    <h2 class="q-title sm r" data-edit>약관에 맞는 데이터 구조,<br><b>설명과 점수가 맞는 추천</b></h2>
+    <div class="rule r"></div>
+    <ul class="ed-list">
+      <li class="r" data-edit>
+        <b>외부 API 약관 충돌 해결 (11/10 조사)</b>
+        "담는 순간 영구 저장"이 카카오, TMDB 약관과 부딪힌다는 점을 확인했습니다. 외부 ID와 사용자 글만 영구 저장하고 메타데이터는 기한 캐시(카카오 1일, TMDB 90일)로 분리해 매일 03시 갱신합니다.
+      </li>
+      <li class="r" data-edit>
+        <b>300개 자동 더미 폐기와 중복 병합</b>
+        태그 조합 더미 300개가 첫인상을 해쳐 전량 삭제하고 직접 쓴 30개로 교체했습니다. 중복 작품 46쌍 병합(오탐 0), 곡과 공연 태그 144→513/900으로 끌어올렸습니다.
+      </li>
+      <li class="r" data-edit>
+        <b>소스코드 없이 검증한 페르소나 UAT</b>
+        가상 사용자 5명이 REST와 MCP만 사용해 두 라운드 검증했고, 2라운드에서 "조건부로 지금 붙일 수 있다" 판정을 받았습니다.
+      </li>
+    </ul>
+  </div>
+
+  <!-- Right Cropped Panel: Persona UAT 6 Fixes -->
+  <div class="r" style="position:absolute;left:760px;right:0;top:170px;height:730px;">
+    <div class="tablet" style="width:100%;height:100%;">
+      <div class="tablet-screen">
+        <p style="font-size:13px;color:var(--accent);font-weight:600;letter-spacing:0.08em;">PERSONA UAT / 5 USERS / 2 ROUNDS</p>
+        <p style="font-size:24px;font-weight:400;margin:8px 0 24px;">신뢰는 설명과 점수가 맞을 때 생긴다는 지적 6건</p>
+        <table class="clean" style="font-size:16px;">
+          <thead>
+            <tr><th style="width:45%;">현장 지적</th><th>고친 내용</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>책 시드로 시리즈를 청했는데 각색 시리즈가 안 나온다</td>
+              <td>Wikidata 계보 작품을 후보에 넣고 가산점으로 1위 배치</td>
+            </tr>
+            <tr>
+              <td>이유 문장 점수는 높은데 근거 인용이 없다</td>
+              <td>점수를 문장 쌍 기준으로 바꿔 <strong>점수가 있으면 반드시 인용</strong></td>
+            </tr>
+            <tr>
+              <td>인용문이 내 메모처럼 보인다</td>
+              <td>"편집팀이", "다른 큐레이터가"로 작성 주체 명시</td>
+            </tr>
+            <tr>
+              <td>Better Call Saul이 Breaking Bad의 "각색"으로 뜬다</td>
+              <td>같은 매체 연결은 "파생작"으로 표기 구분</td>
+            </tr>
+            <tr>
+              <td>연관 없는 후보가 개수만 채운다</td>
+              <td>신호 없는 후보는 제외, 결과가 요청 수보다 짧을 수 있게</td>
+            </tr>
+            <tr>
+              <td>"기억"와 닿는 기억 같은 한국어 조사 오류</td>
+              <td>받침 규칙으로 조사를 고르는 <code>josa()</code> 유틸 구현</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="script" style="position:absolute;left:-116px;bottom:24px;font-size:148px;">trust</div>
+  </div>
+
+  <div class="folio"><span>03 개발 과정</span><b>14</b></div>
+</section>
+
+<!-- =========================================================
+     15 CHALLENGES 2: HANGUL COVERS & DEPLOY 58m -> 6m (Archetype D)
+     ========================================================= -->
+<section class="slide" aria-label="고민과 해결 2 한글 표지와 배포 6분">
+  <div class="chrome"><span class="brand">Lecta</span><span>03 Journey / Craft &amp; Ops</span></div>
+
+  <!-- Left: Hangul-First Cover & Layout Stability -->
+  <div style="position:absolute;left:var(--pad);top:200px;width:540px;">
+    <p class="kicker r">Challenge 03</p>
+    <h2 class="q-title sm r" data-edit>영문 기준 디자인에서<br><b>한글 1순위 표지</b>로</h2>
+    <div class="rule r"></div>
+    <ul class="ed-list">
+      <li class="r" data-edit>
+        <b>원인: 한글 글리프 부재와 폭 늘리기</b>
+        영문 디스플레이 폰트에 한글이 없어 전부 기본 고딕으로 떨어졌고, 라틴 폭 늘리기 로직 때문에 한글 자간이 망가졌습니다.
+      </li>
+      <li class="r" data-edit>
+        <b>해결: 극단값 검수 세트와 한글 폰트 15종</b>
+        2자("겨울")부터 120자 제목, 작품 64개를 1440px와 390px에서 캡처 검증했습니다. 폭 대신 크기와 줄바꿈으로 채우고, My cover로 직접 만든 표지도 그대로 쓰게 열었습니다.
+      </li>
+      <li class="r" data-edit>
+        <b>코드보다 시안 먼저, 배치 릴리스</b>
+        마지막 이틀 PR이 따로 배포되며 화면이 섞이자, 시안을 먼저 고르고 맞물리는 변경은 한 번에 배포하는 방식으로 정리했습니다.
+      </li>
+    </ul>
+  </div>
+  <div class="script r" style="position:absolute;left:-10px;bottom:98px;font-size:144px;">craft</div>
+
+  <!-- Right: Actual 40-Run Deploy Duration Chart (58m -> 6m) -->
+  <div style="position:absolute;left:740px;right:var(--pad);top:200px;">
+    <p class="kicker r">Challenge 04 / Measured Optimization</p>
+    <h2 class="q-title sm r" data-edit>배포 한 번에 58분, 원인을 재 보고 <b>6분</b>으로</h2>
+
+    <div class="dchart r" id="deployChart"></div>
+
+    <div class="r" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;">
+      <div style="padding:18px 20px;background:var(--mist);font-size:15px;line-height:1.6;color:var(--body);">
+        <strong style="display:block;color:var(--ink);margin-bottom:4px;">원인 실측: 54분이 표지 색 추출</strong>
+        운영 서버에서만 열리지 않는 서울시 문화행사 이미지 400개에 배포마다 400개 × 8초 타임아웃이 걸렸습니다.
+      </div>
+      <div style="padding:18px 20px;background:var(--accent-soft);font-size:15px;line-height:1.6;color:var(--ink);">
+        <strong style="display:block;color:var(--accent);margin-bottom:4px;">해결: 밤 배치 분리 + CI 빌드 전환</strong>
+        실패 표지는 30일 건너뛰고 색 추출을 밤 배치로 뺐습니다. 배포 <strong>58분 → 6분</strong>, 서버 디스크 <strong>89% → 44%</strong>.
+      </div>
+    </div>
+  </div>
+
+  <div class="folio"><span>03 개발 과정 / GitHub Actions 성공 40회 실측</span><b>15</b></div>
+</section>
+
+<!-- =========================================================
+     16 SECTION 04: LIVE DEMO (Archetype A)
+     ========================================================= -->
+<section class="slide" aria-label="섹션 4 기능 시연">
+  <div class="divider-frame">
+    <div class="chrome" style="left:60px;right:60px;"><span class="brand">Lecta</span><span>Part 04</span></div>
+    <div class="divider-head">
+      <span class="sec-no r">04 / Live Demonstration</span>
+      <h2 class="r" data-edit>기능 시연</h2>
+      <p class="r" data-edit>
+        사람이 웹에서 선집을 만들고 공유하는 흐름에서 바로 이어져,<br>
+        Claude가 OAuth로 연결해 승인 후 방에 작품을 거는 장면을 보여 드립니다.
+      </p>
+    </div>
+    <div class="arch-crop r" style="background:#ffffff;display:flex;align-items:center;justify-content:center;">
+      <div style="display:flex;align-items:center;gap:48px;transform:translateY(-20px);">
+        <div style="text-align:center;">
+          <p style="font-size:13px;color:var(--muted);letter-spacing:0.08em;">HUMAN</p>
+          <p style="font-size:32px;font-weight:300;margin-top:8px;">탐색 → 선집 → 공유</p>
+        </div>
+        <div style="font-size:40px;color:var(--accent);">⇄</div>
+        <div style="text-align:center;">
+          <p style="font-size:13px;color:var(--accent);letter-spacing:0.08em;font-weight:600;">AI AGENT</p>
+          <p style="font-size:32px;font-weight:300;margin-top:8px;">OAuth → 추천 → 승인 추가</p>
+        </div>
+      </div>
+    </div>
+    <div class="script divider-script r">live demo</div>
+    <div class="folio" style="left:60px;right:60px;"><span>기능 시연</span><b>16</b></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     17 LIVE DEMO SCENARIO + PARTICIPANT HANDS-ON (Archetype F)
+     ========================================================= -->
+<section class="slide" aria-label="시연 흐름과 참가자 체험 안내">
+  <div class="chrome"><span class="brand">Lecta</span><span>04 Live Demo &amp; Try It Yourself</span></div>
+
+  <!-- Top: 6-Step Live Demo Script -->
+  <div class="r" style="position:absolute;left:var(--pad);right:var(--pad);top:158px;">
+    <p class="kicker">Live Demo Flow (약 4분)</p>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:18px;margin-top:10px;">
+      <div style="padding:20px;background:var(--mist);">
+        <p style="font-size:13px;color:var(--muted);">STEP 01</p>
+        <p style="font-size:18px;font-weight:500;margin:6px 0;">홈 영수증 호버</p>
+        <p style="font-size:14px;color:var(--body);line-height:1.5;">선집 인트로, 무드 목차, 카드 호버 영수증 확인</p>
+      </div>
+      <div style="padding:20px;background:var(--mist);">
+        <p style="font-size:13px;color:var(--muted);">STEP 02</p>
+        <p style="font-size:18px;font-weight:500;margin:6px 0;">외부 실시간 검색</p>
+        <p style="font-size:14px;color:var(--body);line-height:1.5;">카탈로그에 없는 작품 검색 후 +로 즉시 저장</p>
+      </div>
+      <div style="padding:20px;background:var(--mist);">
+        <p style="font-size:13px;color:var(--muted);">STEP 03</p>
+        <p style="font-size:18px;font-weight:500;margin:6px 0;">표지, 내지 편집</p>
+        <p style="font-size:14px;color:var(--body);line-height:1.5;">한 줄 이유 입력, 표지 전환, 한글 제목 안정성</p>
+      </div>
+      <div style="padding:20px;background:var(--mist);">
+        <p style="font-size:13px;color:var(--muted);">STEP 04</p>
+        <p style="font-size:18px;font-weight:500;margin:6px 0;">추천과 SNS 공유</p>
+        <p style="font-size:14px;color:var(--body);line-height:1.5;">근거 인용 추천 확인, 4:5 피드 이미지 내보내기</p>
+      </div>
+      <div style="padding:20px;background:var(--accent-soft);">
+        <p style="font-size:13px;color:var(--accent);font-weight:600;">STEP 05 / MCP</p>
+        <p style="font-size:18px;font-weight:500;margin:6px 0;">Claude 취향 추천</p>
+        <p style="font-size:14px;color:var(--ink);line-height:1.5;">OAuth 연결 후 내 취향 기반 주말 영화 추천</p>
+      </div>
+      <div style="padding:20px;background:var(--accent);color:#fff;">
+        <p style="font-size:13px;opacity:0.8;">STEP 06 / SYNC</p>
+        <p style="font-size:18px;font-weight:500;margin:6px 0;">승인 후 방 반영</p>
+        <p style="font-size:14px;opacity:0.92;line-height:1.5;">승인 → add_to_exhibition → 웹 My rooms 새로고침</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Title + Script -->
+  <div style="position:absolute;left:var(--pad);top:508px;width:450px;">
+    <p class="kicker r">After The Talk</p>
+    <h2 class="q-title sm r" data-edit>발표가 끝나면<br><b>직접 써 보실 수<br>있습니다</b></h2>
+    <p class="note-line r">어드민 화면(/admin/requests, /agent-lab)은 Q&amp;A 시 요청하시면 바로 열어 보여 드립니다.</p>
+  </div>
+  <div class="script r" style="position:absolute;left:96px;bottom:84px;font-size:136px;">try it</div>
+
+  <!-- Bottom-Right Two Hands-on Courses -->
+  <div style="position:absolute;left:660px;right:var(--pad);top:508px;display:grid;grid-template-columns:1fr 1fr;gap:34px;">
+    <div class="r" style="border-top:2px solid var(--ink);padding-top:20px;">
+      <p style="font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0.08em;">COURSE A / WEB (2분)</p>
+      <p style="font-size:22px;font-weight:500;margin:8px 0 12px;">나만의 선집 만들고 저장하기</p>
+      <p style="font-family:var(--mono);font-size:15px;color:var(--accent);margin-bottom:14px;">https://15-165-169-171.sslip.io</p>
+      <p class="copy" style="font-size:16px;">
+        1. 카카오 로그인 (닉네임, 프로필만 5초 가입)<br>
+        2. 떨어지는 공에서 좋아하는 작품 3개 이상 선택<br>
+        3. 영화, 책, 음악 담아 표지 고르고 SNS 이미지 저장
+      </p>
+    </div>
+
+    <div class="r" style="border-top:2px solid var(--accent);padding-top:20px;">
+      <p style="font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0.08em;">COURSE B / CLAUDE MCP (30초)</p>
+      <p style="font-size:22px;font-weight:500;margin:8px 0 12px;">내 Claude에 Lecta 바로 연결하기</p>
+      <p style="font-family:var(--mono);font-size:15px;color:var(--accent);margin-bottom:14px;">https://15-165-169-171.sslip.io/mcp/oauth</p>
+      <p class="copy" style="font-size:16px;">
+        Claude 설정 → 커넥터 → 커스텀 커넥터 추가 → URL 입력 → 카카오 로그인 및 허용<br><br>
+        <strong>추천 질문:</strong> "Lecta에서 내 취향 요약해 줘", "비 오는 일요일 오후 테마로 전시 초안 만들어 줘"
+      </p>
+    </div>
+  </div>
+
+  <div class="folio"><span>04 기능 시연과 체험 안내</span><b>17</b></div>
+</section>
+
+<!-- =========================================================
+     18 CLOSING FULL-BLEED (Archetype G: Deep Forest Green + White `thanks`)
+     ========================================================= -->
+<section class="slide closing" aria-label="마무리">
+  <div class="chrome"><span class="brand">Lecta</span><span>THE GLEANERS / 2026.12.19</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:230px;width:720px;">
+    <p class="r" style="font-size:16px;letter-spacing:0.14em;opacity:0.7;text-transform:uppercase;margin-bottom:20px;">Next Steps</p>
+    <h2 class="r" data-edit style="font-size:48px;font-weight:300;line-height:1.38;letter-spacing:-0.03em;">
+      흩어진 취향을 한 권의 선집으로,<br>
+      사람과 AI가 함께 읽는 공간으로<br>
+      계속 다듬어 가겠습니다.
+    </h2>
+    <p class="r" style="margin-top:34px;font-size:18px;font-weight:300;opacity:0.84;line-height:1.75;">
+      다음 과제: 실제 추천 추가 30건 달성 후 학습 가중치 활성화, 한국어 제목 Wikidata 계보 확장,<br>
+      책 장르 분류기 운영 배치 연결, 앨범 안 트랙 선택 UI.
+    </p>
+  </div>
+
+  <div class="r" style="position:absolute;right:var(--pad);top:230px;width:540px;border-left:1px solid rgba(255,255,255,0.28);padding-left:44px;">
+    <p style="font-size:14px;letter-spacing:0.12em;opacity:0.7;margin-bottom:18px;">TRY LECTA NOW</p>
+    <p style="font-size:20px;font-weight:500;">웹 서비스</p>
+    <p style="font-family:var(--mono);font-size:17px;opacity:0.9;margin:6px 0 24px;">https://15-165-169-171.sslip.io</p>
+    <p style="font-size:20px;font-weight:500;">Claude MCP OAuth 커넥터</p>
+    <p style="font-family:var(--mono);font-size:17px;opacity:0.9;margin:6px 0 24px;">https://15-165-169-171.sslip.io/mcp/oauth</p>
+    <p style="font-size:16px;opacity:0.78;line-height:1.6;">
+      질문과 피드백 부탁드립니다.<br>
+      세부 데이터, 인프라, MCP 도구 명세는 뒤쪽 Appendix(19~23)에 정리해 두었습니다.
+    </p>
+  </div>
+
+  <div class="closing-thanks r">thanks</div>
+</section>
+
+<!-- =========================================================
+     APPENDIX A1 (Slide 19): DATA SOURCES & CATALOG QUALITY
+     ========================================================= -->
+<section class="slide" aria-label="Appendix 1 데이터와 카탈로그 품질">
+  <div class="chrome"><span class="brand">Lecta</span><span>Appendix A1 / Catalog &amp; Legal</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:164px;right:var(--pad);">
+    <p class="kicker r">Appendix A1</p>
+    <h2 class="q-title sm r" data-edit>7매체 공식 API 약관 대응과 카탈로그 품질 실측</h2>
+
+    <div class="r" style="display:grid;grid-template-columns:1.15fr 1fr;gap:56px;margin-top:42px;">
+      <div>
+        <p class="lead">공식 소스별 정책 (크롤링 없음, 이미지 복제 없음)</p>
+        <table class="clean" style="font-size:16px;">
+          <thead>
+            <tr><th>매체</th><th>공식 소스</th><th>약관 및 갱신 정책</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>영화, 시리즈</b></td><td>TMDB</td><td>로고와 고지문 표기, 90일 캐시 갱신, <strong>줄거리 AI 연계 배제</strong></td></tr>
+            <tr><td><b>책</b></td><td>카카오 책 검색</td><td>알라딘, 네이버 API 종료 대응, <strong>1일 캐시 매일 03시 갱신</strong></td></tr>
+            <tr><td><b>앨범, 곡</b></td><td>MusicBrainz, Cover Art, ListenBrainz</td><td>CC0 저장 가능, 인기곡 300곡 적재, Spotify 5명 제한 우회</td></tr>
+            <tr><td><b>공연</b></td><td>KOPIS 공공데이터</td><td>예매 순위 7개 장르 300개 적재, 출처 표기</td></tr>
+            <tr><td><b>전시</b></td><td>서울시 문화행사</td><td>공공누리 1유형, 원 페이지 링크</td></tr>
+            <tr><td><b>계보</b></td><td>Wikidata (CC0)</td><td>P144(원작), P4969(파생작), P406(사운드트랙)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <p class="lead">12/05 ~ 12/19 데이터 품질 개선 수치</p>
+        <div class="hbar-group" style="margin-top:24px;">
+          <div class="hbar-row">
+            <span class="lbl">곡, 공연, 전시 태그</span>
+            <div class="track"><div class="fill" style="width:57%;"></div></div>
+            <span class="val">513 / 900</span>
+          </div>
+          <p style="font-size:14px;color:var(--muted);margin-top:-10px;">기존 144개에서 개선 (공연 31 → 300)</p>
+
+          <div class="hbar-row" style="margin-top:10px;">
+            <span class="lbl">앨범 태그 보유</span>
+            <div class="track"><div class="fill" style="width:60%;"></div></div>
+            <span class="val">579 / 964</span>
+          </div>
+          <p style="font-size:14px;color:var(--muted);margin-top:-10px;">기존 146개에서 개선 (MusicBrainz 장르 연결)</p>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:36px;">
+          <div style="padding:22px;background:var(--mist);">
+            <p style="font-family:var(--serif);font-size:52px;color:var(--accent);line-height:1;">46쌍</p>
+            <p style="font-size:15px;font-weight:500;margin-top:8px;">중복 작품 병합 (오탐 0)</p>
+            <p style="font-size:13px;color:var(--muted);margin-top:4px;">Parasite와 기생충 등 전수 확인</p>
+          </div>
+          <div style="padding:22px;background:var(--mist);">
+            <p style="font-family:var(--serif);font-size:52px;color:var(--ink);line-height:1;">30건</p>
+            <p style="font-size:15px;font-weight:500;margin-top:8px;">한국어 태그 오탐 전량 제거</p>
+            <p style="font-size:13px;color:var(--muted);margin-top:4px;">"하루키 → 일상" 등 부분 일치 차단</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="folio"><span>Appendix A1</span><b>19</b></div>
+</section>
+
+<!-- =========================================================
+     APPENDIX A2 (Slide 20): INFRASTRUCTURE & $9 COST DECISION
+     ========================================================= -->
+<section class="slide" aria-label="Appendix 2 운영 인프라와 비용">
+  <div class="chrome"><span class="brand">Lecta</span><span>Appendix A2 / Infra &amp; Cost</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:164px;right:var(--pad);">
+    <p class="kicker r">Appendix A2</p>
+    <h2 class="q-title sm r" data-edit>Terraform 기반 무인 운영과 월 9달러 비용 결정</h2>
+
+    <div class="r" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:36px;">
+      <div style="border-top:2px solid var(--ink);padding-top:18px;">
+        <p style="font-size:13px;color:var(--muted);letter-spacing:0.08em;">DEPLOY (KEYLESS)</p>
+        <p style="font-size:21px;font-weight:500;margin:6px 0 14px;">GitHub Actions → ECR → SSM</p>
+        <p class="copy" style="font-size:15px;">
+          arm64 이미지를 CI에서 빌드해 OIDC 임시 권한으로 ECR에 올리고 SSM Run Command로 배포합니다. <strong>SSH 22번 포트는 닫았고</strong> 운영 시크릿 9개는 Parameter Store로 옮겼습니다.
+        </p>
+      </div>
+      <div style="border-top:2px solid var(--accent);padding-top:18px;">
+        <p style="font-size:13px;color:var(--accent);font-weight:600;letter-spacing:0.08em;">DATA PROTECTION</p>
+        <p style="font-size:21px;font-weight:500;margin:6px 0 14px;">매일 백업과 복구 훈련</p>
+        <p class="copy" style="font-size:15px;">
+          매일 04:00 PostgreSQL 덤프(성공 시에만 S3 30일 보관)와 EBS 스냅샷 7개 유지(<strong>복구 훈련 통과</strong>). 04:10 이벤트 로그 S3 내보내기(로컬 ClickHouse 분석 원천).
+        </p>
+      </div>
+      <div style="border-top:2px solid var(--ink);padding-top:18px;">
+        <p style="font-size:13px;color:var(--muted);letter-spacing:0.08em;">MONITORING</p>
+        <p style="font-size:21px;font-weight:500;margin:6px 0 14px;">5분 헬스체크와 메일 알림</p>
+        <p class="copy" style="font-size:15px;">
+          Lambda가 5분마다 <code>/api/health</code>를 확인해 2회 연속 실패 시 5~15분 안에 SNS 메일을 보냅니다. 05:00 밤 작업 검증기와 기존 자원 9개 무중단 Terraform import(재생성 0).
+        </p>
+      </div>
+    </div>
+
+    <!-- Cost Breakdown & RDS Trade-off -->
+    <div class="r" style="display:grid;grid-template-columns:320px 1fr;gap:48px;margin-top:46px;padding:32px 36px;background:var(--mist);align-items:center;">
+      <div>
+        <p style="font-size:14px;color:var(--muted);">월 인프라 비용 수준</p>
+        <p style="font-family:var(--serif);font-size:96px;color:var(--accent);line-height:0.95;margin-top:6px;">$9<span style="font-size:28px;color:var(--muted);margin-left:8px;">/ mo</span></p>
+        <p style="font-size:14px;color:var(--body);margin-top:10px;">알림과 로그는 무료 한도 또는 $0.01 미만</p>
+      </div>
+      <div style="border-left:2px solid var(--accent);padding-left:34px;">
+        <p style="font-size:20px;font-weight:500;margin-bottom:10px;">RDS 분리는 의도적으로 보류했습니다</p>
+        <p class="copy" style="font-size:16px;">
+          크레딧 계정이라 RDS 무료 750시간 대상이 아닙니다. <code>db.t4g.micro</code>와 gp3 20GB만 붙여도 월 약 <strong>$21</strong>가 더해져 월 지출이 <strong>$9 → 약 $30</strong>로 뛰고 4개월 만에 크레딧이 바닥납니다. 대신 매일 덤프, 스냅샷, 복구 훈련으로 데이터를 지킵니다.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="folio"><span>Appendix A2</span><b>20</b></div>
+</section>
+
+<!-- =========================================================
+     APPENDIX A3 (Slide 21): 18 MCP TOOLS COMPLETE LIST
+     ========================================================= -->
+<section class="slide" aria-label="Appendix 3 MCP 18개 도구 전체 명세">
+  <div class="chrome"><span class="brand">Lecta</span><span>Appendix A3 / 18 MCP Tools</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:158px;right:var(--pad);">
+    <p class="kicker r">Appendix A3</p>
+    <h2 class="q-title sm r" data-edit>MCP 도구 18개 전체 명세 (읽기 12, 쓰기 6)</h2>
+
+    <div class="r" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px;margin-top:34px;">
+      <div style="border-top:2px solid var(--ink);padding-top:18px;">
+        <p style="font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0.08em;margin-bottom:14px;">READ / PUBLIC &amp; DISCOVERY (7)</p>
+        <ul class="ed-list" style="gap:13px;">
+          <li style="font-size:15px;"><b><code>search_works</code></b>작품 검색 (실제 ID, 태그, 출처)</li>
+          <li style="font-size:15px;"><b><code>find_related_works</code></b>시드 작품 기반 관련 작품 추천</li>
+          <li style="font-size:15px;"><b><code>get_work_lineage</code></b>Wikidata 원작, 각색, 사운드트랙</li>
+          <li style="font-size:15px;"><b><code>get_exhibition</code></b>공개 전시 또는 내 비공개 초안 읽기</li>
+          <li style="font-size:15px;"><b><code>recommend_for_exhibition</code></b>전시 기준 추천과 근거 문장</li>
+          <li style="font-size:15px;"><b><code>search_curations</code></b>공개 큐레이션 검색과 추천</li>
+          <li style="font-size:15px;"><b><code>search_external_works</code></b>5개 공식 API 실시간 외부 검색</li>
+        </ul>
+      </div>
+
+      <div style="border-top:2px solid var(--accent-mid);padding-top:18px;">
+        <p style="font-size:13px;font-weight:600;color:var(--accent-mid);letter-spacing:0.08em;margin-bottom:14px;">READ / AUTHENTICATED (5)</p>
+        <ul class="ed-list" style="gap:15px;">
+          <li style="font-size:15px;"><b><code>get_my_taste</code></b>좋아요, 온보딩, 상위 태그, 내가 쓴 이유 문장</li>
+          <li style="font-size:15px;"><b><code>recommend_for_me</code></b>내 취향 맞춤 작품과 큐레이션 추천</li>
+          <li style="font-size:15px;"><b><code>get_my_library</code></b>좋아요, 보관함 폴더 목록 조회</li>
+          <li style="font-size:15px;"><b><code>list_my_exhibitions</code></b>내 큐레이션 목록(초안, 버전 포함)</li>
+          <li style="font-size:15px;"><b><code>list_my_work_requests</code></b>신청한 없는 작품 처리 상태와 팀 답변</li>
+        </ul>
+      </div>
+
+      <div style="border-top:2px solid var(--accent);padding-top:18px;background:var(--accent-soft);padding:18px 22px;">
+        <p style="font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0.08em;margin-bottom:14px;">WRITE / AUTH + HUMAN APPROVAL (6)</p>
+        <ul class="ed-list" style="gap:14px;">
+          <li style="font-size:15px;"><b><code>create_exhibition_draft</code></b>비공개 초안 생성 (<code>requestId</code> 멱등)</li>
+          <li style="font-size:15px;"><b><code>add_to_exhibition</code></b>내 큐레이션에 작품과 이유 추가</li>
+          <li style="font-size:15px;"><b><code>update_exhibition</code></b>순서와 이유 수정 (<code>expectedVersion</code>)</li>
+          <li style="font-size:15px;"><b><code>import_external_work</code></b>외부 작품 원본 재조회 후 카탈로그 저장</li>
+          <li style="font-size:15px;"><b><code>save_to_library</code></b>좋아요 또는 보관함 저장 (더하기 전용)</li>
+          <li style="font-size:15px;"><b><code>request_missing_work</code></b>없는 작품 팀 요청함에 접수</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="folio"><span>Appendix A3</span><b>21</b></div>
+</section>
+
+<!-- =========================================================
+     APPENDIX A4 (Slide 22): TASTE ENGINE V2 BENCHMARKS
+     ========================================================= -->
+<section class="slide" aria-label="Appendix 4 추천 엔진 v2 기술 상세">
+  <div class="chrome"><span class="brand">Lecta</span><span>Appendix A4 / Taste Engine v2 Details</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:164px;right:var(--pad);">
+    <p class="kicker r">Appendix A4</p>
+    <h2 class="q-title sm r" data-edit>학습 가중치, 매체별 장르 IDF, 임베딩 모델 선정 실측</h2>
+
+    <div class="r" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:38px;">
+      <div style="border-top:2px solid var(--ink);padding-top:20px;">
+        <p style="font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0.08em;">LEARNED WEIGHTS (LOGISTIC REGRESSION)</p>
+        <p style="font-size:22px;font-weight:500;margin:8px 0 18px;">노출 → 클릭 → 24시간 내 추가 로그 학습</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+          <div style="padding:22px;background:var(--mist);">
+            <p style="font-family:var(--serif);font-size:64px;color:var(--accent);line-height:1;">0.836</p>
+            <p style="font-size:14px;color:var(--muted);margin-top:6px;">AUC (합성 763표본 기준)</p>
+          </div>
+          <div style="padding:22px;background:var(--mist);">
+            <p style="font-family:var(--serif);font-size:64px;color:var(--ink);line-height:1;">0.387</p>
+            <p style="font-size:14px;color:var(--muted);margin-top:6px;">로그 손실 (상수 기준선 0.508)</p>
+          </div>
+        </div>
+        <p class="copy" style="font-size:15px;">
+          실제 양성(추가)이 30건 미만이면 활성화되지 않고 기준선 <code>coldstart-v2</code>로 동작합니다. 켤 때도 <code>shrink=0.5</code>로 기준 가중치와 섞어 어떤 항목도 0이 되지 않게 보호합니다.
+        </p>
+      </div>
+
+      <div style="border-top:2px solid var(--accent);padding-top:20px;">
+        <p style="font-size:13px;font-weight:600;color:var(--accent);letter-spacing:0.08em;">GENRE IDF &amp; EMBEDDING CENTERING</p>
+        <p style="font-size:22px;font-weight:500;margin:8px 0 18px;">드문 장르일수록 크게, 흔한 말투는 지우기</p>
+        <div class="hbar-group" style="margin-bottom:22px;">
+          <div class="hbar-row" style="grid-template-columns:110px 1fr 70px;">
+            <span class="lbl">SF</span>
+            <div class="track"><div class="fill" style="width:90%;"></div></div>
+            <span class="val">높은 IDF</span>
+          </div>
+          <div class="hbar-row" style="grid-template-columns:110px 1fr 70px;">
+            <span class="lbl">미스터리</span>
+            <div class="track"><div class="fill" style="width:68%;"></div></div>
+            <span class="val">중간</span>
+          </div>
+          <div class="hbar-row" style="grid-template-columns:110px 1fr 70px;">
+            <span class="lbl">드라마</span>
+            <div class="track"><div class="fill sub" style="width:20%;"></div></div>
+            <span class="val">낮은 IDF</span>
+          </div>
+        </div>
+        <p class="copy" style="font-size:15px;">
+          <strong>임베딩 실측 (노트 131문장):</strong> <code>MiniLM-L12</code>는 허브 문장이 무관한 문장과 0.9 이상으로 붙는 문제가 있었습니다. <code>multilingual-e5-small</code>(서버 내 ONNX)에 전체 평균 벡터를 빼는 <strong>센터링</strong>을 적용해 0.33~0.50(상위 0.5%) 구간을 확보했습니다.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="folio"><span>Appendix A4</span><b>22</b></div>
+</section>
+
+<!-- =========================================================
+     APPENDIX A5 (Slide 23): EVOLUTION TABLE (UAT 1 -> UAT 2 -> FINAL)
+     ========================================================= -->
+<section class="slide" aria-label="Appendix 5 스프린트별 변화 요약">
+  <div class="chrome"><span class="brand">Lecta</span><span>Appendix A5 / Evolution Summary</span></div>
+
+  <div style="position:absolute;left:var(--pad);top:158px;right:var(--pad);">
+    <p class="kicker r">Appendix A5</p>
+    <h2 class="q-title sm r" data-edit>1차 UAT에서 최종 데모데이까지의 수치 변화</h2>
+
+    <table class="clean r" style="margin-top:32px;font-size:16px;">
+      <thead>
+        <tr>
+          <th style="width:18%;">영역</th>
+          <th style="width:24%;">10/31 (1차 UAT)</th>
+          <th style="width:26%;">11/14 (2차 UAT)</th>
+          <th>12/19 (최종 데모데이)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>DB와 인증</b></td>
+          <td>로컬 SQLite, 단일 데모 유저</td>
+          <td>PostgreSQL, 카카오 로그인</td>
+          <td>PostgreSQL, 일일 S3 백업, EBS 스냅샷(복구 훈련 통과)</td>
+        </tr>
+        <tr>
+          <td><b>작품과 태그</b></td>
+          <td>시드 132개, 태그 41개</td>
+          <td>공식 API 5종 실시간 검색</td>
+          <td><strong>태그 102개 + 매체별 장르 66개</strong>, 중복 46쌍 병합, 일일 갱신</td>
+        </tr>
+        <tr>
+          <td><b>큐레이션과 템플릿</b></td>
+          <td>가로 벽 1종 고정, 방 4개</td>
+          <td>템플릿 3종, 자동 더미 300개</td>
+          <td><strong>표지 12종(한글 1순위) + 내지 4종</strong>, 손작성 30개, 영수증 호버, SNS 공유</td>
+        </tr>
+        <tr>
+          <td><b>추천 엔진</b></td>
+          <td>coldstart-v1 (고정 5신호)</td>
+          <td>큐레이션 추천 추가</td>
+          <td><strong>coldstart-v2 (7신호 + 계보 + 이유 문장 인용 + 학습 가중치)</strong></td>
+        </tr>
+        <tr>
+          <td><b>MCP와 연결</b></td>
+          <td>5개 도구, 공용 키</td>
+          <td>개인 MCP 키 (해시)</td>
+          <td><strong>18개 도구, OAuth 2.1 원클릭 링크</strong>, 프롬프트 인젝션 마킹</td>
+        </tr>
+        <tr class="hl">
+          <td>테스트와 배포</td>
+          <td>테스트 15개, 로컬 실행</td>
+          <td>테스트 93개, 배포 ~58분</td>
+          <td>테스트 373개 (52파일), 커밋 251 / PR 66, 배포 6분, 월 $9</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="folio"><span>Appendix A5</span><b>23</b></div>
+</section>
+
+</main>
+</div>
+
+<!-- Presenter Navigation Bar -->
+<div class="deck-controls" aria-label="슬라이드 이동">
+  <button type="button" id="prevBtn" aria-label="이전 슬라이드">←</button>
+  <span id="count">1 / 23</span>
+  <button type="button" id="nextBtn" aria-label="다음 슬라이드">→</button>
+  <span class="sep"></span>
+  <button type="button" class="app-btn" id="mainBtn" title="마무리로 이동">Main</button>
+  <button type="button" class="app-btn" id="appBtn" title="Appendix 19번 슬라이드로 점프">Appendix</button>
+</div>
+
+<script>
+/* Actual 40 successful GitHub Actions deploy durations (12/05 - 12/19), cut at PR #30 (12/13) */
+(function drawDeployChart() {
+  const before = [["12/05",22],["12/05",70],["12/05",58],["12/06",39],["12/06",59],["12/11",53],["12/11",63],["12/12",58],["12/13",59]];
+  const after = [["12/13",4],["12/15",4],["12/15",4],["12/16",4],["12/16",23],["12/16",5],["12/16",8],["12/16",6],["12/16",7],["12/16",6],["12/16",6],["12/16",6],["12/16",4],["12/16",6],
+    ["12/18",4],["12/18",5],["12/18",6],["12/18",6],["12/18",5],["12/18",10],["12/18",6],["12/18",7],["12/18",8],["12/18",7],["12/18",7],["12/18",6],["12/18",6],["12/18",10],["12/18",9],["12/18",6],["12/18",9]];
+  const el = document.getElementById("deployChart");
+  if (!el) return;
+  const max = 75, plotH = 268;
+  let html = "";
+  [15, 30, 45, 60].forEach(v => {
+    const bottom = 38 + (v / max) * plotH;
+    html += `<div class="gline" style="bottom:${bottom}px"><span>${v}분</span></div>`;
+  });
+  html += `<div class="bars">`;
+  before.forEach(([d, m]) => { html += `<i class="before" style="height:${(m / max) * 100}%" title="${d} ${m}분"></i>`; });
+  html += `<i class="cut"></i>`;
+  after.forEach(([d, m]) => { html += `<i class="after" style="height:${(m / max) * 100}%" title="${d} ${m}분"></i>`; });
+  html += `</div>`;
+  html += `<div style="position:absolute;left:64px;top:0;font-size:15px;color:#3c3c38;"><strong>중앙값 58분</strong> (9회)</div>`;
+  html += `<div style="position:absolute;left:286px;top:0;font-size:14px;color:var(--accent);font-weight:600;">PR #30 머지 (12/13)</div>`;
+  html += `<div style="position:absolute;right:12px;top:128px;font-size:18px;color:var(--accent);"><strong>중앙값 6분</strong> <span style="font-size:14px;color:var(--muted);">(31회)</span></div>`;
+  html += `<div class="dticks"><span style="left:4%">12/05</span><span style="left:17%">12/11</span><span style="left:27%">12/13</span><span style="left:45%">12/16</span><span style="left:82%">12/18</span></div>`;
+  el.innerHTML = html;
+})();
+
+class SlidePresentation {
+  constructor() {
+    this.slides = document.querySelectorAll(".slide");
+    this.stage = document.getElementById("deckStage");
+    this.count = document.getElementById("count");
+    this.bar = document.getElementById("progress");
+    this.current = 0;
+    this.lock = false;
+    this.setupStageScale();
+    this.setupNav();
+    const h = parseInt((location.hash || "").replace("#", ""), 10);
+    this.show(isNaN(h) ? 0 : h - 1);
+  }
+  setupStageScale() {
+    const scale = () => {
+      const f = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      const x = (window.innerWidth - 1920 * f) / 2, y = (window.innerHeight - 1080 * f) / 2;
+      this.stage.style.transform = `translate(${x}px, ${y}px) scale(${f})`;
+    };
+    scale(); window.addEventListener("resize", scale);
+  }
+  setupNav() {
+    document.addEventListener("keydown", (e) => {
+      if (document.body.classList.contains("editing")) return;
+      if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
+      if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
+      if (e.key === "Home") this.show(0);
+      if (e.key === "End") this.show(this.slides.length - 1);
+    });
+    window.addEventListener("wheel", (e) => {
+      if (this.lock || Math.abs(e.deltaY) < 30 || document.body.classList.contains("editing")) return;
+      this.lock = true; setTimeout(() => (this.lock = false), 650);
+      this.show(this.current + (e.deltaY > 0 ? 1 : -1));
+    }, { passive: true });
+    let sx = 0, sy = 0;
+    window.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    window.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+      this.show(this.current + ((Math.abs(dx) > Math.abs(dy) ? dx : dy) < 0 ? 1 : -1));
+    }, { passive: true });
+    document.getElementById("prevBtn").onclick = () => this.show(this.current - 1);
+    document.getElementById("nextBtn").onclick = () => this.show(this.current + 1);
+    document.getElementById("mainBtn").onclick = () => this.show(17);
+    document.getElementById("appBtn").onclick = () => this.show(18);
+  }
+  show(i) {
+    this.current = Math.max(0, Math.min(i, this.slides.length - 1));
+    this.slides.forEach((s, k) => {
+      s.classList.toggle("active", k === this.current);
+      s.classList.toggle("visible", k === this.current);
+    });
+    const label = this.current >= 18 ? `A${this.current - 17} (${this.current + 1}/${this.slides.length})` : `${this.current + 1} / 18`;
+    this.count.textContent = label;
+    this.bar.style.width = `${((this.current + 1) / this.slides.length) * 100}%`;
+    try { history.replaceState(null, "", "#" + (this.current + 1)); } catch (e) {}
+  }
+}
+new SlidePresentation();
+
+/* Inline editing: hover top-left or press E */
+const editor = {
+  isActive: false, key: "lecta.finaldeck.v1",
+  nodes() { return [...document.querySelectorAll("[data-edit]")]; },
+  load() { try { const s = JSON.parse(localStorage.getItem(this.key) || "{}"); this.nodes().forEach((n, i) => { if (s[i] != null) n.innerHTML = s[i]; }); } catch (e) {} },
+  save() { try { const o = {}; this.nodes().forEach((n, i) => (o[i] = n.innerHTML)); localStorage.setItem(this.key, JSON.stringify(o)); } catch (e) {} },
+  toggle() {
+    this.isActive = !this.isActive;
+    document.body.classList.toggle("editing", this.isActive);
+    this.nodes().forEach((n) => n.setAttribute("contenteditable", this.isActive ? "true" : "false"));
+    const t = document.getElementById("editToggle");
+    t.classList.toggle("active", this.isActive);
+    t.textContent = this.isActive ? "편집 끝내기" : "편집";
+    if (!this.isActive) this.save();
+  },
+};
+editor.load();
+const hotzone = document.querySelector(".edit-hotzone"), editToggle = document.getElementById("editToggle");
+let hideT = null;
+editToggle.addEventListener("click", () => editor.toggle());
+hotzone.addEventListener("mouseenter", () => { clearTimeout(hideT); editToggle.classList.add("show"); });
+hotzone.addEventListener("mouseleave", () => { hideT = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove("show"); }, 400); });
+editToggle.addEventListener("mouseenter", () => clearTimeout(hideT));
+editToggle.addEventListener("mouseleave", () => { hideT = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove("show"); }, 400); });
+hotzone.addEventListener("click", () => editor.toggle());
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "e" || e.key === "E") && !e.target.getAttribute("contenteditable")) editor.toggle();
+  if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); editor.save(); }
+});
+</script>
+</body>
+</html>
