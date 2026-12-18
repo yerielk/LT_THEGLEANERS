@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MEDIA } from "./media";
 import { TAG_BY_KEY } from "./recommendation/tags";
+import { GENRE_BY_KEY } from "./genres";
 
 export { MEDIA };
 export const mediumSchema = z.enum(MEDIA);
@@ -19,6 +20,8 @@ export const worksQuerySchema = z.object({
   medium: mediumSchema.optional(),
   /** A vocabulary tag key (src/lib/recommendation/tags.ts): only works carrying that tag. */
   tag: z.string().trim().max(40).refine((key) => key in TAG_BY_KEY, "unknown tag").optional(),
+  /** A genre key (src/lib/genres.ts): only works of that genre. */
+  genre: z.string().trim().max(40).refine((key) => key in GENRE_BY_KEY, "unknown genre").optional(),
   limit: z.coerce.number().int().min(1).max(60).default(48),
 });
 

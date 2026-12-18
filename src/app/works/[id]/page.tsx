@@ -13,6 +13,7 @@ import { WorkImage } from "@/components/WorkImage";
 import { WorkDetailSelection } from "../WorkDetailSelection";
 import { CurationRecommendations } from "@/app/discover/CurationRecommendations";
 import { tagLabel } from "@/lib/recommendation/tags";
+import { GENRE_BY_KEY } from "@/lib/genres";
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { exhibitionItems, exhibitions } from "@/lib/schema";
@@ -73,7 +74,14 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
           </div>
           <dl className="wd-meta">
             <dt>Medium</dt><dd>{MEDIUM_KO[w.medium]}</dd>
-            {w.genres.length > 0 && <><dt>Genre</dt><dd>{w.genres.map((g, i) => <span key={g}>{i ? ", " : ""}<Link className="linkish" href={`/discover?medium=${w.medium}&q=${encodeURIComponent(g)}`}>{g}</Link></span>)}<br /><span className="muted" style={{ fontSize: 12.5 }}>{w.source.name}에 적힌 장르예요.</span></dd></>}
+            {w.genres.length > 0 && <><dt>Genre</dt><dd>{w.genreKeys.length > 0
+              ? w.genreKeys.map((k, i) => <span key={k}>{i ? ", " : ""}<Link className="linkish" href={`/discover?medium=${w.medium}&genre=${k}`}>{GENRE_BY_KEY[k].ko}</Link></span>)
+              : w.genres.map((g, i) => <span key={g}>{i ? ", " : ""}<Link className="linkish" href={`/discover?medium=${w.medium}&q=${encodeURIComponent(g)}`}>{g}</Link></span>)}<br />
+              {w.medium === "BOOK" && w.source.name !== "Lecta editorial"
+                ? <span className="muted" style={{ fontSize: 12.5 }}>Claude가 제목과 소개글로 분류한 장르예요.</span>
+                : w.medium === "EXHIBITION" && w.genreKeys.length > 0
+                  ? <span className="muted" style={{ fontSize: 12.5 }}>전시 제목으로 짐작한 장르예요.</span>
+                  : <span className="muted" style={{ fontSize: 12.5 }}>{w.source.name}에 적힌 장르예요.</span>}</dd></>}
             <dt>Taste</dt><dd>{w.tags.map((t, i) => <span key={t.key}>{i ? ", " : ""}<Link className="linkish" href={`/discover?medium=${w.medium}&tag=${encodeURIComponent(t.key)}`}>{tagLabel(t.key)}</Link></span>)}<br /><span className="muted" style={{ fontSize: 12.5 }}>{w.tags.every((t) => t.provenance === "HUMAN_CURATED") ? "Lecta 팀의 큐레이션 해석이에요." : "줄거리, 장르, 같은 창작자의 작품에서 자동으로 추정한 해석이에요."} 작품에 대한 사실이 아닙니다.</span></dd>
             {lineage.length > 0 && <><dt>Lineage</dt><dd>{lineage.map((l, i) => <span key={l.workId}>{i ? ", " : ""}<Link className="linkish" href={`/works/${l.workId}`}>{l.title}</Link> ({l.relationLabel})</span>)}<br /><span className="muted" style={{ fontSize: 12.5 }}>Wikidata에 기록된 원작과 각색 관계예요.</span></dd></>}
             {w.medium === "TRACK" && w.album && <><dt>Album</dt><dd>{w.album}</dd></>}

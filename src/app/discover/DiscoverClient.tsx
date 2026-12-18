@@ -75,9 +75,10 @@ async function fetchReactions(list: WorkView[], signal: AbortSignal): Promise<Re
   return reactionResponse.ok ? (await reactionResponse.json()).reactions ?? {} : null;
 }
 
-export function DiscoverClient({ initial, initialMedium, initialQ = "", initialTag = "", tagLabels, tagGroups = [], mode = "works" }: { initial: WorkView[]; initialMedium: Filter; initialQ?: string; initialTag?: string; tagLabels: Record<string, string>; tagGroups?: TagGroup[]; mode?: "works" | "curation" }) {
+export function DiscoverClient({ initial, initialMedium, initialQ = "", initialTag = "", initialGenre = "", genresByMedium = {}, tagLabels, tagGroups = [], mode = "works" }: { initial: WorkView[]; initialMedium: Filter; initialQ?: string; initialTag?: string; initialGenre?: string; genresByMedium?: Record<string, { key: string; ko: string }[]>; tagLabels: Record<string, string>; tagGroups?: TagGroup[]; mode?: "works" | "curation" }) {
   const [q, setQ] = useState(initialQ);
   const [tag, setTag] = useState(initialTag);
+  const [genre, setGenre] = useState(initialGenre);
   const [medium, setMedium] = useState<Filter>(initialMedium);
   const [works, setWorks] = useState<WorkView[]>(initial);
   const [reactions, setReactions] = useState<Record<string, { liked: boolean; saved: boolean; likes: number; canReact: boolean }>>({});
@@ -93,8 +94,11 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
   const recommendationSelection = useRecommendationSelection(q, medium);
   const pick = (next: () => void) => { animate.current = true; next(); };
   const changeQuery = (next: string) => { selectionViewportAnchor.current = null; recommendationSelection.changeContext(next, medium); setState("loading"); setQ(next); };
-  const changeMedium = (next: Filter) => { selectionViewportAnchor.current = null; recommendationSelection.changeContext(q, next); setState("loading"); setMedium(next); };
+  const changeMedium = (next: Filter) => { selectionViewportAnchor.current = null; recommendationSelection.changeContext(q, next); setState("loading"); setMedium(next); if (genre && !genresByMedium[next]?.some((g) => g.key === genre)) setGenre(""); };
   const changeTag = (next: string) => { if (next === tag) return; selectionViewportAnchor.current = null; setState("loading"); setTag(next); };
+  const changeGenre = (next: string) => { if (next === genre) return; selectionViewportAnchor.current = null; setState("loading"); setGenre(next); };
+  const genres = genresByMedium[medium] ?? [];
+  const genreLabel = genres.find((g) => g.key === genre)?.ko ?? genre;
 
   const pendingReturn = useRef<ReturnScroll | null>(null);
   const snapshotWorks = useRef<WorkView[] | null>(null);
@@ -153,6 +157,7 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
     url.searchParams.set("medium", medium);
     q.trim() ? url.searchParams.set("q", q.trim()) : url.searchParams.delete("q");
     tag ? url.searchParams.set("tag", tag) : url.searchParams.delete("tag");
+    genre ? url.searchParams.set("genre", genre) : url.searchParams.delete("genre");
     window.history.replaceState(window.history.state, "", url);
     if (medium === "CURATION") {
       setWorks([]);
@@ -169,6 +174,7 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
       const sp = new URLSearchParams({ limit: "60" });
       if (q.trim()) sp.set("q", q.trim());
       if (tag) sp.set("tag", tag);
+      if (genre) sp.set("genre", genre);
       sp.set("medium", medium);
       try {
         const res = await fetch(`/api/works?${sp}`, { signal: ctl.signal });
@@ -185,7 +191,7 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
       }
     }, delay);
     return () => { clearTimeout(t); ctl.abort(); };
-  }, [q, medium, tag, retry]);
+  }, [q, medium, tag, genre, retry]);
 
   const detailHref = (id: string) => {
     const params = new URLSearchParams();
@@ -217,13 +223,24 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
               #{tagLabels[tag] ?? tag} <X size={13} aria-hidden />
             </button>
           )}
+          {mode === "works" && genre && (
+            <button type="button" className="tag-chip" onClick={() => pick(() => changeGenre(""))} aria-label={`${genreLabel} 장르 필터 해제`}>
+              장르 / {genreLabel} <X size={13} aria-hidden />
+            </button>
+          )}
           <span className="caption" aria-live="polite">{q.trim() || medium !== "CURATION" ? state === "loading" ? "Searching…" : medium === "CURATION" ? "Curation" : `${total} works` : ""}</span>
         </div>
       </div>
-      {mode === "works" && tagGroups.length > 0 && (
+      {mode === "works" && (tagGroups.length > 0 || genres.length > 0) && (
         <div className="wrap">
           <details className="tag-browser">
             <summary>태그로 둘러보기</summary>
+            {medium !== "CURATION" && genres.length > 0 && (
+              <div className="tag-group" role="group" aria-label="장르">
+                <span className="tag-group-k">장르</span>
+                <p>{genres.map((g) => <button key={g.key} type="button" className="tag-link" aria-pressed={genre === g.key} onClick={() => pick(() => changeGenre(genre === g.key ? "" : g.key))}>{g.ko}</button>)}</p>
+              </div>
+            )}
             {tagGroups.map((g) => (
               <div key={g.key} className="tag-group" role="group" aria-label={g.ko}>
                 <span className="tag-group-k">{g.ko}</span>
@@ -248,7 +265,7 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
           }
         });
       }} /></div>}
-      {medium === "TRACK" && !q.trim() && !tag && works.length === 0 && state === "idle" && <div className="wrap"><p className="muted" style={{ margin: "40px 0 0" }}>곡은 제목이나 가수 이름으로 검색하면 찾아 와요. 찾은 곡에 + 를 누르면 담겨요.</p></div>}
+      {medium === "TRACK" && !q.trim() && !tag && !genre && works.length === 0 && state === "idle" && <div className="wrap"><p className="muted" style={{ margin: "40px 0 0" }}>곡은 제목이나 가수 이름으로 검색하면 찾아 와요. 찾은 곡에 + 를 누르면 담겨요.</p></div>}
       {medium !== "CURATION" && <section className="wrap" aria-label="Works">
         {state === "error" ? (
           <div className="empty">
@@ -257,11 +274,11 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
               <button className="text-btn" onClick={() => setRetry((n) => n + 1)}>Retry</button>
             </p>
           </div>
-        ) : works.length === 0 && (!!q.trim() || !!tag) && state === "idle" ? (
+        ) : works.length === 0 && (!!q.trim() || !!tag || !!genre) && state === "idle" ? (
           <div className="empty">
-            <p className="h3">“{[q.trim(), tag ? `#${tagLabels[tag] ?? tag}` : ""].filter(Boolean).join(" ")}”에 맞는 작품이 아직 없어요.</p>
+            <p className="h3">“{[q.trim(), tag ? `#${tagLabels[tag] ?? tag}` : "", genre ? genreLabel : ""].filter(Boolean).join(" ")}”에 맞는 작품이 아직 없어요.</p>
             <p className="muted">다른 제목이나 창작자, 혹은 ‘기억’, ‘solitude’ 같은 분위기 단어로 찾아보세요.</p>
-            <button className="btn" onClick={() => pick(() => { changeTag(""); changeQuery(""); })}>Reset search</button>
+            <button className="btn" onClick={() => pick(() => { changeTag(""); changeGenre(""); changeQuery(""); })}>Reset search</button>
           </div>
         ) : works.length === 0 ? null : (
           <div className="catalog" style={{ opacity: state === "loading" ? 0.6 : 1, transition: "opacity .25s" }}>

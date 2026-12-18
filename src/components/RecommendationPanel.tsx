@@ -15,7 +15,7 @@ const REASONS = [
   { key: "sonic_texture", ko: "소리의 질감" },
 ];
 const MEDIA = ["ANY", "FILM", "SERIES", "BOOK", "ALBUM"] as const;
-const PARTS: [keyof Recommendation["scoreBreakdown"], string][] = [["semantic", "맥락"], ["why", "이유"], ["reason", "이유 문장"], ["theme", "주제"], ["lineage", "계보"], ["diversity", "다양성"], ["discovery", "확장"]];
+const PARTS: [keyof Recommendation["scoreBreakdown"], string][] = [["semantic", "맥락"], ["why", "이유"], ["reason", "이유 문장"], ["theme", "주제"], ["genre", "장르"], ["lineage", "계보"], ["diversity", "다양성"], ["discovery", "확장"]];
 
 type Rec = Recommendation & { artwork?: { url: string; width: number; height: number } | null };
 
