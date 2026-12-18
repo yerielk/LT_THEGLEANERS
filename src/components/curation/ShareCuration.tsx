@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_SLIDE_OPTIONS, SLIDE_RATIOS, slidePlan, slideQuery, type SlideCompose, type SlideLayout, type SlideOptions, type SlideRatio, type SlideTheme } from "@/lib/curation/slide-plan";
 import { storedZip } from "@/lib/zip";
-import { Check, Share } from "lucide-react";
+import { Check, Download, Link2, Share } from "lucide-react";
 
 /**
  * Share a curation. "링크 복사" copies the address (a pasted link shows the cover as its preview, from the page's Open
@@ -193,7 +193,7 @@ function ShareImages({ id, title, canLink, works, onClose, onCopy }: { id: strin
     <div className="share-images" role="dialog" aria-modal="true" aria-label="이미지로 공유" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="share-images-box">
         <div className="share-images-preview">
-          <div className="share-images-head"><span>미리보기</span><span className="caption">{`${current + 1} / ${plan.length}   ${width} x ${height}`}</span></div>
+          <div className="share-images-head"><span>Preview</span><span className="caption">{`${current + 1} / ${plan.length}   ${width} x ${height}`}</span></div>
           <div className="share-images-main" style={{ aspectRatio: `${width} / ${height}` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {pic(current) ? <img src={pic(current)} alt={`${current + 1}번째 이미지`} /> : <span className="caption">그리는 중</span>}
@@ -224,9 +224,10 @@ function ShareImages({ id, title, canLink, works, onClose, onCopy }: { id: strin
           </div>
           <div className="share-images-actions">
             <button type="button" className="btn" disabled={state === "busy"} onClick={save}>
+              {phone ? <Share size={17} strokeWidth={1.7} aria-hidden /> : <Download size={17} strokeWidth={1.7} aria-hidden />}
               {state === "busy" ? "준비하는 중" : phone ? `이미지 ${plan.length}장 공유` : `이미지 ${plan.length}장 저장`}
             </button>
-            {canLink && <button type="button" className="btn btn-soft" onClick={onCopy}>링크 복사</button>}
+            {canLink && <button type="button" className="btn btn-soft" onClick={onCopy}><Link2 size={17} strokeWidth={1.7} aria-hidden />링크 복사</button>}
             <span className="caption" role="status">{state === "failed" ? "이미지를 만들지 못했어요. 다시 눌러 주세요." : `PNG ${plan.length}장, ${width} x ${height}`}</span>
           </div>
         </div>

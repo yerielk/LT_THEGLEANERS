@@ -234,7 +234,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
           {canManage && (creating ? (
             <form className="lib-create-form" onSubmit={createFolder}>
               <input value={newName} maxLength={40} placeholder="새 폴더 이름" aria-label="New folder name" autoFocus onChange={(event) => setNewName(event.target.value)} />
-              <button type="submit" disabled={busy || !newName.trim()}>만들기</button>
+              <button type="submit" disabled={busy || !newName.trim()}>Create</button>
             </form>
           ) : (
             <button type="button" className="lib-new-btn" aria-label="New folder" title="New folder" onClick={() => { setCreating(true); setStatus(""); setMoreOpen(false); }}>
@@ -249,13 +249,13 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
       <div className="my-library-content" aria-live="polite">
         {isCurations ? (showingDrafts ? <>
           <header className="library-content-head">
-            <h2 className="h3">임시저장</h2>
+            <h2 className="h3">임시저장함</h2>
             <span className="caption">{draftCount}개</span>
             <button type="button" className="btn-ghost" style={{ marginLeft: "auto" }} onClick={() => setShowingDrafts(false)}>큐레이션 목록으로</button>
           </header>
           {draftCount ? draftsContent : <div className="library-empty"><p className="h3">임시저장한 큐레이션이 없어요</p></div>}
         </> : <>
-          {draftCount > 0 && <p className="library-drafts-line">임시저장한 큐레이션이 {draftCount}개 있어요. <button type="button" className="btn-ghost" onClick={() => setShowingDrafts(true)}>이어서 쓰기</button></p>}
+          {draftCount > 0 && <p className="library-drafts-line"><button type="button" className="lib-tab" onClick={() => setShowingDrafts(true)}>임시저장함<sup>{draftCount}</sup></button></p>}
           {curationsContent}
         </>) : <>
         <header className="library-content-head">
