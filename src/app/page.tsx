@@ -143,11 +143,11 @@ export default async function Home() {
           <div className="agents-copy">
             {mcpOAuthEnabled() ? (
               <>
-                <p>Claude나 ChatGPT의 커넥터에 이 링크만 붙여 넣으세요. Lecta가 열리고, 로그인해서 허용하면 바로 연결돼요. 키를 따로 만들 필요 없어요.</p>
+                <p>Claude나 ChatGPT의 커넥터에 이 링크만 붙여 넣으세요.<br />Lecta가 열리고, 로그인해서 허용하면 바로 연결돼요.<br />키를 따로 만들 필요 없어요.</p>
                 <McpLink url={mcpOAuthResource()} />
               </>
             ) : (
-              <p>Lecta와 AI는 양쪽으로 이어져요. AI는 내 취향을 읽어 가고, 대화에서 고른 작품은 내가 승인하면 다시 Lecta에 담겨요.</p>
+              <p>Lecta와 AI는 양쪽으로 이어져요.<br />AI는 내 취향을 읽어 가고, 대화에서 고른 작품은 내가 승인하면 다시 Lecta에 담겨요.</p>
             )}
             <div className="agents-links">
               {!mcpOAuthEnabled() && <Link href="/me/account">MCP 키 만들기</Link>}
