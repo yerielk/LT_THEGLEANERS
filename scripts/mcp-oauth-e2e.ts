@@ -45,13 +45,14 @@ async function mcpCall(token: string | null, method: string, params: Record<stri
 async function main() {
   const { auth } = await import("../src/lib/auth");
   const { getDb, closeDb } = await import("../src/lib/db");
-  const { exhibitions, tasteSignals, user } = await import("../src/lib/schema");
+  const { exhibitions, oauthClient, tasteSignals, user } = await import("../src/lib/schema");
   const { mcpOAuthResource } = await import("../src/lib/deployment");
   const ctx = await auth.$context;
   const resource = mcpOAuthResource();
   const email = "mcp-oauth-e2e@users.lecta.invalid";
 
   const cleanUp = async () => {
+    await getDb().delete(oauthClient).where(eq(oauthClient.name, "OAuth e2e"));
     const [old] = await getDb().select({ id: user.id }).from(user).where(eq(user.email, email));
     if (!old) return;
     await getDb().delete(tasteSignals).where(eq(tasteSignals.userId, old.id));
