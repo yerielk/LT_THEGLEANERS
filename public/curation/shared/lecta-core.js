@@ -545,8 +545,9 @@
   };
   L.coverTags = function (ex, cls) {
     var n = ex.items.length;
-    return '<div class="lc-tags lc-top ' + (cls || '') + '" data-r="up"><span class="tg">Lecta</span><span class="tg">' + (ex.number ? 'Curation No. ' + ex.number : 'Curation') + '</span>' +
-      '<span class="tg">' + n + (n === 1 ? ' work' : ' works') + '</span>' + (ex.curator ? L.coverBy(ex, 'tg') : '<span class="tg"></span>') + '</div>';
+    /* two groups: what this is on the left (Lecta, its number), who and how many on the right */
+    return '<div class="lc-tags lc-top ' + (cls || '') + '" data-r="up"><span class="lc-tg"><span class="tg">Lecta</span><span class="tg">' + (ex.number ? 'Curation No. ' + ex.number : 'Curation') + '</span></span>' +
+      '<span class="lc-tg">' + (ex.curator ? L.coverBy(ex, 'tg') : '') + '<span class="tg">' + n + (n === 1 ? ' work' : ' works') + '</span></span></div>';
   };
   var more = function (n, shown) { return n > shown ? '<span class="lc-more">+' + (n - shown) + '</span>' : ''; };
   /* the typeset and collage covers fill the page both ways: each title line runs across its box, the rail runs down
@@ -666,7 +667,7 @@
     var cap = 12, shown = ex.items.slice(0, n > cap ? cap - 1 : cap);
     var idx = shown.map(function (it, i) { return '<a href="#s-' + i + '"><span>' + L.pad(i + 1) + '</span><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b></a>'; }).join('') +
       (n > shown.length ? '<a href="#s-' + shown.length + '" class="ed-more"><span></span><b>+' + (n - shown.length) + ' more</b></a>' : '');
-    var top = '<div class="ed-top" data-r="up"><span>Lecta</span><span>' + E(no) + '</span>' + (ex.curator ? L.coverBy(ex) : '<span></span>') + '<span>' + n + (n === 1 ? ' work' : ' works') + ', ' + when + '</span></div>';
+    var top = '<div class="ed-top" data-r="up"><span class="ed-tg"><span>Lecta</span><span>' + E(no) + '</span></span><span class="ed-tg">' + (ex.curator ? L.coverBy(ex) : '') + '<span>' + n + (n === 1 ? ' work' : ' works') + ', ' + when + '</span></span></div>';
     if (cp.style === 'specimen') {
       var kr = !!L.hk(tt), bx = L.coverBox(1, 0.42);
       var ls = L.coverLines(tt, { W: bx.W, H: bx.H, lh: kr ? 1.02 : 0.8, latin: 0.55, max: kr ? 3 : 2, same: false });
