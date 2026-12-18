@@ -94,6 +94,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
     : active === "saved"
       ? { works: savedWorks, curations: savedCurations }
       : activeShelf ?? { works: [], curations: [] };
+  const itemCount = (shelf: Shelf) => shelf.works.length + shelf.curations.length;
 
   const inTabs = useMemo(() => tabFolders(library.shelves), [library.shelves]);
   // a folder opened from the list stays visible in the row while it is open
@@ -167,7 +168,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
   const folderRow = (shelf: Shelf) => (
     <li key={shelf.id}>
       <button type="button" className="lib-more-item" aria-current={active === `folder:${shelf.id}` ? "page" : undefined} onClick={() => open(`folder:${shelf.id}`)}>
-        <Folder size={15} strokeWidth={1.6} aria-hidden /><span className="lib-more-name">{shelf.name}</span>
+        <Folder size={15} strokeWidth={1.6} aria-hidden /><span className="lib-more-name">{shelf.name}<sup>{itemCount(shelf)}</sup></span>
       </button>
       {canManage && (
         <button type="button" className={`lib-star${shelf.pinnedAt ? " on" : ""}`} disabled={busy} aria-pressed={!!shelf.pinnedAt}
@@ -196,7 +197,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
                 {shelf.pinnedAt
                   ? <Star size={13} strokeWidth={1.5} fill="currentColor" className="lib-mark" aria-label="즐겨찾기 폴더" />
                   : <Folder size={14} strokeWidth={1.6} className="lib-mark" aria-hidden />}
-                <span className="lib-tab-name">{shelf.name}</span>
+                <span className="lib-tab-name">{shelf.name}</span><sup>{itemCount(shelf)}</sup>
               </button>
               {canManage && active === `folder:${shelf.id}` && (
                 <button type="button" className="lib-tab-more" aria-label={`${shelf.name} 폴더 메뉴`} aria-expanded={menuFor === shelf.id} onClick={() => setMenuFor(menuFor === shelf.id ? null : shelf.id)}>
