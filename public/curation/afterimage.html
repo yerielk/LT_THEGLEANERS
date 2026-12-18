@@ -148,7 +148,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 @media (prefers-reduced-motion:reduce){.sc .cv,.arow .cv,.reader,.reader .rl .cv{transition:none!important}}
 </style>
-<link href="shared/curation.css?v=2026121102" rel="stylesheet">
+<link href="shared/curation.css?v=2026121802" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
@@ -173,11 +173,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function credit(it) { return (it.creator ? '<p class="cr">' + E(it.creator) + '</p>' : '') + '<p class="mt">' + E(L.metaLine(it)) + '</p>'; }
   function eb(it, i) { return '<span class="eb">' + pad(i + 1) + ' / ' + E(it.theme.name) + '</span>'; }
   function hasBody(it) { return it.paras.length > 0 || !!it.quote; }
-  /* long text stays in a fixed box, the whole text opens in the reader */
-  function body(it, i) {
+  /* render the full note inline so readers never have to click Read to see paragraphs after the opening line */
+  function body(it) {
     if (!hasBody(it)) return '';
-    var clamp = it.noteLen > 300 || it.paras.length > 2;
-    return '<div class="bd ' + it.bucket + (clamp ? ' clamp' : '') + '">' + L.bodyHTML(it) + '</div>' + (clamp ? '<button class="rd" type="button" data-read="' + i + '">Read</button>' : '');
+    return '<div class="bd ' + it.bucket + '">' + L.bodyHTML(it) + '</div>';
   }
   function sec(it, i, pl, cls) {
     return '<section class="sc sc-' + pl.type + (cls || '') + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">';
