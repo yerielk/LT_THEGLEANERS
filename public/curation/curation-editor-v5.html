@@ -849,7 +849,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       return '<button type="button" role="radio" aria-checked="' + on + '" data-act="cfont" data-v="' + id + '" class="' + (on ? 'on' : '') + '"><b style="font-family:' + esc(f ? f.stack : "'Archivo','Pretendard Variable',sans-serif") + (f && f.stretch ? ';font-stretch:' + f.stretch : (f ? '' : ';font-stretch:66%;font-weight:800')) + '">Aa 가</b><span>' + (f ? f.name : '기본') + '</span></button>';
     };
     return '<div class="cseg"><span class="cseg-l">표지 제목 글꼴</span><div class="tfaces" role="radiogroup" aria-label="표지 제목 글꼴">' + [''].concat(COVER_FACES).map(tile).join('') + '</div></div>' +
-      '<p class="hint">usemodify.com에서 고른 무료 폰트예요. 기본 글꼴에서 한글은 굵은 세리프(함렛)로 이어져요.</p>';
+      '<p class="hint">usemodify.com에서 고른 무료 폰트예요. ' + (coverStyle() === 'contents' ? '기본은 내지와 같은 템플릿 글꼴이에요.' : '기본 글꼴에서 한글은 굵은 세리프(함렛)로 이어져요.') + '</p>';
   }
   function coverEnRow() {
     var cur = (S.coverPage && S.coverPage.en) || 'karrik';
@@ -949,7 +949,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage', 'contents'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen', 'contents'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage', 'contents'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }

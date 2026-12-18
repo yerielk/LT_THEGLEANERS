@@ -318,12 +318,12 @@
   /* what each role styles, across all three templates */
   L.ROLES = {
     coverTitle: '#app :is(.lc-t,h1)',
-    coverSub: '#app :is(.lc-sub,.o-sub,.deck)',
+    coverSub: '#app :is(.lc-sub,.lc-csub,.o-sub,.deck)',
     note: '#app :is(.en-tx,.en-lede,.nt,.o-in)',
-    heading: '#app :is(h2.ti,.ct .t,.at,.qc b,.cover-lines .t,.idx .t)',
+    heading: '#app :is(h2.ti,.ct .t,.lc-ci .t,.at,.qc b,.cover-lines .t,.idx .t)',
     body: '#app :is(.tx,.lede,.bd,.cb,.qbody,.tbody,.qtx,.pl-b .dc):not(.o-in)',
     quote: '#app :is(blockquote,.pull)',
-    label: '#app :is(.lbl,.oval,.meta,.o-eb,.o-by,.o-foot,.eb,.med,.lc-top,.lc-meta,.lc-by,.en-k,.en-meta,.pl-k,.rl,.rr,.pn,.cover-foot)'
+    label: '#app :is(.lbl,.oval,.meta,.o-eb,.o-by,.o-foot,.eb,.med,.lc-top,.lc-meta,.lc-by,.lc-ceb,.lc-cby,.lc-cmore,.en-k,.en-meta,.pl-k,.rl,.rr,.pn,.cover-foot)'
   };
   L.TSIZE = { xs: 0.8, sm: 0.9, md: 1, lg: 1.16, xl: 1.36 };
   L.TWEIGHT = { light: 300, regular: 400, bold: 700, black: 900 };
@@ -771,7 +771,7 @@
       var capC = Math.max(3, Math.min(8, Math.floor(((root.innerWidth || 1200) < 760 ? 900 : (root.innerHeight || 800)) / 96) - 1));
       var listC = ex.items.slice(0, n > capC ? capC - 1 : capC);
       var bxC = L.coverBox(0.46, 0.4);
-      var lsC = L.coverLines(tt, { W: bxC.W, H: bxC.H, lh: hk ? 1.1 : 0.92, latin: 0.42, max: 5, cap: 220 });
+      var lsC = L.coverLines(tt, { W: bxC.W, H: bxC.H, lh: hk ? 1.12 : 0.92, latin: 0.42, max: 5, cap: 220 });
       var rowsC = listC.map(function (it, i) {
         return '<a class="lc-ci" href="#s-' + i + '" data-ri="' + i + '"><span class="n">' + L.pad(i + 1) + '</span><span class="t ' + L.hk(it.title) + '">' + E(it.title) + '</span>' +
           (it.creator ? '<span class="c ' + L.hk(it.creator) + '">' + E(it.creator) + '</span>' : '') + '</a>';
