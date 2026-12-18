@@ -234,7 +234,7 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
       {mode === "works" && (tagGroups.length > 0 || genres.length > 0) && (
         <div className="wrap">
           <details className="tag-browser">
-            <summary>태그로 둘러보기</summary>
+            <summary>Tag</summary>
             {medium !== "CURATION" && genres.length > 0 && (
               <div className="tag-group" role="group" aria-label="장르">
                 <span className="tag-group-k">장르</span>
