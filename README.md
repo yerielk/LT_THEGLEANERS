@@ -12,7 +12,7 @@ This branch (`feat/uat-editorial-mcp`) is the first-UAT MVP (2026-10-31).
 | --- | --- |
 | Web | Magazine home, Discover (search, medium filter, selection shelf), work detail, exhibition builder with live preview, exhibition page with recommendations you can add, My rooms, Agent lab |
 | Data | 132 real works (35 films, 30 series, 33 books, 34 albums) and 4 editorial sample exhibitions in PostgreSQL (Drizzle ORM, versioned migrations) |
-| Recommendation | `coldstart-v1`: deterministic, explainable cross-medium recommendations that need no user history and no API key |
+| Recommendation | `coldstart-v2` baseline, with weights learned from exposure and add logs when an active row exists in `recommendation_models`. Deterministic, explainable cross-medium recommendations that need no API key. Adds Wikidata lineage (original, adaptation, soundtrack) and reason-sentence similarity, quoting the sentences of public exhibitions and editorial notes |
 | MCP | Standalone Streamable HTTP server at `127.0.0.1:3333/mcp` with 17 tools; writes need a bearer key **and** human approval |
 | Agent | `agent:demo` runs a real LLM tool-calling loop over MCP when `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` is set (not verified in this environment, see Limitations) |
 
@@ -59,6 +59,9 @@ Optional:
 npm i -D playwright && npx playwright install chromium
 npm run test:e2e      # browser walkthrough of UAT-01/02 at 1440px and 390px (needs npm run dev or start)
 npm run agent:demo    # real LLM agent over MCP — only with ANTHROPIC_API_KEY or OPENAI_API_KEY in .env
+npm run links:wikidata  # match works to Wikidata by external id or title and store original/adaptation links in work_links
+npm run reasons:embed   # embed public and editorial notes into reason_embeddings and rebuild work_reason_vectors (LECTA_EMBEDDING_LOCAL=1)
+npm run weights:fit     # fit score weights from recommendation_events; --activate switches the model on (see docs/taste-engine-v2.md)
 ```
 
 ## Curation templates and editor
@@ -111,7 +114,7 @@ Layout references: MUBI Notebook (oversized type and editorial rhythm), Apartame
 
 ## Data model
 
-`users`, `sessions`, `accounts` and `verifications` (Better Auth), `api_keys`, `works`, `work_tags`, `exhibitions`, `exhibition_items`, `taste_signals`, `recommendation_events` and `agent_activity` (see `src/lib/schema.ts`).
+`users`, `sessions`, `accounts` and `verifications` (Better Auth), `api_keys`, `works`, `work_tags`, `exhibitions`, `exhibition_items`, `taste_signals`, `recommendation_events` and `agent_activity` (see `src/lib/schema.ts`). The taste engine v2 adds `work_links` (Wikidata relations between works), `reason_embeddings` (one vector per note), `work_reason_vectors` (the mean vector per work) and `recommendation_models` (fitted weights, at most one active). See [docs/taste-engine-v2.md](docs/taste-engine-v2.md).
 
 - Every `Work` is one row, whatever its medium. Exhibitions, recommendations and agents all reference that row.
 - `work_tags.provenance` separates `HUMAN_CURATED` tags (the team's interpretation) from future `EXTERNAL` and `LLM_SUGGESTED` ones.

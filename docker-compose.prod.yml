@@ -34,6 +34,11 @@ services:
     env_file: ${LECTA_ENV_FILE:-.env.production}
     environment:
       DATABASE_URL: postgres://lecta:${POSTGRES_PASSWORD}@postgres:5432/lecta
+      LECTA_EMBEDDING_LOCAL: "1"
+      LECTA_MODEL_CACHE: /app/.data/models
+    # 임베딩 모델 캐시. 첫 일일 실행이 모델(약 120 MB)을 여기로 받는다
+    volumes:
+      - model-cache:/app/.data/models
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -53,3 +58,4 @@ services:
 volumes:
   pgdata:
   caddy-data:
+  model-cache:

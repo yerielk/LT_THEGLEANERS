@@ -95,6 +95,14 @@ FROM user_events WHERE event_type = 'WORK_VIEWED';
 
 ## 알려진 한계
 
-- `rec_action` enum의 `CLICKED`, `DISMISSED`를 기록하는 코드가 아직 없다. 지금은 노출(`EXPOSED`)과 추가(`ADDED`)만 있어서, 퍼널의 클릭 단계는 볼 수 없다.
-- `ADDED` 행의 `model_version`은 `"coldstart-v1"`로 하드코딩돼 있다(`src/lib/services/exhibitions.ts`). `EXPOSED`는 `ALGORITHM_VERSION`을 쓰므로, 알고리즘 버전이 바뀌면 버전별 전환율이 어긋난다.
+- `CLICKED`는 추천 패널의 링크가 `ex`(전시 id)와 `mv`(모델 버전)를 달고 있을 때 작품 페이지가 기록한다. `DISMISSED`를 기록하는 코드는 아직 없다.
+- `ADDED`의 `model_version`은 클라이언트가 보낸 값이고, 보내지 않으면 `"unknown"`이다. `EXPOSED`는 그 시점에 활성인 모델 버전을 담는다. 기준 모델은 `coldstart-v2`, 학습한 모델은 `learned-v2-YYYYMMDD`다. 이전 버전(`coldstart-v1`) 행은 그대로 남아 있다.
+
+```sql
+-- 모델 버전별 추가율
+SELECT model_version, countIf(action = 'EXPOSED') AS exposed, countIf(action = 'CLICKED') AS clicked, countIf(action = 'ADDED') AS added,
+       round(added / nullIf(exposed, 0), 3) AS add_rate
+FROM recommendation_events GROUP BY model_version ORDER BY model_version;
+```
+
 - 새로 만든 로컬 DB에는 이벤트가 없다. 앱이나 MCP를 직접 써서 쌓거나, `ch:load-events`로 운영 로그를 가져와야 한다.
