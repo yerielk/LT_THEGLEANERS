@@ -186,9 +186,19 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .d-h{padding:26px 0 0}
 .d-title{margin-top:10px;font:400 26px/1.1 var(--serif);letter-spacing:-.01em;overflow-wrap:anywhere}
 .d-title.hk{font:300 21px/1.35 var(--kr);letter-spacing:-.03em}
-.d-sec{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
-.d-h+.d-sec{border-top:0;padding-top:0}
+.d-h{padding-bottom:16px}
+.d-sec{border-top:1px solid var(--line)}
+.d-sec:last-of-type{border-bottom:1px solid var(--line)}
 .d-sec>.cap{display:block;margin-bottom:16px}
+/* folded sections: one row each, name on the left, the current choice and a chevron on the right */
+.d-fold{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;text-align:left;color:var(--ink)}
+.d-fold .cap{flex:none;color:var(--ink)}
+.d-fold .d-now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12.5px;color:var(--faint)}
+.d-fold svg{flex:none;width:12px;height:12px;fill:none;stroke:var(--faint);stroke-width:1.2;transition:transform .2s}
+.d-fold:hover svg{stroke:var(--ink)}
+.d-fold:hover .d-now{color:var(--ink)}
+.d-fold[aria-expanded="true"] svg{transform:rotate(180deg)}
+.d-body{padding:8px 0 24px}
 .cardprev{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin:4px 0 12px;overflow:hidden;background:var(--line)}
 .cardprev img{width:100%;height:100%;object-fit:cover;display:block}
 /* one row per setting: label on the left, choices on the right, the same in every section */
@@ -954,7 +964,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function cardObjects() { var lc = LC(); return S.card && Array.isArray(S.card.objects) ? S.card.objects : (lc ? lc.autoObjects(S.title, cardWorks()) : []); }
   function drawCard() {
-    var el = document.getElementById('cardprev'), lc = LC(); if (!el || !lc) return;
+    var el = document.getElementById('cardprev'), lc = LC(); if (!el || !lc || el.closest('[hidden]')) return;
     var c = cardNow(); if (c.style === 'photo' && S.coverPage && S.coverPage.image) { if (cardMount) { cardMount.destroy(); cardMount = null; } return; }
     var o = { title: S.title || 'Untitled', subtitle: S.subtitle, number: window.LECTA_NUMBER || 0, works: cardWorks(), card: S.card };
     if (cardMount && cardMount.el === el) cardMount.m.update(o); else { if (cardMount) cardMount.m.destroy(); cardMount = { el: el, m: lc.mount(el, o) }; }
@@ -1025,12 +1035,33 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
         '<label class="full"><span>매체</span><select class="ul" data-f="medium">' + med + '</select></label></div></section>' +
       '<div class="rm"><button type="button" data-act="remove">Remove this work</button></div>';
   }
+  /* every section folds to one line: its name and what is chosen now. A click opens it; what is open stays open
+     while moving between pages. Built over the rendered markup, so the section builders stay as they are. */
+  function foldSections(root) {
+    S.open = S.open || {};
+    $$('.d-sec', root).forEach(function (sec) {
+      var cap = sec.firstElementChild; if (!cap || !cap.classList.contains('cap')) return;
+      var key = cap.textContent.trim(), open = !!S.open[key];
+      var body = document.createElement('div'); body.className = 'd-body'; body.id = 'fold-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+      while (cap.nextSibling) body.appendChild(cap.nextSibling);
+      body.hidden = !open;
+      var on = body.querySelector('[aria-checked="true"], .chk input'), now = '';
+      if (on && on.matches('.chk input')) now = on.checked ? '켜짐' : '';
+      else if (on) { var b = on.querySelector('b'); now = (on.closest('.tpl') && b ? b.textContent : (on.querySelector('span') || on).textContent).replace(/\s+/g, ' ').trim(); }
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'd-fold'; btn.setAttribute('data-act', 'fold'); btn.setAttribute('data-v', key);
+      btn.setAttribute('aria-expanded', String(open)); btn.setAttribute('aria-controls', body.id);
+      sec.insertBefore(btn, cap); btn.appendChild(cap);
+      btn.insertAdjacentHTML('beforeend', '<span class="d-now">' + esc(open ? '' : now) + '</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4"/></svg>');
+      sec.appendChild(body); sec.classList.toggle('open', open);
+    });
+  }
   function detFocusedField() { var a = document.activeElement; return a && $('#det').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
   function renderDetails() {
     if (S.mode !== 'design') return;
     var el = $('#det'), w = selWork(), same = el.getAttribute('data-for') === S.sel, top = el.scrollTop, a = document.activeElement, key = null;
     if (a && el.contains(a)) key = a.getAttribute('data-act') ? '[data-act="' + a.getAttribute('data-act') + '"]' + (a.getAttribute('data-v') ? '[data-v="' + a.getAttribute('data-v') + '"]' : '') : (a.getAttribute('data-f') ? '[data-f="' + a.getAttribute('data-f') + '"]' : null);
-    el.innerHTML = w ? detWork(w) : detCover(); lockCatalogFields();
+    el.innerHTML = w ? detWork(w) : detCover(); foldSections(el); lockCatalogFields();
     el.setAttribute('data-for', S.sel);
     el.scrollTop = same ? top : 0;
     if (key && same) { var t = el.querySelector(key); if (t) t.focus({ preventScroll: true }); }
@@ -1404,6 +1435,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     }
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'fold') { S.open = S.open || {}; S.open[v] = !S.open[v]; renderDetails(); }
     else if (act === 'faces-more') { S.allFaces = !S.allFaces; renderDetails(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
     else if (act === 'trole') { S.typeRole = v; renderDetails(); }
