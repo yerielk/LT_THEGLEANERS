@@ -122,7 +122,7 @@
       reason: reason,
       paras: pn.paras, quote: pn.quotes[0] || '', quoteAt: pn.quoteAt,
       noteLen: len, bucket: L.bucket(len, pn.paras.length),
-      featured: !!raw.featured,
+      featured: !!raw.featured, size: raw.size ? clamp(raw.size | 0, 0, 9) : 0,
       layout: raw.layout && raw.layout !== 'auto' ? String(raw.layout) : '',
       cover: { src: coverSrc, ar: 0.667, placeholder: !coverSrc },
       scenes: scenes, gridScenes: gridScenes,

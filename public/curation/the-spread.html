@@ -94,45 +94,38 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ct .c{grid-column:2;margin-top:3px;font:400 12.5px/1.3 var(--sans);color:var(--faint)}
 .ct a:hover .n{color:var(--field)}
 
-/* one frame for every work page. The head, the picture stage and the reading row sit in the same columns on every
-   page, whatever the layout, the length of the writing or the shape of the picture. A layout changes only how wide
-   the stage is (full 12 columns, plate 9, page 6) or swaps the stage for the line (quote). Pictures keep their
-   own shape inside a stage of fixed height, so a square cover, a poster and a wide still take the same room. */
+/* one frame for every work page. The head and the reading grid sit in the same columns on every page, whatever
+   the layout, the length of the writing or the shape of the picture. The picture always starts on column 4,
+   under the title, and spans whole columns (the author can slide it from 2 to 9). When it spans 5 or fewer the
+   writing sits beside it, so picture and text read at a glance; wider, the writing runs underneath. The reason
+   and the colophon hold columns 1 to 3 beside the picture, so that side is never left empty. */
 .pgs.wk{min-height:0;padding-bottom:clamp(96px,14svh,136px)}
-.wk-h,.wk-st,.wk-b,.wk-q{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+.wk-h,.wk-g,.wk-q{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
 .wk-h{align-items:end}
 .wk-k{grid-column:1/4;align-self:end;padding-bottom:.4em;display:flex;flex-direction:column;gap:4px;font:400 12px/1.4 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums}
 .wk-k b{font-weight:600;color:var(--ink);margin-bottom:4px}
 .wk-h .ti{grid-column:4/13;--tb:clamp(44px,5.6vw,92px);line-height:1}
 .wk-h .ti.t1,.wk-h .ti.t2{font-size:var(--tb)}
 .wk-h .ti.t3,.wk-h .ti.t4,.wk-h .ti.t5{font-size:calc(var(--tb) * .6);line-height:1.08}
-.wk-st{margin-top:32px}
-.wk-st .sg{grid-column:1/13;height:var(--sth);display:flex;align-items:flex-end;justify-content:flex-start;overflow:hidden}
-.wk-st .sg .cvw{display:flex;align-items:flex-end;justify-content:flex-start;width:100%;height:100%}
-.wk-st .sg .cv{box-shadow:none}
-.k-full{--sth:min(64svh,680px)}
-.k-full.cvr .wk-st .sg{grid-column:4/13}
-.k-plate{--sth:min(76svh,800px)}.k-plate .wk-st .sg{grid-column:4/13}
-.k-page,.k-inset{--sth:min(52svh,520px)}.k-page .wk-st .sg,.k-inset .wk-st .sg{grid-column:4/10}
-.wk-b{margin-top:48px;grid-template-rows:auto 1fr;row-gap:24px;align-items:start}
-.wk-why{grid-column:1/4;grid-row:1;font-family:var(--kr);font-size:clamp(17px,1.35vw,20px);line-height:1.6;letter-spacing:-.01em;color:var(--ink);text-wrap:pretty}
-.wk-t{grid-column:4/10;grid-row:1/3;min-width:0}
+.wk-g{margin-top:32px;row-gap:48px;align-items:start}
+.wk-a{grid-column:1/4;grid-row:1;display:flex;flex-direction:column;gap:24px;min-width:0}
+.wk-why{font-family:var(--kr);font-size:clamp(17px,1.35vw,20px);line-height:1.6;letter-spacing:-.01em;color:var(--ink);text-wrap:pretty}
+.wk-p{grid-row:1;min-width:0}
+.wk-p .cvw{display:block}
+.wk-p .cv,.wk-t .cv{box-shadow:none}
+.wk-t{grid-row:2;grid-column:4/10;min-width:0}
+.wk-t.side{grid-row:1}
 .wk-t .tx{column-count:1;column-width:auto;column-rule:0;max-width:none;font-size:clamp(14px,1.05vw,16px);line-height:1.9}
 .wk-t .pull{text-align:left;margin:32px 0;max-width:none}
-.wk-t .tf{margin:32px 0;height:min(48svh,480px);display:flex;align-items:flex-start;justify-content:flex-start}
-.wk-t .tf .cvw{display:flex;align-items:flex-start;justify-content:flex-start;width:100%;height:100%}
+.wk-t .tf{margin:32px 0}
+.wk-t .tf .cvw{display:block}
 /* once the author adds photos the cover stays, small, above the colophon */
-.wk-side{grid-column:1/4;grid-row:2;display:flex;flex-direction:column;gap:24px;min-width:0}
-.wk-b.solo>.wk-side{grid-row:1}
 .wk-cv{display:block;width:96px;cursor:zoom-in}
-.wk-cv .cv{box-shadow:none}
 .wk-t>.tx+.tx{margin-top:.9em}
 .wk-t>:first-child{margin-top:0}
-/* longer writing runs in two fixed columns across 4 to 12: the row starts in the same place, only the count of
-   columns is set by length (one or two, never more) */
-.wk-t.two{grid-column:4/13;column-count:2;column-gap:48px;column-rule:1px solid var(--rule)}
+/* longer writing under a wide picture runs in two columns across 4 to 12 */
+.wk-t.two{grid-column:4/13;column-count:2;column-gap:48px}
 .wk-t.two>.tf,.wk-t.two>.pull{break-inside:avoid}
-.wk-t.two>.tx p{break-inside:auto}
 /* quote: the line takes the stage's place; head and reading row stay where they are */
 .k-quote{background:var(--field);color:var(--on-field);--rule:color-mix(in srgb,var(--on-field) 30%,transparent)}
 .k-quote>.rl,.k-quote>.rr,.k-quote>.pn,.k-quote .wm{color:var(--on-field)}
@@ -169,12 +162,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:900px){
   .open{display:flex;flex-direction:column;align-items:flex-start;gap:40px;padding-top:100px}
   .o-pv{display:none}.o-ct{width:100%}
-  .wk-k,.wk-h .ti,.wk-st .sg,.k-full.cvr .wk-st .sg,.k-plate .wk-st .sg,.k-page .wk-st .sg,.k-inset .wk-st .sg,.wk-q blockquote{grid-column:1/13}
+  .wk-k,.wk-h .ti,.wk-q blockquote{grid-column:1/13}
   .wk-k{flex-direction:row;flex-wrap:wrap;gap:4px 12px;margin-bottom:16px}
-  .k-full,.k-plate,.k-page,.k-inset{--sth:min(56svh,480px)}
-  .wk-b{display:flex;flex-direction:column;gap:32px}
-  .wk-side{order:3}
-  #app .wk-t .tx p{text-align:left}
+  .wk-g{display:flex;flex-direction:column;gap:32px}
+  .wk-a{display:contents}
+  .wk-p{order:0;width:100%}.wk-why{order:1}.wk-t{order:2}.wk-cv{order:3}.wk-g .meta{order:4}
+  #app .pgs.wk .wk-t .tx p{text-align:left}
   .wk-t.two{column-count:1}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
@@ -216,21 +209,30 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (it.reason && paras[0] === it.reason) paras.shift();
     return paras;
   }
-  /* a picture inside a box of fixed height: the box keeps its size, the picture keeps its shape */
-  function pic(it, k, h) {
+  /* a picture as wide as its box, never taller than the screen; extra scenes in the text use the same rule */
+  function pic(it, k) {
     var m = L.media(it)[k]; if (!m) return '';
-    var o = { ch: h, cw: '100%' };
+    var o = { ch: 'min(80svh,880px)', cw: '100%' };
     return '<a class="cvw" data-lb="' + it.index + ':' + k + '">' + (m.isCover ? L.cover(it, o) : L.figure(m, it.title, o)) + '</a>';
   }
   function head(it, i, n) {
     return '<header class="wk-h" data-r="up"><p class="wk-k"><b>' + pad(i + 1) + ' / ' + pad(n) + '</b>' + (it.creator ? '<span>' + E(it.creator) + '</span>' : '') +
       '<span>' + E(L.metaLine(it)) + '</span></p>' + title(it) + '</header>';
   }
-  /* reading row: reason and colophon on columns 1 to 3, the note on 4 to 9. Extra scenes and the author's quote
-     are set inside the note's column, so the row never changes shape. */
-  function body(it, o) {
+  /* columns the picture spans when the author has not set it: the layout's own width */
+  var SPAN = { full: 9, plate: 7, page: 5, inset: 5 };
+  function span(it, kind) {
+    if (it.size) return Math.max(2, Math.min(9, it.size));
+    var m0 = L.media(it)[0];
+    /* a cover, or any picture squarer than a landscape still, stays narrow so the writing can sit beside it */
+    if ((kind === 'full' || kind === 'plate') && (m0.isCover || (m0.ar || 1) < 1.2)) return 5;
+    return SPAN[kind] || 5;
+  }
+  /* the reading grid: reason, small cover and colophon on 1 to 3; picture from 4; the note beside or under it.
+     Extra scenes and the author's quote are set inside the note's column. */
+  function grid(it, kind, o) {
     o = o || {};
-    var paras = textOf(it), figs = L.media(it).slice(1).map(function (_, k) { return '<div class="tf">' + pic(it, k + 1, 'min(48svh,480px)') + '</div>'; });
+    var paras = textOf(it), figs = L.media(it).slice(1).map(function (_, k) { return '<div class="tf">' + pic(it, k + 1) + '</div>'; });
     var q = !o.noQuote && it.quote ? '<p class="pull ' + (L.hk(it.quote) ? '' : 'lat') + '">' + L.rich(it.quote) + '</p>' : '';
     var out = [], qAt = Math.min(it.quoteAt || 0, paras.length), step = figs.length ? Math.max(1, Math.ceil(paras.length / (figs.length + 1))) : 0, f = 0;
     paras.forEach(function (p, k) {
@@ -240,27 +242,29 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     });
     if (q && qAt >= paras.length) out.push(q);
     while (f < figs.length) out.push(figs[f++]);
+    var n = o.noPic ? 0 : span(it, kind), side = !o.noPic && n <= 5, long = paras.join('').length > 300;
+    var picHTML = o.noPic ? '' : '<div class="wk-p" style="grid-column:4 / span ' + n + '">' + pic(it, 0) + '</div>';
+    var txt = !out.length ? '' : side ? '<div class="wk-t side" style="grid-column:' + (4 + n) + ' / 13">' + out.join('') + '</div>' :
+      '<div class="wk-t' + (long ? ' two' : '') + (o.noPic ? ' side' : '') + '">' + out.join('') + '</div>';
     var why = it.reason ? '<p class="wk-why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</p>' : '';
-    var txt = out.length ? '<div class="wk-t' + (paras.join('').length > 300 ? ' two' : '') + '">' + out.join('') + '</div>' : '';
     var small = it.scenes.length && it.cover.src ? '<a class="wk-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '96px', ch: '96px' }) + '</a>' : '';
-    return '<div class="wk-b' + (why ? '' : ' solo') + '" data-r="up" data-d="120ms">' + why + txt + '<div class="wk-side">' + small + meta(it) + '</div></div>';
+    return '<div class="wk-g" data-r="up" data-d="60ms"><div class="wk-a">' + why + small + meta(it) + '</div>' + picHTML + txt + '</div>';
   }
-  function page(cls) {
+  function page(kind) {
     return function (it, i, pl, ex) {
-      return frame(it, i, pl, ex, 'wk ' + cls + (L.media(it)[0].isCover ? ' cvr' : ''), head(it, i, ex.items.length) +
-        '<div class="wk-st" data-r="up" data-d="60ms"><div class="sg">' + pic(it, 0, 'var(--sth)') + '</div></div>' + body(it));
+      return frame(it, i, pl, ex, 'wk k-' + kind, head(it, i, ex.items.length) + grid(it, kind));
     };
   }
 
   var SCENE = {
-    full: page('k-full'),
-    plate: page('k-plate'),
-    page: page('k-page'),
-    inset: page('k-inset'),
+    full: page('full'),
+    plate: page('plate'),
+    page: page('page'),
+    inset: page('inset'),
     quote: function (it, i, pl, ex) {
       var q = it.quote;
       return frame(it, i, pl, ex, 'wk k-quote', head(it, i, ex.items.length) +
-        '<div class="wk-q" data-r="up" data-d="60ms"><blockquote class="' + L.hk(q) + (L.vlen(q) > 60 ? ' long' : '') + '">' + L.rich(q) + '</blockquote></div>' + body(it, { noQuote: true }));
+        '<div class="wk-q" data-r="up" data-d="60ms"><blockquote class="' + L.hk(q) + (L.vlen(q) > 60 ? ' long' : '') + '">' + L.rich(q) + '</blockquote></div>' + grid(it, 'quote', { noQuote: true, noPic: true }));
     }
   };
   function frame(it, i, pl, ex, cls, inner) {

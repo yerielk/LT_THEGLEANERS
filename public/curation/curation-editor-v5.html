@@ -245,6 +245,7 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .pgx-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px;font-size:12px;color:var(--mute)}
 .pgx-row button{min-width:24px;padding:2px 6px;color:var(--ink)}
 .pgx-row button:hover{text-decoration:underline;text-underline-offset:3px}
+.sz-r{width:100%;accent-color:var(--ink)}
 .addtile{display:flex;align-items:center;justify-content:center;min-height:88px;border:1px dashed var(--line2);border-radius:0;font-size:12.5px;color:var(--mute);cursor:pointer;text-align:center;padding:10px}
 .addtile:hover,.addtile.drag,.d-sec.drag .addtile{border-color:var(--ink);color:var(--ink)}
 .addtile:focus-within{outline:2px solid var(--ink)}
@@ -530,7 +531,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       id: o.id ? String(o.id) : makeId(),
       title: String(o.title || ''), creator: String(o.creator || ''), year: o.year != null ? String(o.year) : '', medium: o.medium || 'film',
       reason: String(o.reason || ''), note: String(o.note || ''),
-      layout: o.layout && o.layout !== '' ? o.layout : 'auto', featured: !!o.featured,
+      layout: o.layout && o.layout !== '' ? o.layout : 'auto', featured: !!o.featured, size: o.size ? Math.max(0, Math.min(9, o.size | 0)) : 0,
       cover: o.cover && o.cover.src ? { src: o.cover.src } : null, art: o.noCover ? null : (o.art || null),
       scenes: scenes, palette: o.palette || null, ar: o.ar || 0.667
     };
@@ -572,7 +573,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       card: cardOut(), number: window.LECTA_NUMBER || 0, page: S.page && (S.page.tone || S.page.face) ? { tone: S.page.tone || undefined, face: S.page.face || undefined } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
-        return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured,
+        return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured, size: w.size || 0,
           cover: w.cover ? { src: w.cover.src } : null, art: w.art, noCover: !w.cover && !w.art,
           scenes: w.scenes.map(function (s) { var o = { src: s.src, caption: s.caption }; if (s.ar) o.ar = s.ar; if (s.grid) o.grid = { c: s.grid.c, r: s.grid.r, x: s.grid.x || 0 }; return o; }), palette: w.palette };
       })
@@ -997,6 +998,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var med = Object.keys(MEDIUM).map(function (k) { return '<option value="' + k + '"' + (w.medium === k ? ' selected' : '') + '>' + MEDIUM[k] + '</option>'; }).join('');
     return '<div class="d-h"><span class="cap" id="d-num">' + pad(i + 1) + ' / ' + pad(S.works.length) + '</span><h2 class="d-title ' + hk(w.title) + '" id="d-title">' + esc(w.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-lay">Layout</span><div class="lay" role="radiogroup" aria-labelledby="lab-lay">' + lay + '</div><p class="hint">' + esc(layHint) + '</p></section>' +
+      (S.template === 'the-spread' ? '<section class="d-sec"><span class="cap" id="lab-size">Picture size</span><input class="sz-r" type="range" min="2" max="9" step="1" value="' + (w.size || 5) + '" data-f="size" aria-labelledby="lab-size">' +
+        '<p class="hint" id="sz-h">' + (w.size ? '사진이 ' + w.size + '칸을 써요. ' + (w.size <= 6 ? '글이 사진 옆에 놓여요.' : '글은 사진 아래에 놓여요.') + ' <button class="tx lnk" type="button" data-act="size-auto">자동으로</button>' : '자동: 레이아웃에 맞춰 정해요. 밀어서 사진과 글이 한눈에 들어오게 맞춰 보세요.') + '</p></section>' : '') +
       '<section class="d-sec" data-drop><span class="cap">Scenes</span><div class="sc">' + scenes + ghost + '<label class="addtile">+ 사진 추가<br>여러 장 한 번에<input type="file" accept="image/*" multiple class="sr" data-scenes></label></div><p class="hint">사진을 이 칸으로 끌어오거나 복사해서 붙여넣어도 돼요. 비율은 그대로 쓰고, 사진을 넣으면 표지는 작게 곁에 남아요. 그리드에 놓은 사진은 작품 다음 사진 페이지에 놓여요.</p>' + lost + '</section>' + photoGridSection(w) +
       '<section class="d-sec"><span class="cap">Emphasis</span><label class="chk"><input type="checkbox" data-f="featured"' + (w.featured ? ' checked' : '') + '>이 작품을 크게 보여주기</label>' + (S.template === 'the-spread' ? '<p class="hint">THE SPREAD에서는 이 설정을 사용하지 않아요.</p>' : '') + '</section>' +
       '<section class="d-sec"><span class="cap">Writing</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '아직 쓴 글이 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 이어 쓰기</button></p></section>' +
@@ -1384,6 +1387,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       setGrid(w, kp, ng); S.focusPending = true; renderDetails(); push(); autosave();
       var back = document.querySelector('[data-act="pg"][data-k="' + kp + '"][data-v="' + v + '"]'); if (back) back.focus();
     }
+    else if (act === 'size-auto' && w) { w.size = 0; renderDetails(); push(); autosave(); }
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
@@ -1464,6 +1468,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       var inDet = $('#det').contains(t);
       if (f === 'caption') w.scenes[+t.closest('.t').getAttribute('data-k')].caption = t.value;
       else if (f === 'featured') w.featured = t.checked;
+      else if (f === 'size') { w.size = +t.value; var sh = $('#sz-h'); if (sh) sh.textContent = '사진이 ' + w.size + '칸을 써요. ' + (w.size <= 6 ? '글이 사진 옆에 놓여요.' : '글은 사진 아래에 놓여요.'); }
       else w[f] = t.value;
       if (f === 'reason' || f === 'note') updateCounts();
       if (f === 'title') { t.classList.toggle('hk', !!hk(t.value)); renderRail(); var dt = $('#d-title'); if (dt && !inDet) { dt.textContent = w.title || 'Untitled'; } if (inDet && dt) { dt.textContent = w.title || 'Untitled'; dt.className = 'd-title ' + hk(w.title); } }

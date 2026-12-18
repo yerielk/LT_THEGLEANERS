@@ -12,6 +12,8 @@ export const curationItemSchema = z.object({
   reason: text(400), note: text(50000),
   layout: z.enum(["", "auto", "page", "inset", "full", "plate", "quote"]).default(""),
   featured: z.boolean().default(false),
+  /** The Spread: columns the picture spans (2 to 9); 0 lets the layout decide. */
+  size: z.number().int().min(0).max(9).optional(),
   cover: image.nullable().default(null),
   scenes: z.array(image.extend({
     caption: text(120), ar: z.number().positive().max(100).nullable().optional(),
