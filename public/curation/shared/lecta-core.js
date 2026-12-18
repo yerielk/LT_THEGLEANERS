@@ -313,6 +313,10 @@
     panamera: { name: 'Panamera', stack: "'Panamera','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
     rumeur: { name: 'Rumeur', stack: "'Rumeur','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
     banquise: { name: 'Banquise', stack: "'Banquise','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    aquis: { name: 'Aquis', stack: "'Aquis','Pretendard Variable','Pretendard',serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    xxqueen: { name: 'xxQueen', stack: "'xxQueen','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    ancial: { name: 'Ancial', stack: "'Ancial','Pretendard Variable','Pretendard',serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    glacier: { name: 'Glacier', stack: "'Glacier','Pretendard Variable','Pretendard',sans-serif", w: 700, css: [PRETENDARD], self: true, modify: true },
     montagukr: { name: 'Montagu Slab + 고운바탕', stack: "'Montagu Slab','Gowun Batang',serif", css: [GF + 'family=Montagu+Slab:opsz,wght@16..144,100..700&family=Gowun+Batang:wght@400;700'], modify: true },
     pretendard: { name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
     /* more Hangul faces, all SIL Open Font License on Google Fonts: gothic, display, serif, hand */
@@ -636,7 +640,7 @@
     var b = '/fonts/', f = function (fam, file, w, st, fmt) { return "@font-face{font-family:'" + fam + "';src:url(" + b + file + ") format('" + (fmt || 'woff2') + "');font-weight:" + (w || 400) + ';font-style:' + (st || 'normal') + ';font-display:swap}'; };
     var st = document.createElement('style'); st.id = 'lecta-faces';
     st.textContent = [f('Avara', 'avara-black.woff2', 900), f('Avara', 'avara-bolditalic.woff2', 700, 'italic'), f('Karrik', 'Karrik-Regular.woff2'), f('Karrik', 'Karrik-Italic.woff2', 400, 'italic'),
-      f('Bagnard', 'Bagnard.otf', 400, 'normal', 'opentype'), f('DINish', 'DINish-Regular.woff2'), f('DINish', 'DINish-Bold.woff2', 700), f('DINish Condensed', 'DINishCondensed-Bold.woff2', 700), f('Herbiflora', 'Herbiflora.ttf', 400, 'normal', 'truetype'), f('Nanook', 'Nanook-Bold.otf', '700', 'normal', 'opentype'), f('Panamera', 'Panamera-Variable.woff2', '100 900', 'normal', 'woff2'), f('Rumeur', 'Rumeur.otf', '400', 'normal', 'opentype'), f('Banquise', 'Banquise-Regular.woff', '400', 'normal', 'woff')].join('\n');
+      f('Bagnard', 'Bagnard.otf', 400, 'normal', 'opentype'), f('DINish', 'DINish-Regular.woff2'), f('DINish', 'DINish-Bold.woff2', 700), f('DINish Condensed', 'DINishCondensed-Bold.woff2', 700), f('Herbiflora', 'Herbiflora.ttf', 400, 'normal', 'truetype'), f('Nanook', 'Nanook-Bold.otf', '700', 'normal', 'opentype'), f('Panamera', 'Panamera-Variable.woff2', '100 900', 'normal', 'woff2'), f('Rumeur', 'Rumeur.otf', '400', 'normal', 'opentype'), f('Banquise', 'Banquise-Regular.woff', '400', 'normal', 'woff'), f('Aquis', 'Aquis-Regular.otf', '400', 'normal', 'opentype'), f('xxQueen', 'xxQueen-Basic.ttf', '400', 'normal', 'truetype'), f('xxQueen', 'xxQueen-Juicy.ttf', '700', 'normal', 'truetype'), f('Ancial', 'Ancial-Regular.ttf', '400', 'normal', 'truetype'), f('Glacier', 'Glacier-Regular.woff', '400', 'normal', 'woff'), f('Glacier', 'Glacier-Bold.woff', '700', 'normal', 'woff'), f('Glacier', 'Glacier-Black.woff', '900', 'normal', 'woff')].join('\n');
     document.head.appendChild(st);
   };
   var COVER_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=IBM+Plex+Mono:wght@400;500';
