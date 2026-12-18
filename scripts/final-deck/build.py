@@ -632,7 +632,7 @@ for i, (h, b) in enumerate(scenes):
 # 12 섹션: 개발 과정
 # =====================================================================
 section_cover(3, "DEVELOPMENT JOURNEY", "개발 과정",
-              ["9월 LabRoute 피벗에서 시작해 두 번의 UAT, 페르소나 UAT, 한글 표지 재설계,",
+              ["10/26 Lecta 전환부터 두 번의 UAT, 페르소나 UAT, 한글 표지 재설계,",
                "배포 58분에서 6분까지 팀이 부딪힌 고민과 해결을 정리합니다."],
               "arch-12-journey.png", "journey", 12, (4.75, 4.5, 3.9))
 
@@ -642,8 +642,6 @@ section_cover(3, "DEVELOPMENT JOURNEY", "개발 과정",
 s = new_slide()
 chrome(s, "03 개발 과정  /  PIVOT & PROCESS", 13)
 phases = [
-    ("9/5 ~ 10/2", "LabRoute 검증",
-     "바이오 연구실 행정 에이전트 기획. 대학원생 3명 인터뷰와 교수님 면담에서 \"이미 LIMS가 있다\"는 피드백 수용"),
     ("10/26 ~ 10/31", "Lecta 전면 피벗",
      "매일 겪는 취향 문제로 전환. 5일 만에 SQLite, 작품 132개, MCP 5도구로 1차 UAT"),
     ("11/1 ~ 11/14", "정체성 재정립",
@@ -653,17 +651,17 @@ phases = [
     ("12/14 ~ 12/19", "엔진 v2와 완성",
      "추천 v2, 페르소나 UAT, OAuth 연동, Terraform, 표지 12종, 내지 4종, SNS 공유"),
 ]
-cw, g = 2.25, 0.145
+g = 0.3
+cw = (SW - 2 * M - 3 * g) / 4
 line(s, M, 1.32, SW - M, 1.32, color=LINE, w=1)
 for i, (d, h, b) in enumerate(phases):
     xx = M + i * (cw + g)
-    rect(s, xx, 1.25, 0.14, 0.14, fill=FOREST if i == 1 else INK, shape=MSO_SHAPE.OVAL)
+    rect(s, xx, 1.25, 0.14, 0.14, fill=FOREST if i == 0 else INK, shape=MSO_SHAPE.OVAL)
     text(s, xx, 1.58, cw, 0.22, d, "num", size=10.5)
     text(s, xx, 1.86, cw, 0.3, h, "head", size=13.5)
     text(s, xx, 2.22, cw - 0.1, 1.0, b, "body_s", size=10.5)
 text(s, M, 3.65, 4.2, 0.25, "HOW WE WORKED", "kicker", spacing=1.6)
 text(s, M, 3.97, 4.4, 1.5, ["문제를 좁히고, 계약을 먼저 정해", "넷이 나란히 만들었습니다"], "title_s")
-script(s, "pivot", 0.95, 5.0, 2.5)
 text(s, 5.55, 3.7, 3.3, 0.28, "계약 먼저, 4인 병렬 개발 (11/9)", "head_s")
 text(s, 5.55, 4.05, 3.3, 1.9,
      "1 결정, 2 계약, 3 병렬 개발, 4 연결, 5 리허설 순서로 맞췄습니다. ExternalWork 타입과 Zod 스키마 PR을 먼저 머지하고, 백엔드 어댑터, 가짜 데이터 화면, MCP 도구, 디자인 시안을 서로 기다리지 않고 만들었습니다.",
