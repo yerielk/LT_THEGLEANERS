@@ -19,7 +19,7 @@ async function call(input: string, init?: RequestInit) {
   return body;
 }
 
-export function AccountClient({ initial }: { initial: ProfileView }) {
+export function AccountClient({ initial, mcpOAuthUrl = null }: { initial: ProfileView; mcpOAuthUrl?: string | null }) {
   const router = useRouter();
   const [profile, setProfile] = useState(initial);
   const [name, setName] = useState(initial.name);
@@ -138,7 +138,7 @@ export function AccountClient({ initial }: { initial: ProfileView }) {
           </div>
         </form>
 
-        <div className="account-keys"><ApiKeys /></div>
+        <div className="account-keys"><ApiKeys oauthUrl={mcpOAuthUrl} /></div>
       </div>
       {cropSrc && <AvatarCropper src={cropSrc} busy={busy} onCancel={() => { URL.revokeObjectURL(cropSrc); setCropSrc(null); }} onDone={(blob) => void uploadAvatar(blob)} />}
     </div>

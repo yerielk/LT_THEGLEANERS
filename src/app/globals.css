@@ -1244,6 +1244,10 @@ html { font-synthesis-style: none; }
 .account-status.error { color: #9b2f25; }
 .account-keys { grid-column: 6 / span 6; }
 .api-keys .h3 { margin: 0 0 var(--sp-1); }
+.api-keys .mcp-link { max-width: 40em; margin-top: var(--sp-2); }
+.api-keys-advanced { margin-top: var(--sp-4); font-size: 14px; }
+.api-keys-advanced summary { cursor: pointer; width: max-content; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.api-keys-advanced[open] summary { margin-bottom: var(--sp-2); }
 .cropper { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: rgba(27, 26, 23, .5); }
 .cropper-panel { display: grid; justify-items: center; gap: var(--sp-3); padding: var(--sp-4); background: var(--wall); }
 .cropper-stage { position: relative; width: 320px; height: 320px; overflow: hidden; background: var(--ink); cursor: grab; touch-action: none; }

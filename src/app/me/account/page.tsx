@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { webActor } from "@/lib/services/web-actor";
 import { getProfile } from "@/lib/services/profile";
+import { mcpOAuthEnabled, mcpOAuthResource } from "@/lib/deployment";
 import { AuthButton } from "@/components/AuthButton";
 import { AccountClient } from "./AccountClient";
 
@@ -20,5 +21,5 @@ export default async function AccountPage() {
       </div>
     );
   }
-  return <AccountClient initial={await getProfile(actor)} />;
+  return <AccountClient initial={await getProfile(actor)} mcpOAuthUrl={mcpOAuthEnabled() ? mcpOAuthResource() : null} />;
 }
