@@ -225,9 +225,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var SPAN = { full: 9, plate: 7, page: 5, inset: 5 };
   function span(it, kind) {
     if (it.size) return Math.max(2, Math.min(9, it.size));
-    var m0 = L.media(it)[0];
-    /* a cover, or any picture squarer than a landscape still, stays narrow so the writing can sit beside it */
-    if ((kind === 'full' || kind === 'plate') && (m0.isCover || (m0.ar || 1) < 1.2)) return 5;
     return SPAN[kind] || 5;
   }
   /* the reading grid: reason, small cover and colophon on 1 to 3; picture from 4; the note beside or under it.
@@ -250,7 +247,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       '<div class="wk-t' + (long ? ' two' : '') + (o.noPic ? ' side' : '') + '">' + out.join('') + '</div>';
     var why = it.reason ? '<p class="wk-why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</p>' : '';
     var small = it.scenes.length && it.cover.src ? '<a class="wk-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '96px', ch: '96px' }) + '</a>' : '';
-    return '<div class="wk-g" data-r="up" data-d="60ms" data-n="' + n + '" data-len="' + paras.join('').length + '"><div class="wk-a">' + why + small + meta(it) + '</div>' + picHTML + txt + '</div>';
+    return '<div class="wk-g" data-r="up" data-d="60ms" data-n="' + n + '" data-len="' + paras.join('').length + '"' + (it.size ? '' : ' data-auto') + '><div class="wk-a">' + why + small + meta(it) + '</div>' + picHTML + txt + '</div>';
   }
   function page(kind) {
     return function (it, i, pl, ex) {
@@ -312,25 +309,47 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         openingHTML(ex) + L.editorsNote(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i], ex); }).join('') + afterHTML(ex) +
         '<div class="lb" id="lb" aria-hidden="true"><img referrerpolicy="no-referrer" alt=""><div class="lc"></div><button class="x" type="button" data-lbx>Close</button><button class="p" type="button" data-lbp>Previous</button><button class="nx" type="button" data-lbn>Next</button></div>';
 
-      /* the writing follows the picture: measure how many columns the picture really fills (a tall one stops at
-         the screen's height and comes out narrower than its span), then set the note beside it when at least three
-         columns are left (four for longer notes), or under it when not */
+      /* picture and note read at a glance. For each work the page tries picture widths from the layout's (or the
+         author's) widest down to four columns, sets the note beside the picture when there is room (in two
+         columns when that side is six columns or more) or under it (in two or three columns across 4 to 12), and
+         keeps the first arrangement whose picture and note fit in one screen. When nothing fits, it keeps the
+         shortest. A width the author set on the slider is kept as it is; only the note moves around it. */
+      function arrange(g, p, t, used, len) {
+        p.style.gridColumn = '4 / span ' + used;
+        if (!t) return p.getBoundingClientRect().height;
+        var left = 9 - used, beside = left >= (len > 300 ? 4 : 3);
+        t.classList.toggle('side', beside);
+        t.classList.remove('two');
+        t.style.gridColumn = beside ? (4 + used) + ' / 13' : '4 / 13';
+        t.style.columnGap = '48px';
+        t.style.columnCount = beside ? (left >= 6 && len > 300 ? 2 : 1) : (len > 900 ? 3 : len > 300 ? 2 : 1);
+        if (!beside && len <= 300) t.style.gridColumn = '4 / 10';
+        var ph = p.getBoundingClientRect().height, th = t.getBoundingClientRect().height;
+        return beside ? Math.max(ph, th) : ph + 48 + th;
+      }
       function fitGrids() {
-        if (window.innerWidth <= 900) return;
+        var wide = window.innerWidth > 900;
         [].forEach.call(app.querySelectorAll('.wk-g[data-n]'), function (g) {
           var p = g.querySelector('.wk-p'), t = g.querySelector('.wk-t'), n = +g.getAttribute('data-n'); if (!p || !n) return;
+          if (!wide) { p.style.gridColumn = ''; if (t) { t.style.gridColumn = ''; t.style.columnCount = ''; } return; }
           var gap = parseFloat(getComputedStyle(g).columnGap) || 24, col = (g.clientWidth - gap * 11) / 12;
-          p.style.gridColumn = '4 / span ' + n;
-          var cv = p.querySelector('.cv'), w = cv ? cv.getBoundingClientRect().width : 0; if (!w || col <= 0) return;
-          var used = Math.max(1, Math.min(n, Math.ceil((w + gap) / (col + gap) - 0.02)));
-          p.style.gridColumn = '4 / span ' + used;
-          /* nothing written: the picture sits on the page's centre line, the reason and colophon under its left edge */
-          g.classList.toggle('solo', !t);
-          if (!t) { p.style.gridColumn = '1 / 13'; g.style.setProperty('--pw', Math.round(w) + 'px'); return; }
-          var len = +g.getAttribute('data-len'), left = 9 - used, beside = left >= (len > 300 ? 4 : 3);
-          t.classList.toggle('side', beside);
-          t.classList.toggle('two', !beside && len > 300);
-          t.style.gridColumn = beside ? (4 + used) + ' / 13' : '';
+          var len = +g.getAttribute('data-len'), auto = g.hasAttribute('data-auto'), budget = Math.max(360, window.innerHeight - 260);
+          /* the columns a picture really fills: a tall one stops at the screen's height and comes out narrower */
+          var real = function (k) { p.style.gridColumn = '4 / span ' + k; var cv = p.querySelector('.cv'), w = cv ? cv.getBoundingClientRect().width : 0; return w && col > 0 ? Math.max(1, Math.min(k, Math.ceil((w + gap) / (col + gap) - 0.02))) : k; };
+          if (!t) {
+            g.classList.remove('solo'); g.style.removeProperty('--pw');
+            real(n);
+            var cv0 = p.querySelector('.cv'), w0 = cv0 ? cv0.getBoundingClientRect().width : 0;
+            if (w0) { g.classList.add('solo'); p.style.gridColumn = '1 / 13'; g.style.setProperty('--pw', Math.round(w0) + 'px'); }
+            return;
+          }
+          var best = null, k;
+          for (k = n; k >= (auto ? Math.min(n, 4) : n); k--) {
+            var used = real(k), h = arrange(g, p, t, used, len);
+            if (!best || h < best.h) best = { used: used, h: h };
+            if (h <= budget) { best = { used: used, h: h }; break; }
+          }
+          arrange(g, p, t, best.used, len);
         });
       }
       var fitTick = 0, schedule = function () { if (!fitTick) fitTick = requestAnimationFrame(function () { fitTick = 0; fitGrids(); }); };
