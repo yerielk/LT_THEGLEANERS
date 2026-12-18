@@ -26,7 +26,7 @@ function curationGrid(items: ExhibitionView[], temporary = false) {
       return (
         <MyCurationCard key={ex.id} id={ex.id} title={title} temporary={temporary}
           meta={`${state} / ${date} / ${ex.items.length} works`}
-          cover={<CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} />} />
+          cover={<CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} receipt />} />
       );
     })}
   </div>;

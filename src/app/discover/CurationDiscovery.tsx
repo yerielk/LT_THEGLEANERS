@@ -41,18 +41,16 @@ function isPayload(value: unknown): value is Payload {
     Array.isArray(data.suggestedIds) && data.suggestedIds.every((id) => typeof id === "string");
 }
 
-function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onToggle, onEnter, onLeave, cardRef }: {
+function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onToggle, cardRef }: {
   item: PopularCuration;
   expanded: boolean;
   hoverSupported: boolean;
   listLayout: boolean;
   onToggle: () => void;
-  onEnter: () => void;
-  onLeave: () => void;
   cardRef: (element: HTMLElement | null) => void;
 }) {
   const face = <>
-    <CurationCover number={item.number} title={item.title} works={item.items} cover={item.cover} curator={item.ownerName} className="curation-popular-cover" />
+    <CurationCover number={item.number} title={item.title} works={item.items} cover={item.cover} curator={item.ownerName} className="curation-popular-cover" receipt={!listLayout} />
     <span className={`curation-popular-caption${listLayout ? " curation-search-copy" : ""}`}>
       <span className="curation-popular-name">{curationDisplayTitle(item.title)}</span>
       {listLayout && item.description && <span className="curation-search-description curation-popular-description">{item.description}</span>}
@@ -65,9 +63,6 @@ function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onTog
     ref={cardRef}
     data-curation-id={item.id}
     className={`curation-popular-item${expanded ? " is-expanded" : ""}${listLayout ? " curation-search-card is-row-layout" : ""}`}
-    onMouseEnter={hoverSupported && item.items.length ? onEnter : undefined}
-    onMouseLeave={hoverSupported && item.items.length ? onLeave : undefined}
-    onFocus={hoverSupported && item.items.length ? onEnter : undefined}
   >
     {hoverSupported || listLayout
       ? <Link className={`curation-popular-face${listLayout ? " curation-search-main" : ""}`} href={`/exhibitions/${item.id}`}>{face}</Link>
@@ -108,10 +103,6 @@ function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSuppo
   const scheduleClose = () => {
     clearCloseTimer();
     closeTimer.current = setTimeout(() => setExpandedId(null), 180);
-  };
-  const showItem = (id: string) => {
-    clearCloseTimer();
-    setExpandedId(id);
   };
   useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -190,8 +181,6 @@ function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSuppo
                 hoverSupported={hoverSupported}
                 listLayout={listLayout}
                 onToggle={() => setExpandedId(expandedId === item.id ? null : item.id)}
-                onEnter={() => showItem(item.id)}
-                onLeave={scheduleClose}
                 cardRef={(element) => {
                   if (element) cardRefs.current.set(item.id, element);
                   else cardRefs.current.delete(item.id);
