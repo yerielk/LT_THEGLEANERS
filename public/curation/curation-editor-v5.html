@@ -463,7 +463,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   <h2 id="exit-dialog-title">나가기 전에 임시 저장할까요?</h2>
   <p>변경사항을 임시 저장하면 My Room에서 이어서 편집할 수 있어요.</p>
   <div class="exit-dialog-actions">
-    <button type="button" class="box line" data-act="exit-cancel">계속 편집</button>
+    <button type="button" class="box line" data-act="exit-discard">나가기</button>
     <button type="button" class="box" data-act="exit-save">임시 저장하고 나가기</button>
   </div>
 </dialog>
@@ -1594,6 +1594,10 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function tellWorks() { if (SERVICE) window.parent.postMessage({ type: 'lecta:editor:works', count: S.works.length }, ORIGIN); }
 
+  $('#exit-dialog').addEventListener('click', function (e) {
+    var r = this.getBoundingClientRect(), outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (e.target === this && outside) this.close();
+  });
   document.addEventListener('click', function (e) {
     var pick = e.target.closest('.pick[data-sel]');
     if (pick) { select(pick.getAttribute('data-sel')); return; }
@@ -1604,7 +1608,11 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
         $('#exit-dialog').showModal();
       } else window.parent.postMessage({ type: 'lecta:editor:exit', drafts: S.isInProgress }, ORIGIN);
     }
-    else if (act === 'exit-cancel') { $('#exit-dialog').close(); $('[data-act="exit"]').focus({ preventScroll: true }); }
+    else if (act === 'exit-discard') {
+      $('#exit-dialog').close(); clearTimeout(saveTimer); saveTimer = 0;
+      if (SERVICE) window.LectaService.discardAndExit();
+      else window.parent.postMessage({ type: 'lecta:editor:exit' }, ORIGIN);
+    }
     else if (act === 'exit-save') {
       $('#exit-dialog').close(); clearTimeout(saveTimer); saveTimer = 0;
       if (SERVICE) window.LectaService.saveTempAndExit(getData());

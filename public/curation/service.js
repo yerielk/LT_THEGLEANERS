@@ -5,6 +5,8 @@
   var id = null, version = 0, pending = null, running = false, stopped = false, lastSaved = '', saving = null;
   var requestId = 'editor_' + crypto.randomUUID().replace(/-/g, '');
   var dirty = false, uploadCount = 0, searchTimer, readyTimer, finishing = false, exiting = false;
+  /* what this visit started from, so leaving without saving can undo its autosaves */
+  var opened = null, openedVersion = 0, openedInProgress = false, created = false;
   /* Save is the author saying "done": once everything is stored, the finished curation opens. */
   function finish() {
     if (!finishing || !id || dirty || pending || uploadCount) return;
@@ -28,7 +30,7 @@
   async function ensureDraft(document) {
     if (id) return;
     if (!saving) saving = api('/api/curations', body({ document: document, requestId: requestId })).then(function (result) {
-      id = result.id; version = result.version; lastSaved = fingerprint(document); notifySaved();
+      id = result.id; version = result.version; created = true; lastSaved = fingerprint(document); notifySaved();
     }).finally(function () { saving = null; });
     await saving;
   }
@@ -81,6 +83,7 @@
         window.LECTA_NUMBER = event.data.number || 0;
         hooks.initialize(event.data.document, id, !!event.data.isInProgress);
         if (id) hooks.saved(id);
+        opened = JSON.parse(JSON.stringify(hooks.getData())); openedVersion = version; openedInProgress = !!event.data.isInProgress;
       });
       parent.postMessage({ type: 'lecta:editor:ready' }, location.origin);
       // Static iframe scripts can finish before React hydrates the parent listener.
@@ -109,6 +112,30 @@
       dirty = fingerprint(pending) !== lastSaved;
       if (!dirty && !running) { pending = null; exiting = false; parent.postMessage({ type: 'lecta:editor:exit', drafts: true }, location.origin); return; }
       drain();
+    },
+    /* Leave without keeping this visit's changes. Autosave has usually stored them already, so a draft made in this
+       visit is deleted and an older curation goes back to how it was opened. */
+    discardAndExit: async function () {
+      if (uploadCount) { hooks.toast('이미지를 올리는 중이에요. 잠시 뒤 다시 나가 주세요.'); return; }
+      // another window has newer changes: leave those alone
+      var conflicted = stopped;
+      stopped = true; pending = null;
+      try {
+        while (running) await new Promise(function (resolve) { setTimeout(resolve, 50); });
+        if (id && created && !conflicted) {
+          await api('/api/curations/' + id, { method: 'DELETE' }).catch(function (error) { if (error.status !== 404) throw error; });
+        } else if (id && !conflicted && version !== openedVersion) {
+          var options = body({ document: opened, expectedVersion: version }); options.method = 'PATCH';
+          version = (await api('/api/curations/' + id, options)).version;
+          if (!openedInProgress) await api('/api/curations/' + id + '/complete', { method: 'POST' });
+        }
+        dirty = false;
+        parent.postMessage({ type: 'lecta:editor:exit', drafts: openedInProgress }, location.origin);
+      } catch (error) {
+        if (error.status === 409) { parent.postMessage({ type: 'lecta:editor:exit', drafts: true }, location.origin); return; }
+        stopped = conflicted; lastSaved = '';
+        hooks.setStatus('나가지 못했어요', true, error.message); hooks.toast('변경사항을 되돌리지 못했어요. 다시 시도해 주세요.');
+      }
     },
     upload: async function (file) {
       if (!initialized || stopped) throw new Error('편집기를 다시 열어 주세요.');
