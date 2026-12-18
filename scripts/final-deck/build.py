@@ -285,19 +285,34 @@ def phone_notch(slide, x, y, w):
          radius=0.5, name="phone notch")
 
 
-def section_cover(no, label_en, title, sub, arch, word, page, word_box):
-    s = new_slide()
-    rect(s, 0.62, 0, SW - 1.24, SH, fill=FRAME, name="section frame")
-    text(s, 0.62, 0.95, SW - 1.24, 0.25, f"PART {no:02d}  /  {label_en}", "kicker", align=PP_ALIGN.CENTER,
-         spacing=2.2)
-    text(s, 0.62, 1.32, SW - 1.24, 0.7, title, "title", align=PP_ALIGN.CENTER, size=36)
-    text(s, 2.4, 2.2, SW - 4.8, 0.8, sub, "body", align=PP_ALIGN.CENTER, size=13.5, color=BODY)
-    aw = 6.1
-    ah = aw * 1180 / 1860
-    picture(s, arch, (SW - aw) / 2, SH - ah, w=aw, alt=f"{title} 섹션 사진")
-    script(s, word, *word_box)
-    text(s, SW - 0.62 - 1.6, SH - 0.5, 1.3, 0.22, f"{page:02d}", "cap", align=PP_ALIGN.RIGHT, size=9, color=INK)
-    picture(s, "logo-lecta-ink.png", 0.62 + 0.38, 0.42, h=0.27, alt="Lecta 로고")
+def section_cover(no, label_en, title, sub, index, tiles, page):
+    """섹션 표지: 포레스트 전면 배경, 큰 번호, 섹션 목차, Lecta 실제 화면 타일 3장."""
+    s = new_slide(FOREST)
+    picture(s, "logo-lecta-white.png", 0.62, 0.42, h=0.27, alt="Lecta 로고")
+    text(s, 6.2, 0.47, SW - 0.62 - 6.2, 0.25, f"PART {no:02d}  /  {label_en}", "kicker", align=PP_ALIGN.RIGHT,
+         spacing=2.2, color=SAGE)
+    text(s, 0.55, 0.95, 5.2, 2.4, f"{no:02d}", "title", size=170, color=WHITE, ls=1.0, face=F_LIGHT)
+    text(s, 0.62, 3.45, 5.2, 0.7, title, "title", size=36, color=WHITE, face=F_SEMI)
+    text(s, 0.62, 4.2, 5.2, 0.4, sub, "body", size=13.5, color=SAGE)
+    # 목차: 쪽 번호와 짧은 제목, 헤어라인 구분
+    y = 4.95
+    line(s, 0.62, y, 5.75, y, color=PINE, w=0.75)
+    for pg, t in index:
+        text(s, 0.62, y + 0.12, 0.6, 0.3, f"{pg:02d}", "num", color=SAGE, size=11)
+        text(s, 1.22, y + 0.11, 4.5, 0.3, t, "body", size=12.5, color=WHITE, ls=1.2)
+        y += 0.46
+        line(s, 0.62, y, 5.75, y, color=PINE, w=0.75)
+    # 타일: Lecta 화면과 카탈로그 작품
+    tx0, gap = 6.55, 0.2
+    tw = (SW - 0.62 - tx0 - 2 * gap) / 3
+    th = tw * 1440 / 760
+    ty = 6.35 - th
+    for i, (img, cap) in enumerate(tiles):
+        x = tx0 + i * (tw + gap)
+        picture(s, img, x, ty, w=tw, h=th, alt=cap)
+        text(s, x, ty + th + 0.14, tw, 0.3, cap, "cap", size=10, color=SAGE)
+    text(s, SW - 0.62 - 1.3, SH - 0.5, 1.3, 0.22, f"{page:02d}", "cap", align=PP_ALIGN.RIGHT, size=9,
+         color=SAGE)
     return s
 
 
@@ -356,8 +371,10 @@ for i, (n, h, b) in enumerate(problems):
 # 03 섹션: 프로덕트 소개
 # =====================================================================
 section_cover(1, "PRODUCT", "프로덕트 소개",
-              ["차별점, 탐색, 편집과 공유, 추천 엔진"],
-              "arch-03-product.png", "product", 3, (4.55, 4.6, 4.1))
+              "차별점, 탐색, 편집과 공유, 추천 엔진",
+              [(4, "블로그와 싸우지 않는 취향의 원본"), (5, "공으로 고르는 첫 취향"),
+               (6, "누가 만들어도 잡지가 되는 표지"), (7, "LLM 없는 추천 엔진")],
+              [("tile-01-a.png", "모바일 홈"), ("tile-01-b.png", "작품 탐색"), ("tile-01-c.png", "표지 편집기")], 3)
 
 # =====================================================================
 # 04 정체성 (좌측 블리드 필기체 + 표)
@@ -483,8 +500,11 @@ text(s, 9.15, yb + 0.5, 3.45, 1.2,
 # 08 섹션: 주제와의 연관성
 # =====================================================================
 section_cover(2, "AGENT EXPERIENCE", "주제와의 연관성",
-              ["AI도 사용자로 쓰는 서비스"],
-              "arch-08-agent.png", "agent", 8, (5.0, 4.55, 3.4))
+              "AI도 사용자로 쓰는 서비스",
+              [(9, "하나의 엔진, 두 개의 입구"), (10, "위험한 일은 서버가 먼저 차단"),
+               (11, "OAuth 링크 하나로 끝나는 연결")],
+              [("tile-02-a.png", "MCP 연결 안내"), ("tile-02-b.png", "영수증 내보내기"),
+               ("tile-02-c.png", "큐레이션 목록")], 8)
 
 # =====================================================================
 # 09 아키텍처 (우상단 다이어그램)
@@ -588,8 +608,11 @@ for i, (h, b) in enumerate(scenes):
 # 12 섹션: 개발 과정
 # =====================================================================
 section_cover(3, "DEVELOPMENT JOURNEY", "개발 과정",
-              ["피벗, 데이터와 신뢰, 한글 표지, 배포 속도"],
-              "arch-12-journey.png", "journey", 12, (4.75, 4.5, 3.9))
+              "피벗, 데이터와 신뢰, 한글 표지, 배포 속도",
+              [(13, "좁힌 문제, 먼저 정한 계약"), (14, "약관에 맞춘 데이터"),
+               (15, "한글 1순위 표지와 배포 속도")],
+              [("tile-03-a.png", "모바일 내지 표지"), ("tile-03-b.png", "한글 큐레이션 표지"),
+               ("tile-03-c.png", "한글 작품 포스터")], 12)
 
 # =====================================================================
 # 13 피벗과 협업 (상단 타임라인 + 하단 2단)
@@ -739,8 +762,10 @@ text(s, 9.15, 5.57, 3.45, 1.2,
 # 16 섹션: 기능 시연
 # =====================================================================
 section_cover(4, "LIVE DEMONSTRATION", "기능 시연",
-              ["사람이 만들고, Claude가 이어 담는 선집"],
-              "arch-16-demo.png", "live demo", 16, (4.4, 4.55, 4.5))
+              "사람이 만들고, Claude가 이어 담는 선집",
+              [(17, "발표 뒤 바로 해 보는 Lecta"), (18, "다음 단계")],
+              [("tile-04-a.png", "Aftersun"), ("tile-04-b.png", "Stoner"),
+               ("tile-04-c.png", "Never Let Me Go")], 16)
 
 # =====================================================================
 # 17 시연 흐름과 체험 코스 (상단 스트립 + 하단 2단)

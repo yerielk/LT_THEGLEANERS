@@ -163,6 +163,46 @@ def captures():
     cr.save(os.path.join(OUT, "screen-curations.png"))
 
 
+TILE_W, TILE_H = 760, 1440
+
+
+def cover_tiles():
+    """섹션 표지용 세로 타일. 모두 Lecta 실제 화면 캡처와 Lecta 카탈로그 작품 이미지에서 잘라낸다."""
+    cap = os.path.join(OUT, "capture")
+    png = os.path.join(OUT, "png")
+
+    def load(p):
+        return Image.open(p).convert("RGB")
+
+    def tile(im, name, box=None, focus_y=0.0):
+        if box:
+            im = im.crop(box)
+        cover_fit(im, TILE_W, TILE_H, focus_y).save(os.path.join(OUT, name))
+
+    hm = load(os.path.join(cap, "home-mobile.jpg"))
+    mc = load(os.path.join(cap, "home-mobile-mcp.jpg"))
+    dc = load(os.path.join(cap, "discover-desktop.jpg"))
+    cr = load(os.path.join(cap, "curations-receipt.jpg"))
+    ed = load(os.path.join(SRC, "editor.png"))
+    rc = load(os.path.join(SRC, "receipt.png"))
+    pc = load(os.path.join(SRC, "phone-inner-cover.png"))
+    # 01 프로덕트: 모바일 홈, 작품 탐색, 표지 편집기
+    tile(hm, "tile-01-a.png", (0, 0, hm.width, 1330))
+    tile(dc, "tile-01-b.png", (20, 0, 480, 873))
+    tile(ed, "tile-01-c.png", (424, 0, 952, 1000))
+    # 02 에이전트: MCP 연결 섹션, 영수증 내보내기, 큐레이션 목록
+    tile(mc, "tile-02-a.png", (0, 0, mc.width, 1330))
+    tile(rc, "tile-02-b.png", (200, 0, 646, 846))
+    tile(cr, "tile-02-c.png", (0, 0, 461, 873))
+    # 03 개발: 모바일 내지 표지, 한글 큐레이션 표지, 한글 작품 포스터
+    tile(pc, "tile-03-a.png")
+    tile(cr, "tile-03-b.png", (520, 0, 981, 873))
+    tile(dc, "tile-03-c.png", (575, 0, 1035, 873))
+    # 04 시연: 시연 선집에 담는 작품
+    for k, stem in zip("abc", ["2abdf1fca3", "5e09a3bfd6", "b38fe3e709"]):
+        tile(load(os.path.join(png, stem + ".png")), f"tile-04-{k}.png", focus_y=0.5)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fonts", required=True)
@@ -184,6 +224,7 @@ def main():
     qr(SITE_URL, "qr-site-forest.png", "#1B4D3E")
     screens()
     captures()
+    cover_tiles()
 
 
 if __name__ == "__main__":
