@@ -6,6 +6,7 @@ import { normalize, TAG_BY_KEY } from "../recommendation/tags";
 import curationManifestJson from "./curation-manifest.json" with { type: "json" };
 import { curationManifestSchema } from "./curation-manifest";
 import { ARTWORK } from "./artwork";
+import { SEED_GENRES } from "./seed-genres";
 import type { CurationDocument } from "../curation/document";
 
 /**
@@ -28,7 +29,7 @@ export async function seedDatabase(db: Db) {
         medium: w.medium, title: w.title, originalTitle: w.originalTitle ?? null, creator: w.creator, releaseYear: w.year, synopsis: w.synopsis,
         artworkUrl: art?.url ?? null, artworkSource: art ? "Wikipedia infobox (Wikimedia)" : null,
         artworkLicenseNote: art ? "Official artwork © its rights holder, shown for identification; hot-linked from Wikimedia." : null,
-        sourceUrl: art?.sourcePage ?? null, coverTone: w.tone, updatedAt: now,
+        sourceUrl: art?.sourcePage ?? null, coverTone: w.tone, genres: SEED_GENRES[w.id] ?? null, updatedAt: now,
       };
       await tx.insert(works).values({ id: w.id, externalSource: "Lecta editorial", metadataStatus: "CURATED", createdAt: now, ...row })
         .onConflictDoNothing();

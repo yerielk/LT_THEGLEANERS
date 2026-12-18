@@ -64,7 +64,7 @@ describe("fit weights", () => {
     expect(e.auc).toBeGreaterThan(0.7);
   });
   it("falls back to defaults when every coefficient is non-positive", () => {
-    const zero = Object.fromEntries((["S", "W", "C", "R", "D", "N"] as FeatureKey[]).map((k) => [k, -0.1])) as Record<FeatureKey, number>;
+    const zero = Object.fromEntries((["S", "W", "C", "R", "G", "D", "N"] as FeatureKey[]).map((k) => [k, -0.1])) as Record<FeatureKey, number>;
     expect(toWeights({ coef: zero, missingCoef: zero, intercept: 0 })).toEqual(DEFAULT_WEIGHTS);
   });
   it("formats the version in Asia/Seoul", () => {
@@ -72,10 +72,10 @@ describe("fit weights", () => {
   });
 
   it("blendWeights keeps every feature above zero and sums to one", () => {
-    const learned = { S: 1, W: 0, C: 0, R: 0, D: 0, N: 0 };
+    const learned = { S: 1, W: 0, C: 0, R: 0, G: 0, D: 0, N: 0 };
     const w = blendWeights(learned, undefined, 0.5);
-    expect(w.S).toBeCloseTo(0.65, 6);
-    expect(w.D).toBeCloseTo(0.0375, 6);
+    expect(w.S).toBeCloseTo(0.64, 6);
+    expect(w.D).toBeCloseTo(0.035, 6);
     expect(Object.values(w).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
     expect(blendWeights(learned, undefined, 1)).toEqual(learned);
   });

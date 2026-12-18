@@ -16,6 +16,7 @@
     "agent:demo": "tsx scripts/agent-demo.ts",
     "external:smoke": "tsx scripts/external-smoke.ts",
     "catalog:import": "tsx scripts/import-popular.ts",
+    "genres:backfill": "tsx scripts/backfill-genres.ts",
     "catalog:refresh": "tsx scripts/refresh-works.ts",
     "catalog:dedupe": "tsx scripts/dedupe-works.ts",
     "tags:backfill": "tsx scripts/backfill-tags.ts",

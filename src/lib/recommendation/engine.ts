@@ -12,6 +12,7 @@ import { MEDIUM_KO } from "../media";
 import { loadActiveModel } from "./weights";
 import { loadReasonVectors, reasonMatch, type ReasonMatch, type ReasonSentence } from "./reason-vectors";
 import { josa } from "../korean";
+import { GENRE_BY_KEY, genresFor } from "../genres";
 
 /**
  * Collection → Work recommendation that works with zero behavioural data.
@@ -25,6 +26,10 @@ import { josa } from "../korean";
  *      Missing when no reasons are given.
  *   C  collection theme fit: overlap between tags found in the exhibition title/description/curator notes and the
  *      candidate's tags. Missing when that text yields no tags.
+ *   G  shared genre: IDF-weighted Jaccard between the candidate's genres (genres.ts) and the seeds', IDF taken among
+ *      works of the candidate's medium, so "드라마", which most films carry, counts for little and "SF" for more. Only seeds whose genres the
+ *      candidate's medium knows are compared (a film's "SF" against a book's "SF"; a film's "드라마" means nothing to a
+ *      book). Missing when the candidate has no genre or no such seed exists.
  *   R  reason similarity: centred cosine of the closest pair of stored sentences, one written about a seed and one
  *      about the candidate, rescaled to [0, 1] (0 below the quoting threshold, so a non-zero R always has its quote).
  *      Missing when no seed or the candidate has a stored sentence.
@@ -42,7 +47,7 @@ import { josa } from "../korean";
  */
 
 export interface Reason {
-  type: "shared_theme" | "why_match" | "curation_context" | "cross_medium" | "why_echo" | "lineage";
+  type: "shared_theme" | "shared_genre" | "why_match" | "curation_context" | "cross_medium" | "why_echo" | "lineage";
   tag?: string;
   tagLabel?: string;
   evidenceWorkId?: string;
@@ -60,7 +65,7 @@ export interface Recommendation {
   coverTone: string | null;
   artwork: WorkView["artwork"];
   score: number;
-  scoreBreakdown: { semantic: number; why: number | null; theme: number | null; reason: number | null; diversity: number; discovery: number; lineage: number | null };
+  scoreBreakdown: { semantic: number; why: number | null; theme: number | null; reason: number | null; genre: number | null; diversity: number; discovery: number; lineage: number | null };
   matchedTags: string[];
   reasons: Reason[];
   provenance: "curated_metadata";
@@ -89,6 +94,10 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
 const LINEAGE_BONUS = 0.3;
 /** Below this S (tag cosine and TF-IDF cosine averaged) a candidate shares nothing worth naming with the seeds. */
 const RELEVANCE_MIN_S = 0.05;
+/** G at or above this, on a genre at least this distinctive, counts as relevance and is said in a reason. */
+const GENRE_RELEVANT = 0.3;
+/** IDF 1.5 is a genre on at most about 60% of the medium's works: "드라마" on films is below it, "SF" well above. */
+const GENRE_MIN_IDF = 1.5;
 const WHO: Record<ReasonSentence["source"], string> = { EDITORIAL_REASON: "편집팀이", EXHIBITION_NOTE: "다른 큐레이터가" };
 /** Cuts at the last space before `n` so no word is split; the ellipsis says it goes on. */
 const clipText = (t: string, n: number) => {
@@ -206,8 +215,43 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   const idf = new Map([...df].map(([t, n]) => [t, Math.log((1 + catalog.length) / (1 + n)) + 1]));
   const queryVec = tfidf([...seeds.flatMap((s) => docs.get(s.id)!), ...tokens(collectionText)], idf);
 
+  // genre IDF within each medium, for G: "소설" is on nearly every book, however rare it is in the whole catalog
+  const genreDf = new Map<string, number>(), mediumSize = new Map<Medium, number>();
+  for (const w of catalog) {
+    mediumSize.set(w.medium, (mediumSize.get(w.medium) ?? 0) + 1);
+    for (const k of w.genreKeys) genreDf.set(`${w.medium}|${k}`, (genreDf.get(`${w.medium}|${k}`) ?? 0) + 1);
+  }
+  const genreIdf = (m: Medium, k: string) => Math.log((1 + (mediumSize.get(m) ?? 0)) / (1 + (genreDf.get(`${m}|${k}`) ?? 0))) + 1;
+  const vocab = new Map<Medium, Set<string>>();
+  const vocabOf = (m: Medium) => vocab.get(m) ?? vocab.set(m, new Set(genresFor(m).map((g) => g.key))).get(m)!;
+  /**
+   * G for a candidate: IDF-weighted Jaccard between its genres and the seeds' genre profile (the share of comparable
+   * seeds carrying each genre), over the genres the candidate's medium has. Also the shared genre that weighs most and
+   * a seed carrying it, for the reason line.
+   */
+  function genreFit(w: WorkView): { score: number; key: string; idf: number; seed: WorkView } | null {
+    if (!w.genreKeys.length) return null;
+    const known = vocabOf(w.medium);
+    const comparable = seeds.filter((s) => s.genreKeys.some((k) => known.has(k)));
+    if (!comparable.length) return null;
+    const mine = new Set(w.genreKeys);
+    const keys = new Set([...mine, ...comparable.flatMap((s) => s.genreKeys.filter((k) => known.has(k)))]);
+    let num = 0, den = 0, best: { weight: number; key: string; idf: number; seed: WorkView } | null = null;
+    for (const k of keys) {
+      const idfK = genreIdf(w.medium, k);
+      const holders = comparable.filter((s) => s.genreKeys.includes(k));
+      const p = holders.length / comparable.length, c = mine.has(k) ? 1 : 0;
+      num += idfK * Math.min(c, p);
+      den += idfK * Math.max(c, p);
+      if (c && holders.length && (!best || idfK * p > best.weight + 1e-12)) best = { weight: idfK * p, key: k, idf: idfK, seed: holders[0] };
+    }
+    return { score: den ? num / den : 0, key: best?.key ?? "", idf: best?.idf ?? 0, seed: best?.seed ?? comparable[0] };
+  }
+  /** A shared genre worth acting on: the genres mostly agree and the shared one is not on most works of the medium. */
+  const genreSpeaks = (g: ReturnType<typeof genreFit>) => !!g && !!g.key && g.score >= GENRE_RELEVANT && g.idf >= GENRE_MIN_IDF;
+
   // ── 3. base features ─────────────────────────────────────────────────────
-  interface Cand { w: WorkView; vec: Vec; S: number; W: number | null; C: number | null; R: ReasonMatch | null; N: number; L: LineageItem | null }
+  interface Cand { w: WorkView; vec: Vec; S: number; W: number | null; C: number | null; R: ReasonMatch | null; G: ReturnType<typeof genreFit>; N: number; L: LineageItem | null }
   const cands: Cand[] = pool.map((w) => {
     const vec = tagVec(w);
     const S = 0.5 * cosine(vec, seedVec) + 0.5 * cosine(tfidf(docs.get(w.id)!, idf), queryVec);
@@ -216,11 +260,12 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
     const R = reasonVectors ? reasonMatch(reasonVectors, seedIds, w.id) : null;
     let N = seedMedia.has(w.medium) ? 0.4 : 1;
     if (seedCreators.has(normalize(w.creator))) N -= 0.3;
-    return { w, vec, S, W, C, R, N: Math.max(0, N), L: linkOf.get(w.id) ?? null };
+    return { w, vec, S, W, C, R, G: genreFit(w), N: Math.max(0, N), L: linkOf.get(w.id) ?? null };
   });
 
   // ── 4. greedy MMR selection with renormalised weights ────────────────────
-  const related = cands.filter((c) => c.S >= RELEVANCE_MIN_S || (c.W ?? 0) > 0 || (c.C ?? 0) > 0 || (c.R?.score ?? 0) > 0 || c.L);
+  // a genre counts as relevance only when it says something: sharing "드라마" alone would make nearly every film related
+  const related = cands.filter((c) => c.S >= RELEVANCE_MIN_S || (c.W ?? 0) > 0 || (c.C ?? 0) > 0 || (c.R?.score ?? 0) > 0 || genreSpeaks(c.G) || c.L);
   const remaining = related.length ? related : [...cands];
   const limit = Math.min(req.limit ?? 3, remaining.length);
   const picked: { c: Cand; D: number; score: number }[] = [];
@@ -234,6 +279,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       if (c.W !== null) parts.push([WEIGHTS.W, c.W]);
       if (c.C !== null) parts.push([WEIGHTS.C, c.C]);
       if (c.R !== null) parts.push([WEIGHTS.R, c.R.score]);
+      if (c.G !== null) parts.push([WEIGHTS.G, c.G.score]);
       const wsum = parts.reduce((a, [w]) => a + w, 0);
       let score = parts.reduce((a, [w, v]) => a + w * v, 0) / wsum;
       if (c.L) score = Math.min(1, score + LINEAGE_BONUS * c.L.confidence);
@@ -273,6 +319,11 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
         text: isModifier(tagLabel(s.key)) ? `「${ev.work.title}」처럼 ${tagLabel(s.key)} 작품` : `「${ev.work.title}」에서 이어지는 ${tagLabel(s.key)}`,
       });
     }
+    // the genre it shares with a seed, when that says something (a lone shared "드라마" is not worth saying)
+    if (c.G && genreSpeaks(c.G) && reasons.length < 3) {
+      const ko = GENRE_BY_KEY[c.G.key].ko;
+      reasons.push({ type: "shared_genre", evidenceWorkId: c.G.seed.id, evidenceWorkTitle: c.G.seed.title, text: `「${c.G.seed.title}」${josa(c.G.seed.title, "와/과")} 같은 ${ko} 장르` });
+    }
     for (const t of whyTags) {
       if (c.vec.has(t.key) && reasons.filter((r) => r.type === "why_match").length < 1) {
         const label = tagLabel(t.key);
@@ -303,6 +354,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       score: round(score),
       scoreBreakdown: {
         semantic: round(c.S), why: c.W === null ? null : round(c.W), theme: c.C === null ? null : round(c.C), reason: c.R === null ? null : round(c.R.score),
+        genre: c.G === null ? null : round(c.G.score),
         diversity: round(D), discovery: round(c.N), lineage: c.L ? round(c.L.confidence) : null,
       },
       matchedTags: shared.map((s) => s.key),

@@ -5,6 +5,7 @@ import { LectaError } from "./errors";
 import { normalize } from "../recommendation/tags";
 import { queryTagWeights } from "../recommendation/search-tags";
 import type { Medium } from "../data/catalog";
+import { genreKeysOf } from "../genres";
 import { ARTWORK } from "../data/artwork";
 import { SOURCE_POLICY, type ExternalSource } from "../external/types";
 
@@ -36,6 +37,8 @@ export interface WorkView {
   event: Row["event"];
   /** The source's genre labels, as the source wrote them. Facts about the work, unlike tags. */
   genres: string[];
+  /** The canonical genres (src/lib/genres.ts) those labels come to, for filtering. Not taste. */
+  genreKeys: string[];
   tags: WorkTagView[];
   tagKeys: string[];
 }
@@ -93,6 +96,7 @@ function toView(r: Row, tags: WorkTagView[]): WorkView {
     source: sourceOf(r),
     event: r.event,
     genres: genresOf(r),
+    genreKeys: genreKeysOf(r.medium, genresOf(r), r.title),
     tags,
     tagKeys: tags.map((t) => t.key),
   };
@@ -133,7 +137,7 @@ export async function getWork(id: string, db: Db = getDb()): Promise<WorkView> {
 
 /** Search title, creator and genre text together with weighted vocabulary tag similarity. `tag` keeps only works carrying that tag. */
 export async function searchWorks(
-  params: { q?: string; medium?: Medium; tag?: string; limit?: number },
+  params: { q?: string; medium?: Medium; tag?: string; genre?: string; limit?: number },
   db: Db = getDb(),
 ): Promise<{ works: WorkView[]; total: number }> {
   const q = params.q ? normalize(params.q) : "";
@@ -144,6 +148,7 @@ export async function searchWorks(
     // strongest carriers of the tag first; a text query below re-sorts by its own score
     works = works.filter((w) => w.tagKeys.includes(params.tag!)).sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id));
   }
+  if (params.genre) works = works.filter((w) => w.genreKeys.includes(params.genre!));
   if (q) {
     const queryTags = queryTagWeights(params.q ?? "", 0.62);
     const queryTagTotal = [...queryTags.values()].reduce((sum, weight) => sum + weight, 0);

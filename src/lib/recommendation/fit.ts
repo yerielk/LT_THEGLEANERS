@@ -1,6 +1,6 @@
 import { DEFAULT_WEIGHTS, type FeatureKey, type Weights } from "./weights";
 
-export const FEATURE_OF_BREAKDOWN: Record<string, FeatureKey> = { semantic: "S", why: "W", theme: "C", reason: "R", diversity: "D", discovery: "N" };
+export const FEATURE_OF_BREAKDOWN: Record<string, FeatureKey> = { semantic: "S", why: "W", theme: "C", reason: "R", genre: "G", diversity: "D", discovery: "N" };
 const KEYS = Object.values(FEATURE_OF_BREAKDOWN);
 
 export interface RecEventRow { userId: string | null; exhibitionId: string | null; candidateWorkId: string; action: string; scoreBreakdown: Record<string, number | null> | string | null; modelVersion: string; createdAt: Date }

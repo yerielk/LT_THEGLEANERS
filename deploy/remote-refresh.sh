@@ -8,3 +8,5 @@ docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -T
 docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -T mcp npm run reasons:embed </dev/null || echo "reasons:embed skipped"
 # 읽지 못한 표지는 30일 동안 다시 시도하지 않는다. 실패해도 refresh 결과는 그대로 둔다
 docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -T mcp npm run palettes:extract -- 400 </dev/null || echo "palettes:extract skipped"
+# Kakao 책에는 분류가 없어서 Claude가 제목과 소개글로 장르를 붙인다. 장르가 없는 책만 다루고, 실패해도 refresh 결과는 그대로 둔다
+docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -T mcp npm run genres:backfill </dev/null || echo "genres:backfill skipped"

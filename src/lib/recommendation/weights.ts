@@ -2,10 +2,11 @@ import { eq, ne } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { recommendationModels } from "../schema";
 
-export type FeatureKey = "S" | "W" | "C" | "R" | "D" | "N";
+export type FeatureKey = "S" | "W" | "C" | "R" | "G" | "D" | "N";
 export type Weights = Record<FeatureKey, number>;
 
-export const DEFAULT_WEIGHTS: Weights = { S: 0.30, W: 0.20, C: 0.15, R: 0.20, D: 0.075, N: 0.075 };
+// G (shared genre) is coarse evidence, so it gets the smallest share; the rest keep their earlier proportions
+export const DEFAULT_WEIGHTS: Weights = { S: 0.28, W: 0.18, C: 0.14, R: 0.18, G: 0.08, D: 0.07, N: 0.07 };
 export const BASELINE_VERSION = "coldstart-v2";
 
 export interface ActiveModel { version: string; weights: Weights }

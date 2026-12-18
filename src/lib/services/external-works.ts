@@ -56,7 +56,8 @@ function columns(w: ExternalWork) {
     metadataFetchedAt: new Date(w.fetchedAt),
     metadataExpiresAt: w.expiresAt ? new Date(w.expiresAt) : null,
     event: w.event ?? null,
-    genres: w.genres?.length ? w.genres : null,
+    // undefined leaves the column alone on update, so a refresh from a source without genres (Kakao) keeps the genres we classified
+    genres: w.genres?.length ? w.genres : undefined,
     metadataStatus: "VERIFIED" as const,
   };
 }
