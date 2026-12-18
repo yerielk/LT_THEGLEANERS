@@ -74,7 +74,7 @@ IMAGE_TAG=<커밋 SHA> bash deploy/remote-deploy.sh
 
 같은 스크립트(`deploy/remote-refresh.sh`)가 `catalog:refresh` 뒤에 두 단계를 더 돌린다. `links:wikidata`는 Wikidata에서 원작·각색 관계를 받아 `work_links`를 갱신하고, `reasons:embed`는 공개 전시와 에디토리얼 노트를 임베딩해 `work_reason_vectors`를 갱신한다. 둘 다 실패해도 나머지 단계는 계속 돌고, 추천 엔진은 어제 데이터를 그대로 쓴다.
 
-임베딩 모델은 `mcp` 서비스의 `model-cache` 볼륨(`/app/.data/models`)에 저장한다. 첫 실행은 모델(약 120 MB)을 받느라 오래 걸리고, 이후에는 볼륨의 캐시를 쓴다. 메모리는 t4g.small(2GB)에서 돌아가는 수준이다. 임베딩 작업은 `run --rm` 컨테이너에서 돌고 끝나면 메모리를 돌려주지만, 웹·DB와 동시에 올라가므로 메모리가 모자라 실패하면 `reasons:embed skipped`만 남고 엔진은 어제 벡터를 그대로 쓴다. 자세한 내용은 [taste-engine-v2.md](taste-engine-v2.md)에 있다.
+임베딩 모델은 `mcp` 서비스의 `model-cache` 볼륨(`/app/.data/models`)에 저장한다. 첫 실행은 모델(약 150 MB)을 받느라 오래 걸리고, 이후에는 볼륨의 캐시를 쓴다. 메모리는 t4g.small(2GB)에서 돌아가는 수준이다. 임베딩 작업은 `run --rm` 컨테이너에서 돌고 끝나면 메모리를 돌려주지만, 웹·DB와 동시에 올라가므로 메모리가 모자라 실패하면 `reasons:embed skipped`만 남고 엔진은 어제 벡터를 그대로 쓴다. 자세한 내용은 [taste-engine-v2.md](taste-engine-v2.md)에 있다.
 
 시드(손으로 넣은 132개)와 같은 작품이 외부 카탈로그에서 한 번 더 들어온 경우("Parasite"와 TMDB "기생충")는 아래로 확인하고 합친다. 기본은 목록만 출력하고, `--apply`를 붙이면 합친다. 합치기 전에 백업을 먼저 받는다.
 
