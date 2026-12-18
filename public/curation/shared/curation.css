@@ -172,6 +172,15 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 .lc-collage .lc-fl figcaption{color:var(--c-ink)}
 @media (max-width:760px){.lc-sheet{padding-inline:20px;min-height:600px}.lc-typeset .ts-cell{grid-column:span 6!important}.lc-typeset .ts-img{grid-column:span 12!important}.lc-sheet .lc-float{display:none}.ts-rail{width:44px}.lc-collage .ts-rail{width:18px}.ts-row{column-gap:12px}}
 
+/* custom: a finished cover the author made, whole on neutral paper, no type over it */
+.lc-custom{height:100svh;min-height:520px;display:flex;align-items:center;justify-content:center;padding:clamp(72px,10svh,104px) var(--pad,48px) clamp(32px,6svh,64px)}
+.lc-custom .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lc-own{margin:0;height:100%;max-width:100%;display:flex;align-items:center;justify-content:center}
+.lc-own img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transition:transform .6s var(--ease-out)}
+.lc-custom:hover .lc-own img{transform:translateY(-8px)}
+@media (max-width:760px){.lc-custom{height:auto;min-height:0;padding:72px 0 0}.lc-own{height:auto;width:100%}.lc-own img{width:100%}}
+@media (prefers-reduced-motion:reduce){.lc-own img{transition:none}}
+
 /* photo: the author's own picture */
 .lc-photo{color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(28px,5svh,56px)}
 .lc-photo .lc-bg{position:absolute;inset:0;overflow:hidden}

@@ -39,7 +39,8 @@ type HungWork = { workId: string; work: CoverWork & { id?: string } };
 /**
  * A curation's card is a small copy of its cover page: the typographic cover (title set large on pale paper, the
  * first work's picture in the lower right) or, when the author uploaded a photo for a photo cover, that photo with
- * the title over it. Pass the curation's coverPage; without one the card is typographic.
+ * the title over it, or for a custom cover the author's finished image as it is. Pass the curation's coverPage;
+ * without one the card is typographic.
  */
 export function CurationCover({ number, title, works, cover, curator, receipt = false, className = "" }: {
   number: number; title: string; works?: HungWork[]; cover?: CoverLike; curator?: string | null;
@@ -61,6 +62,14 @@ export function CurationCover({ number, title, works, cover, curator, receipt = 
     ? <CoverReceipt number={number} title={displayTitle} curator={curator} works={list.map((item) => item.work)} />
     : null;
   const cls = slip ? `${className} has-receipt`.trim() : className;
+  if (face.style === "custom" && face.image) {
+    // the author's own finished cover: shown whole, nothing laid over it
+    return <div className={`curation-cover curation-mag cc-custom ${cls}`} style={style} role="img" aria-label={label}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="cc-own" src={face.image} alt="" loading="lazy" decoding="async" />
+      {slip}
+    </div>;
+  }
   if (face.style === "photo" && face.image) {
     return <div className={`curation-cover curation-mag cc-photo ${cls}`} style={style} role="img" aria-label={label}>
       {/* eslint-disable-next-line @next/next/no-img-element */}

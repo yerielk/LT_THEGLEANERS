@@ -706,6 +706,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     { id: 'index', name: 'Index', desc: '작품 제목으로 화면을 가득 채워요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
     { id: 'photoindex', name: 'Photo Index', desc: '사진 위를 작품 제목으로 채워요. 제목에 마우스를 올리면 바탕 사진이 그 작품으로 바뀌어요. 사진을 안 올리면 첫 작품의 이미지를 써요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="4" y="7" width="20" height="3"/><path d="M4 14h24M4 19h18M4 24h24M4 29h14M4 34h22"/></svg>' },
     { id: 'photo', name: 'Photo', desc: '직접 올린 사진이 표지가 돼요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect class="f" x="1" y="1" width="28" height="38" opacity=".35"/><rect class="f" x="5" y="27" width="20" height="6"/></svg>' },
+    { id: 'custom', name: 'My cover', desc: '직접 만든 표지 이미지를 글자 없이 그대로 써요. 캔바, 피그마에서 만든 표지나 직접 찍은 사진을 올리면 큐레이션 첫 화면, 큐레이션 카드, 공유 썸네일에 모두 그 이미지가 들어가요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><rect class="f" x="5" y="5" width="20" height="30" opacity=".35"/><path d="M15 15v10M10 20h10"/></svg>' },
     { id: 'template', name: 'None', desc: '표지 없이 템플릿의 첫 페이지로 시작해요', svg: '<svg viewBox="0 0 30 40" aria-hidden="true"><rect x="1" y="1" width="28" height="38"/><path d="M5 26h14M5 30h10"/></svg>' }
   ];
   /* typography: the same faces and roles as the templates' L.FACES / L.ROLES, all SIL Open Font License */
@@ -815,7 +816,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   /* null or an older style reads as the cover the templates will show: the photo when there is one, else type */
   function coverStyle() {
     var cp = S.coverPage; if (!cp) return 'type';
-    if (['template', 'editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo'].indexOf(cp.style) > -1) return cp.style;
+    if (['template', 'editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo', 'custom'].indexOf(cp.style) > -1) return cp.style;
     return cp.image ? 'photo' : 'typeset';
   }
   function coverRows() {
@@ -827,14 +828,15 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function coverHint() {
     var cur = coverStyle(), c = COVER_STYLES.filter(function (x) { return x.id === cur; })[0];
+    if (cur === 'custom' && !(S.coverPage && S.coverPage.image)) return '아래에서 표지 이미지를 올려 주세요. 올린 이미지는 자르거나 글자를 얹지 않고 그대로 보여줘요. 세로 3:4 이미지가 카드와 첫 화면에 가장 잘 맞아요. 올리기 전에는 타이포그래피 표지를 보여줘요.';
     if (cur === 'photo' && !(S.coverPage && S.coverPage.image)) return '아래에서 사진을 올리면 그 사진이 표지가 돼요. 올리기 전에는 타이포그래피 표지를 보여줘요.';
     return c.desc + '.';
   }
   function coverImageTile() {
     var im = S.coverPage && S.coverPage.image;
     return '<div class="sc">' + (im ? '<div class="t"><img class="im" src="' + esc(im.src) + '" alt="표지 이미지"><div class="ctl"><button type="button" data-act="cimg-del">삭제</button></div></div>' : '') +
-      '<label class="addtile" data-cdrop>' + (im ? '이미지 바꾸기' : '+ 표지 이미지') + '<input type="file" accept="image/*" class="sr" data-coverimg></label></div>' +
-      '<p class="hint">' + (im ? '이 사진이 표지예요.' : '사진을 넣으면 그 사진이 표지가 돼요.') + '</p>';
+      '<label class="addtile" data-cdrop>' + (im ? '이미지 바꾸기' : (coverStyle() === 'custom' ? '+ 내 표지 올리기' : '+ 표지 이미지')) + '<input type="file" accept="image/*" class="sr" data-coverimg></label></div>' +
+      '<p class="hint">' + (coverStyle() === 'custom' ? (im ? '이 이미지가 글자 없이 그대로 표지가 돼요.' : 'JPG나 PNG 한 장이면 돼요. 제목은 이미지 안에 직접 넣어 주세요.') : (im ? '이 사진이 표지예요.' : '사진을 넣으면 그 사진이 표지가 돼요.')) + '</p>';
   }
   /* the typographic covers' three Material colours, as the template chose them, and a button for another set */
   /* the cover title's face, from the usemodify.com selection; the same setting as Typography > 표지 제목 */
@@ -864,7 +866,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     if (!file || !/^image\//.test(file.type)) return;
     readImage(file, 2400).then(function (r) {
       if (!r) return;
-      var cur = coverStyle(), style = cur === 'typeset' || cur === 'collage' || cur === 'photoindex' ? cur : 'photo';
+      var cur = coverStyle(), style = cur === 'typeset' || cur === 'collage' || cur === 'photoindex' || cur === 'custom' ? cur : 'photo';
       S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, palette: null };
       S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
     });
@@ -948,7 +950,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (['photo', 'custom', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }

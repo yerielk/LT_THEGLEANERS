@@ -404,11 +404,13 @@
      set as one run of text with their covers inline (a rebus). Hovering a work dims the others and floats its
      cover in the lower right corner; two walls of covers turn slowly at the sides like a gallery's side walls.
      No shapes, no colour fields: colour comes only from the works' own pictures. */
-  L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo'];
+  L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo', 'custom'];
   /* which cover a stored setting gives: none for 'template', the photo cover only when there is a photo */
   L.coverStyle = function (cp0) {
     if (cp0 && cp0.style === 'template') return null;
     var img = !!(cp0 && cp0.image && cp0.image.src);
+    /* custom: a finished cover the author made elsewhere, shown as it is. Until it is uploaded, the typographic cover */
+    if (cp0 && cp0.style === 'custom') return img ? 'custom' : 'type';
     if (cp0 && (cp0.style === 'editorial' || cp0.style === 'specimen' || cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
     return img ? 'photo' : 'type';
   };
@@ -633,6 +635,13 @@
       (ex.curator ? '<span class="tg">Curated by ' + E(ex.curator) + '</span>' : '') + '</div>';
     var sub = ex.subtitle ? '<p class="lc-sub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '';
     var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
+    if (cp.style === 'custom' && src) {
+      /* the author's own finished cover: the whole image on neutral paper, nothing laid over it.
+         The title stays in the page for screen readers and search. */
+      return '<section class="lc lc-custom" id="lc-cover" data-spread="cover / custom" style="--iar:' + ar.toFixed(4) + '">' +
+        '<h1 class="sr">' + E(tt) + (ex.subtitle ? ', ' + E(String(ex.subtitle)) : '') + '</h1>' +
+        '<figure class="lc-own" data-r="up"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></figure></section>';
+    }
     if (cp.style === 'typeset' || cp.style === 'collage') return L.typeSheet(ex, cp);
     if (cp.style === 'editorial' || cp.style === 'specimen') return L.editorialCover(ex, cp);
     var open = '<section class="lc lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="--iar:' + ar.toFixed(4) + '">';
@@ -819,7 +828,7 @@
     });
     /* the curation's own cover page: a style, and optionally an image the author uploads */
     var cp0 = external ? ex0.coverPage : null, cst = external ? L.coverStyle(cp0) : null, cp = cst ? {
-      style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, en: cp0 && cp0.en ? String(cp0.en) : '', tone: cp0 && cp0.tone ? String(cp0.tone) : '', image: (cst === 'photo' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
+      style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, en: cp0 && cp0.en ? String(cp0.en) : '', tone: cp0 && cp0.tone ? String(cp0.tone) : '', image: (cst === 'photo' || cst === 'custom' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
       palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null
     } : null;
     var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {

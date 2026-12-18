@@ -64,6 +64,16 @@ async function pngDataUri(bytes: Buffer, width: number): Promise<string | null> 
   }
 }
 
+/** A finished cover laid whole on neutral paper at the preview size, nothing cropped and nothing drawn over it. */
+async function wholeOnPaper(bytes: Buffer): Promise<string | null> {
+  try {
+    const png = await sharp(bytes).resize({ width: OG_SIZE.width, height: OG_SIZE.height, fit: "contain", background: "#EDEDEB" }).png().toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 async function remoteImage(url: string): Promise<string | null> {
   if (!/^https:\/\//i.test(url)) return null;
   try {
@@ -77,17 +87,30 @@ async function remoteImage(url: string): Promise<string | null> {
 }
 
 /** An uploaded cover image, read straight from storage and only when it belongs to this curation. */
-async function uploadedImage(src: string, exhibitionId: string): Promise<string | null> {
+async function uploadedImage(src: string, exhibitionId: string, whole = false): Promise<string | null> {
   const id = src.match(/^\/api\/curation-assets\/([a-zA-Z0-9_-]+)$/)?.[1];
   if (!id) return null;
   const [asset] = await getDb().select().from(curationAssets).where(eq(curationAssets.id, id));
   if (!asset || asset.exhibitionId !== exhibitionId) return null;
-  return pngDataUri(Buffer.from(asset.data, "base64"), 1200);
+  const bytes = Buffer.from(asset.data, "base64");
+  return whole ? wholeOnPaper(bytes) : pngDataUri(bytes, 1200);
 }
 
 export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse> {
   const doc = curationView(ex);
   const cover = doc.coverPage;
+  const headers = { "cache-control": "public, max-age=600, s-maxage=3600" };
+  // a finished cover the author made: the preview is that image, whole, with nothing drawn over it
+  if (cover?.style === "custom" && cover.image?.src) {
+    const own = await uploadedImage(cover.image.src, ex.id, true);
+    if (own) {
+      return new ImageResponse(
+        // eslint-disable-next-line @next/next/no-img-element
+        <div style={{ display: "flex", width: "100%", height: "100%" }}><img src={own} alt="" width={OG_SIZE.width} height={OG_SIZE.height} /></div>,
+        { ...OG_SIZE, headers },
+      );
+    }
+  }
   // the same choice the templates make: the author's photo when there is one, otherwise the typographic cover
   const uploaded = cover?.style !== "type" && cover?.style !== "index" && cover?.image?.src ? await uploadedImage(cover.image.src, ex.id) : null;
   const hero = ex.items[0]?.work;
@@ -138,7 +161,7 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
       </div>
     </div>
   );
-  return new ImageResponse(body, { ...OG_SIZE, fonts: fonts.length ? fonts : undefined, headers: { "cache-control": "public, max-age=600, s-maxage=3600" } });
+  return new ImageResponse(body, { ...OG_SIZE, fonts: fonts.length ? fonts : undefined, headers });
 }
 
 /** Shown for a link to a draft or a missing curation: the wordmark only, nothing about the draft. */
