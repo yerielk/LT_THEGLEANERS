@@ -15,7 +15,17 @@ const REASONS = [
   { key: "sonic_texture", ko: "소리의 질감" },
 ];
 const MEDIA = ["ANY", "FILM", "SERIES", "BOOK", "ALBUM"] as const;
-const PARTS: [keyof Recommendation["scoreBreakdown"], string][] = [["semantic", "맥락"], ["why", "이유"], ["reason", "이유 문장"], ["theme", "주제"], ["genre", "장르"], ["lineage", "계보"], ["diversity", "다양성"], ["discovery", "확장"]];
+/** Score bars: short label, then what it measures (shown on hover). Bars with no data (null) are hidden. */
+const PARTS: [keyof Recommendation["scoreBreakdown"], string, string][] = [
+  ["semantic", "닮음", "전시 작품들과 태그와 소개글이 얼마나 닮았는지"],
+  ["why", "취향", "내가 적은 좋아한 이유와 맞는지"],
+  ["reason", "노트", "작품에 달린 노트 문장이 서로 비슷한지"],
+  ["theme", "주제", "전시 제목과 소개의 주제와 맞는지"],
+  ["genre", "장르", "같은 장르인지"],
+  ["lineage", "원작", "원작, 각색, 사운드트랙처럼 이어진 작품인지"],
+  ["diversity", "다름", "다른 추천과 겹치지 않는지"],
+  ["discovery", "확장", "전시에 없는 매체로 넓혀 주는지"],
+];
 
 type Rec = Recommendation & { artwork?: { url: string; width: number; height: number } | null };
 
@@ -95,13 +105,14 @@ export function RecommendationPanel({ exhibitionId, canAdd }: { exhibitionId: st
                 <Link href={`/works/${r.workId}?via=recommendation&ex=${encodeURIComponent(exhibitionId)}&mv=${encodeURIComponent(data.modelVersion)}`} className="serif" style={{ fontSize: 26, lineHeight: 1.1, display: "block", marginTop: 6, fontStyle: "italic" }}>{r.title}</Link>
                 <div className="muted" style={{ fontSize: 13 }}>{r.creator}{r.releaseYear ? `, ${r.releaseYear}` : ""}</div>
                 <ul className="reasons">{r.reasons.map((x, i) => <li key={i}>{x.text}</li>)}</ul>
-                <div className="score-cols" role="img" aria-label={PARTS.map(([k, l]) => `${l} ${r.scoreBreakdown[k] ?? "n/a"}`).join(", ")}>
-                  {PARTS.map(([k, l]) => {
+                <div className="score-cols" role="img" aria-label={PARTS.filter(([k]) => r.scoreBreakdown[k] != null).map(([k, l]) => `${l} ${Math.round(r.scoreBreakdown[k]! * 100)}`).join(", ")}>
+                  {PARTS.map(([k, l, hint]) => {
                     const v = r.scoreBreakdown[k];
+                    if (v == null) return null;
                     return (
-                      <span key={k} className="score-col">
-                        <span className="v">{v === null ? "-" : Math.round(v * 100)}</span>
-                        <span className="bar"><i style={{ height: `${Math.round((v ?? 0) * 100)}%` }} /></span>
+                      <span key={k} className="score-col" title={hint}>
+                        <span className="v">{Math.round(v * 100)}</span>
+                        <span className="bar"><i style={{ height: `${Math.round(v * 100)}%` }} /></span>
                         <span className="k">{l}</span>
                       </span>
                     );
