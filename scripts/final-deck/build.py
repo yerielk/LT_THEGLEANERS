@@ -180,6 +180,9 @@ def picture(slide, name, x, y, w=None, h=None, alt=""):
 
 
 def script(slide, word, x, y, w):
+    # 초록 필기체 장식은 사용하지 않음 (마지막 thanks만 유지)
+    if word != "thanks":
+        return None
     fname = "script-" + word.replace(" ", "-") + ".png"
     p = picture(slide, fname, x, y, w=w, alt=word)
     p.name = "script " + word
@@ -360,7 +363,7 @@ section_cover(1, "PRODUCT", "프로덕트 소개",
 # 04 정체성 (좌측 블리드 필기체 + 표)
 # =====================================================================
 s = new_slide()
-chrome(s, "01 프로덕트 소개  /  POSITIONING", 4, footer=False)
+chrome(s, "01 프로덕트 소개  /  POSITIONING", 4)
 text(s, M, 1.3, 4.0, 0.25, "IDENTITY", "kicker", spacing=1.6)
 text(s, M, 1.62, 4.2, 1.2, ["블로그와 싸우지 않는", "취향의 원본"], "title", size=29)
 text(s, M, 3.05, 3.95, 2.2,
@@ -439,7 +442,7 @@ for i, (h, b) in enumerate(cols):
 # 07 추천 엔진 v2 (좌측 블리드 필기체 + 7신호 바)
 # =====================================================================
 s = new_slide()
-chrome(s, "01 프로덕트 소개  /  TASTE ENGINE V2", 7, footer=False)
+chrome(s, "01 프로덕트 소개  /  TASTE ENGINE V2", 7)
 text(s, M, 1.3, 4.0, 0.25, "EXPLAINABLE RECOMMENDATION", "kicker", spacing=1.6)
 text(s, M, 1.62, 4.3, 1.2, ["LLM 없는 추천 엔진,", "점수가 곧 이유"], "title_m", size=27)
 text(s, M, 2.95, 3.95, 2.4,
@@ -528,7 +531,7 @@ text(s, 9.25, 5.62, 3.35, 1.2,
 # 10 OT 7대 기준과 안전장치 (좌측 블리드 필기체 + 표)
 # =====================================================================
 s = new_slide()
-chrome(s, "02 주제와의 연관성  /  CHECKLIST & SAFETY", 10, footer=False)
+chrome(s, "02 주제와의 연관성  /  CHECKLIST & SAFETY", 10)
 text(s, M, 1.3, 4.0, 0.25, "SAFETY FIRST", "kicker", spacing=1.6)
 text(s, M, 1.62, 4.1, 1.7, ["화면 없이도 쓰는 서비스,", "위험한 일은", "서버가 먼저 차단"], "title_m")
 text(s, M, 3.45, 3.85, 0.8,
@@ -668,7 +671,7 @@ script(s, "trust", 4.95, 6.2, 2.3)
 # 15 한글 표지와 배포 58분 → 6분 (좌측 블리드 필기체 + 막대 차트)
 # =====================================================================
 s = new_slide()
-chrome(s, "03 개발 과정  /  CRAFT & OPS", 15, footer=False)
+chrome(s, "03 개발 과정  /  CRAFT & OPS", 15)
 text(s, M, 1.3, 4.0, 0.25, "CHALLENGE 03 & 04", "kicker", spacing=1.6)
 text(s, M, 1.62, 4.3, 1.7, ["한글 1순위 표지,", "58분에서 6분으로", "줄인 배포"], "title_s")
 text(s, M, 3.4, 4.05, 0.28, "영문 기준 디자인에서 한글 1순위로", "head_s")
