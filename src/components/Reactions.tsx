@@ -37,9 +37,9 @@ export function Reactions({ targetType, targetId, initial, variant = "button" }:
   if (variant === "icon") return (
     <span className="reactions reactions-icon">
       <button type="button" className="icon-action" aria-pressed={state.liked} disabled={busy === "like"} onClick={() => send("like")} aria-label={state.liked ? "좋아요 취소" : "좋아요"} data-tip={state.liked ? "좋아요 취소" : "좋아요"}>
-        <Heart size={20} strokeWidth={1.6} aria-hidden />{state.likes > 0 && <span className="icon-action-count">{state.likes}</span>}
+        <Heart size={21} strokeWidth={1.55} aria-hidden />{state.likes > 0 && <span className="icon-action-count">{state.likes}</span>}
       </button>
-      <SaveControl targetType={targetType} targetId={targetId} initialSaved={state.saved} canSave={state.canReact} className="icon-action" allowMove onSavedChange={(saved) => setState((s) => ({ ...s, saved }))}
+      <SaveControl targetType={targetType} targetId={targetId} initialSaved={state.saved} canSave={state.canReact} className="icon-action" menuWhenSaved onSavedChange={(saved) => setState((s) => ({ ...s, saved }))}
         ariaLabel={(saved) => saved ? "보관 해제" : "보관하기"} tip={(saved) => saved ? "보관됨" : "보관"}>
         <Bookmark size={20} strokeWidth={1.6} aria-hidden />
       </SaveControl>

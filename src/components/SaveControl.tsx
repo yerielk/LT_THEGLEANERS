@@ -6,10 +6,12 @@ import { Bookmark, Check, Folder } from "lucide-react";
 type TargetType = "WORK" | "CURATION";
 type ShelfOption = { id: string; name: string; isDefault: boolean };
 
-export function SaveControl({ targetType, targetId, initialSaved, canSave, className, children, label = "Save", savedLabel = "Saved", allowMove = false, onSavedChange, ariaLabel, tip }: {
+export function SaveControl({ targetType, targetId, initialSaved, canSave, className, children, label = "Save", savedLabel = "Saved", allowMove = false, menuWhenSaved = false, onSavedChange, ariaLabel, tip }: {
   targetType: TargetType; targetId: string; initialSaved: boolean; canSave: boolean;
   className: string; children?: ReactNode; label?: string; savedLabel?: string;
   allowMove?: boolean;
+  /** A saved click opens the folder menu (move or 보관 해제) instead of removing at once, for icon bars with no room for a separate move button. */
+  menuWhenSaved?: boolean;
   onSavedChange?: (saved: boolean) => void;
   /** For icon-only buttons: an accessible name and a hover caption (data-tip), given the saved state. */
   ariaLabel?: (saved: boolean) => string;
@@ -37,7 +39,7 @@ export function SaveControl({ targetType, targetId, initialSaved, canSave, class
   async function showFolders(force = false) {
     setStatus("");
     if (!canSave) { setStatus("로그인하면 보관함을 사용할 수 있어요."); return; }
-    if (saved && !force) { await removeSaved(); return; }
+    if (saved && !force && !menuWhenSaved) { await removeSaved(); return; }
     const nextOpen = !open;
     setOpen(nextOpen);
     if (!nextOpen || shelves) return;

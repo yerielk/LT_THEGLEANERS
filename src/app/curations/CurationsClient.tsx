@@ -71,7 +71,7 @@ export function CurationsClient({ initial, initialQ }: { initial: CurationHit[];
             <p className="muted">다른 작품 이름이나 ‘기억’, ‘고독’ 같은 분위기 단어로 찾아보세요. 직접 만들어 볼 수도 있어요.</p>
             <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
               <button className="btn" onClick={() => setQ("")}>Reset search</button>
-              <Link className="btn-ghost" href="/exhibitions/new">새 큐레이션 만들기</Link>
+              <Link className="btn-ghost" href="/exhibitions/new">Create a curation</Link>
             </div>
           </div>
         ) : (
