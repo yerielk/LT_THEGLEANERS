@@ -1,14 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { cardCover } from "../src/lib/curation/card-cover";
+import { cardColour, cardCover } from "../src/lib/curation/card-cover";
 import { coverPageSchema } from "../src/lib/curation/document";
 import { caretColour, colourLabel, nearestMaterial, recommendColours } from "../src/lib/curation/material";
 import { TITLE_STEPS, fitTitle } from "../src/lib/curation/title-fit";
 
 describe("search and swatch covers", () => {
   it("reads the template, mode and colour for the card", () => {
-    expect(cardCover({ style: "search" }, 2)).toEqual({ style: "search", image: null, mode: "light", color: null });
-    expect(cardCover({ style: "swatch", mode: "dark", color: "#D84315" })).toEqual({ style: "swatch", image: null, mode: "dark", color: "#D84315" });
+    expect(cardCover({ style: "search" }, 2)).toEqual({ style: "search", image: null, mode: "light", color: null, auto: false });
+    expect(cardCover({ style: "swatch", mode: "dark", color: "#D84315" })).toEqual({ style: "swatch", image: null, mode: "dark", color: "#D84315", auto: false });
     expect(cardCover({ style: "swatch", color: "red" }).color).toBeNull();
+  });
+  it("mixes shape, mode and colour by number when the author picked none", () => {
+    const faces = [1, 2, 3, 4].map((n) => cardCover(null, n));
+    expect(faces.map((f) => `${f.style}/${f.mode}`)).toEqual(["search/light", "swatch/dark", "search/dark", "swatch/light"]);
+    const recs = [{ hex: "#01579B" }, { hex: "#BF360C" }, { hex: "#33691E" }];
+    expect([3, 4, 5].map((n) => cardColour(cardCover(null, n), recs, n))).toEqual(["#01579B", "#BF360C", "#33691E"]);
+    // a shape, mode or colour the author picked is kept
+    expect(cardCover({ style: "type", outer: "swatch" }, 2).mode).toBe("light");
+    expect(cardCover({ style: "type", mode: "light" }, 2).mode).toBe("light");
+    expect(cardColour(cardCover({ style: "type", outer: "swatch" }, 4), recs, 4)).toBe("#01579B");
+    expect(cardColour(cardCover({ style: "type", color: "#D84315" }, 4), recs, 4)).toBe("#D84315");
   });
   it("shows search or swatch outside whenever there is no photo, whatever the cover page is", () => {
     expect(cardCover(null, 3).style).toBe("search");

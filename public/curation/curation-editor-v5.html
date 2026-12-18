@@ -636,7 +636,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
       typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
-      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, plain: S.coverPage.image && S.coverPage.plain ? true : undefined, mode: S.coverPage.mode === 'dark' ? 'dark' : undefined, color: /^#[0-9a-fA-F]{6}$/.test(S.coverPage.color || '') ? S.coverPage.color.toUpperCase() : undefined, outer: S.coverPage.outer === 'search' || S.coverPage.outer === 'swatch' ? S.coverPage.outer : undefined, palette: S.coverPage.palette || null } : null,
+      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, plain: S.coverPage.image && S.coverPage.plain ? true : undefined, mode: S.coverPage.mode === 'dark' || S.coverPage.mode === 'light' ? S.coverPage.mode : undefined, color: /^#[0-9a-fA-F]{6}$/.test(S.coverPage.color || '') ? S.coverPage.color.toUpperCase() : undefined, outer: S.coverPage.outer === 'search' || S.coverPage.outer === 'swatch' ? S.coverPage.outer : undefined, palette: S.coverPage.palette || null } : null,
       card: cardOut(), number: window.LECTA_NUMBER || 0, page: S.page && (S.page.tone || S.page.face) ? { tone: S.page.tone || undefined, face: S.page.face || undefined } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
@@ -977,13 +977,13 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   /* search and swatch: white or dark, and the colour. Four colours recommended from the works (the preview sends them,
      snapped to Material), or any colour code typed in; the nearest Material name is shown beside the code. */
   function coverTplRow() {
-    var cp = S.coverPage || {}, P = window.LectaPalette, recs = S.coverRecs || [], pick = cp.color || (recs[0] && recs[0].hex) || '';
+    var cp = S.coverPage || {}, P = window.LectaPalette, recs = S.coverRecs || [], pick = cp.color || outerColour(recs) || '';
     var name = pick && P ? P.nearestPlain(pick) : null, exact = name && name.hex === pick.toUpperCase();
     var sw = recs.map(function (r) {
       var on = pick.toUpperCase() === r.hex.toUpperCase();
       return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-act="ccolor" data-v="' + esc(r.hex) + '" title="' + esc(r.name + ' ' + r.hex) + '" aria-label="' + esc(r.name) + '" style="--c:' + esc(r.hex) + '"></button>';
     }).join('');
-    return segRow('모드', 'mode', [['light', '흰색'], ['dark', '다크']], cp.mode === 'dark' ? 'dark' : 'light').replace(/data-act="card"/g, 'data-act="cmode"') +
+    return segRow('모드', 'mode', [['light', '흰색'], ['dark', '다크']], outerMode()).replace(/data-act="card"/g, 'data-act="cmode"') +
       '<div class="cseg"><span class="cseg-l">색 / 작품에서 추천</span><div class="csw" role="radiogroup" aria-label="추천 색">' + (sw || '<span class="chip-s">미리보기에서 색을 고르는 중이에요.</span>') + '</div>' +
       '<label class="chex"><i style="background:' + esc(pick || '#fff') + '"></i><span>#</span><input type="text" inputmode="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="컬러 코드" placeholder="455A64" value="' + esc(pick.replace('#', '').toUpperCase()) + '" data-chex></label></div>' +
       '<p class="hint" data-chex-hint>' + (name ? (exact ? esc(name.name) + '예요.' : '가장 가까운 Material 색은 ' + esc(name.name) + ' (' + esc(name.hex) + ')예요.') : '') + ' 컬러 코드를 직접 넣으면 그 색이 그대로 들어가요.' + (cp.color ? ' <button class="tx lnk" type="button" data-act="ccolor" data-v="">추천 색으로 되돌리기</button>' : '') + '</p>';
@@ -991,6 +991,11 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   /* The card outside (home, search, link preview). With no photo it is always the search or the swatch cover: the
      cover page's own when it is one of the two, otherwise the author's pick here (outer), otherwise one by number. */
   function defaultTemplate() { return Math.abs((window.LECTA_NUMBER || 0) | 0) % 2 ? 'search' : 'swatch'; }
+  /* With nothing picked, neighbouring cards differ: the shape by number (above), white or dark by the next bit, and the
+     colour taken in turn from the recommended ones. Keep in step with card-cover.ts. */
+  function autoOuter() { var st = coverStyle(), cp = S.coverPage || {}; return st !== 'search' && st !== 'swatch' && cp.outer !== 'search' && cp.outer !== 'swatch'; }
+  function outerMode() { var cp = S.coverPage || {}, n = Math.abs((window.LECTA_NUMBER || 0) | 0); return cp.mode === 'dark' || cp.mode === 'light' ? cp.mode : (autoOuter() && Math.floor(n / 2) % 2 ? 'dark' : 'light'); }
+  function outerColour(recs) { var n = Math.abs((window.LECTA_NUMBER || 0) | 0); return recs.length ? recs[autoOuter() ? n % recs.length : 0].hex : ''; }
   function outerKind() { var st = coverStyle(), cp = S.coverPage || {}; return st === 'search' || st === 'swatch' ? st : (cp.outer === 'search' || cp.outer === 'swatch' ? cp.outer : defaultTemplate()); }
   function photoOutside() { var cp = S.coverPage || {}, st = coverStyle(); return !!(cp.image && cp.image.src) && ['type', 'index', 'search', 'swatch'].indexOf(st) < 0; }
   function outerRows() {
@@ -1010,8 +1015,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function outerCardHtml() {
     loadCardFonts();
-    var cp = S.coverPage || {}, kind = outerKind(), mode = cp.mode === 'dark' ? 'dark' : 'light', recs = S.coverRecs || [];
-    var color = /^#[0-9a-fA-F]{6}$/.test(cp.color || '') ? cp.color.toUpperCase() : (recs[0] ? recs[0].hex : '#455A64');
+    var cp = S.coverPage || {}, kind = outerKind(), mode = outerMode(), recs = S.coverRecs || [];
+    var color = /^#[0-9a-fA-F]{6}$/.test(cp.color || '') ? cp.color.toUpperCase() : (outerColour(recs) || '#455A64');
     var n = S.works.length, tt = S.title || 'Untitled', count = n + (n === 1 ? ' work' : ' works');
     var cur = S.curator ? '<p class="cs-cur"><span class="cs-cb">Curated by</span>' + mixLat(S.curator) + '</p>' : '';
     if (kind === 'search') return '<div class="cs-card cc-search cs-' + mode + '" style="--c:' + caretFor(color, mode === 'dark') + '"><div class="cs-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="cs-q">Lecta</span><span class="cs-k">↵</span></div>' +
@@ -1606,7 +1611,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'treset') setRole(null);
     else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
-    else if (act === 'cmode') { setCoverField('mode', v === 'dark' ? 'dark' : ''); S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cmode') { setCoverField('mode', v === 'dark' ? 'dark' : 'light'); S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'ccolor') { setCoverField('color', v ? v.toUpperCase() : ''); S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'couter') { setCoverField('outer', v === 'search' || v === 'swatch' ? v : ''); renderDetails(); autosave(); }
     else if (act === 'cplain') { if (S.coverPage) S.coverPage.plain = v === 'hide'; renderDetails(); push(); autosave(); }
