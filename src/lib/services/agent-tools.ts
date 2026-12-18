@@ -39,7 +39,7 @@ function saveAsAgent(id: string, document: CurationDocument, version: number, wr
   return saveCuration(id, { document, expectedVersion: version }, actor, db, { agentLines: written });
 }
 
-export interface AddWorkInput { workId: string; note?: string }
+export interface AddWorkInput { workId: string; note?: string; modelVersion?: string }
 
 /** Adds one work at the end. Adding a work that is already there changes nothing (alreadyThere), so a retry is safe. */
 export async function addWorkToExhibition(id: string, input: AddWorkInput, actor: Actor, db: Db = getDb()): Promise<{ exhibition: ExhibitionView; alreadyThere: boolean }> {
@@ -51,7 +51,7 @@ export async function addWorkToExhibition(id: string, input: AddWorkInput, actor
     const document = { ...ex.curationData, items: [...ex.curationData.items, item] };
     return { exhibition: await saveAsAgent(id, document, ex.version, note ? [input.workId] : [], actor, db), alreadyThere: false };
   }
-  return { exhibition: await addItem(id, { workId: input.workId, curatorNote: note }, actor, db), alreadyThere: false };
+  return { exhibition: await addItem(id, { workId: input.workId, curatorNote: note, modelVersion: input.modelVersion }, actor, db), alreadyThere: false };
 }
 
 export interface EditExhibitionInput {

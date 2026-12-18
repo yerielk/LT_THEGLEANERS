@@ -5,6 +5,7 @@ import type { Db } from "../src/lib/db";
 import { recommendationEvents } from "../src/lib/schema";
 import { recommend } from "../src/lib/recommendation/engine";
 import { createExhibition } from "../src/lib/services/exhibitions";
+import { BASELINE_VERSION } from "../src/lib/recommendation/weights";
 import { getWorksByIds } from "../src/lib/services/works";
 
 let db: Db;
@@ -22,7 +23,7 @@ describe("coldstart-v1 recommendation", () => {
     const b = await recommend({ exhibitionId: EX, limit: 5 }, anon, db, { log: false });
     expect(a.recommendations.map((r) => r.workId)).toEqual(b.recommendations.map((r) => r.workId));
     expect(a.recommendations.map((r) => r.score)).toEqual(b.recommendations.map((r) => r.score));
-    expect(a.algorithmVersion).toBe("coldstart-v1");
+    expect(a.algorithmVersion).toBe(BASELINE_VERSION);
   });
 
   it("never returns seed works or explicitly excluded works", async () => {

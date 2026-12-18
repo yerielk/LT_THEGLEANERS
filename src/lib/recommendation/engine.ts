@@ -7,11 +7,14 @@ import { LectaError } from "../services/errors";
 import { recommendationRequestSchema, zodMessage, type RecommendationRequest } from "../validators";
 import { extractTagsFromText, resolveReasons, normalize, tagLabel, TAG_BY_KEY } from "./tags";
 import type { Medium } from "../data/catalog";
+import { MEDIUM_KO } from "../media";
+import { loadActiveModel } from "./weights";
 
 /**
- * coldstart-v1: Collection → Work recommendation that works with zero behavioural data.
+ * Collection → Work recommendation that works with zero behavioural data.
  *
- *   score = 0.35*S + 0.25*W + 0.20*C + 0.10*D + 0.10*N      (weights renormalised over available features)
+ *   score = sum(weight_k * feature_k) over the available features, weights from the active model (see weights.ts),
+ *   renormalised over the available features.
  *
  *   S  semantic/context similarity: mean of (a) cosine between candidate tag vector and the seed works'
  *      averaged tag vector and (b) TF-IDF cosine between candidate text and seed + exhibition text.
@@ -24,9 +27,6 @@ import type { Medium } from "../data/catalog";
  *
  * Deterministic: no randomness, ties broken by workId.
  */
-export const ALGORITHM_VERSION = "coldstart-v1";
-const MEDIUM_KO: Record<Medium, string> = { FILM: "영화", SERIES: "시리즈", BOOK: "책", ALBUM: "앨범", TRACK: "곡", PERFORMANCE: "공연", EXHIBITION: "전시" };
-const WEIGHTS = { S: 0.35, W: 0.25, C: 0.2, D: 0.1, N: 0.1 } as const;
 
 export interface Reason {
   type: "shared_theme" | "why_match" | "curation_context" | "cross_medium";
@@ -47,7 +47,7 @@ export interface Recommendation {
   coverTone: string | null;
   artwork: WorkView["artwork"];
   score: number;
-  scoreBreakdown: { semantic: number; why: number | null; theme: number | null; diversity: number; discovery: number };
+  scoreBreakdown: { semantic: number; why: number | null; theme: number | null; reason: number | null; diversity: number; discovery: number };
   matchedTags: string[];
   reasons: Reason[];
   provenance: "curated_metadata";
@@ -107,6 +107,8 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   const parsed = recommendationRequestSchema.safeParse(input);
   if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
   const req = parsed.data;
+  const model = await loadActiveModel(db);
+  const WEIGHTS = model.weights;
 
   const catalog = await allWorks(db);
   const byId = new Map(catalog.map((w) => [w.id, w]));
@@ -231,7 +233,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       coverTone: c.w.coverTone,
       artwork: c.w.artwork,
       score: round(score),
-      scoreBreakdown: { semantic: round(c.S), why: c.W === null ? null : round(c.W), theme: c.C === null ? null : round(c.C), diversity: round(D), discovery: round(c.N) },
+      scoreBreakdown: { semantic: round(c.S), why: c.W === null ? null : round(c.W), theme: c.C === null ? null : round(c.C), reason: null, diversity: round(D), discovery: round(c.N) },
       matchedTags: shared.map((s) => s.key),
       reasons,
       provenance: "curated_metadata",
@@ -245,13 +247,13 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   if (opts.log !== false && recs.length) {
     await db.insert(recommendationEvents).values(recs.map((r) => ({
       id: newId("rev"), userId: actor.userId, exhibitionId: req.exhibitionId ?? null, seedWorkIds: seedIds, candidateWorkId: r.workId,
-      score: r.score, scoreBreakdown: r.scoreBreakdown, modelVersion: ALGORITHM_VERSION, action: "EXPOSED" as const,
+      score: r.score, scoreBreakdown: r.scoreBreakdown, modelVersion: model.version, action: "EXPOSED" as const,
     })));
   }
 
   return {
     recommendations: recs,
-    algorithmVersion: ALGORITHM_VERSION,
+    algorithmVersion: model.version,
     fallbackUsed,
     excludedSeedIds: [...excluded],
     seeds: seeds.map((s) => ({ workId: s.id, title: s.title, medium: s.medium })),

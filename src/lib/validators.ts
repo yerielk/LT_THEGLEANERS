@@ -49,6 +49,7 @@ export const addItemSchema = z.object({
   curatorNote: plain(200).optional(),
   fromRecommendation: z.boolean().optional(),
   score: z.number().min(0).max(1).optional(),
+  modelVersion: z.string().max(64).optional(),
 });
 
 export const recommendationRequestSchema = z.object({

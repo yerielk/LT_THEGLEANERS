@@ -449,15 +449,16 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         exhibitionId: z.string().min(3).max(64),
         workId: z.string().min(3).max(64),
         note: z.string().max(200).optional().describe("Why the person loves it, in their words"),
+        modelVersion: z.string().max(64).optional().describe("algorithmVersion of the recommendation this work came from, if it did"),
         approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
       }),
       outputSchema: loose({ exhibitionId: z.string(), alreadyThere: z.boolean(), items: z.array(loose({ workId: z.string() })) }).or(loose({ error: loose({}) })),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ exhibitionId, workId, note, approvedByHuman }) =>
+    async ({ exhibitionId, workId, note, modelVersion, approvedByHuman }) =>
       run(actor, "add_to_exhibition", async () => {
         requireKeyAndApproval(actor, "add_to_exhibition", approvedByHuman);
-        const { exhibition, alreadyThere } = await addWorkToExhibition(exhibitionId, { workId, note }, actor);
+        const { exhibition, alreadyThere } = await addWorkToExhibition(exhibitionId, { workId, note, modelVersion }, actor);
         const data = { ...exhibitionOut(exhibition), alreadyThere, addedWorkId: workId };
         return { data, target: ["exhibition", exhibitionId], summary: { workId, alreadyThere, items: data.items.length } };
       }),
