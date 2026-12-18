@@ -8,13 +8,27 @@ import { authClient } from "@/lib/auth-client";
  */
 export function OAuthLogin() {
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   return (
-    <button type="button" className="btn" disabled={busy} onClick={async () => {
-      setBusy(true);
-      await authClient.signIn.social({ provider: "kakao" });
-    }}>
-      카카오로 로그인
-    </button>
+    <div>
+      <button type="button" className="btn" disabled={busy} onClick={async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          const res = await authClient.signIn.social({ provider: "kakao" });
+          if (res?.error) {
+            setBusy(false);
+            setError(res.error.message ?? "로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.");
+          }
+        } catch {
+          setBusy(false);
+          setError("로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        }
+      }}>
+        카카오로 로그인
+      </button>
+      {error && <p className="lede" role="alert">{error}</p>}
+    </div>
   );
 }
 
@@ -25,14 +39,19 @@ export function OAuthConsent() {
   const answer = async (accept: boolean) => {
     setBusy(true);
     setError(null);
-    const res = await authClient.oauth2.consent({ accept });
-    const url = (res.data as { url?: string } | null)?.url;
-    if (url) {
-      window.location.href = url;
-      return;
+    try {
+      const res = await authClient.oauth2.consent({ accept });
+      const url = (res.data as { url?: string } | null)?.url;
+      if (url) {
+        window.location.href = url;
+        return;
+      }
+      setBusy(false);
+      setError(res.error?.message ?? "요청을 처리하지 못했어요. 앱에서 연결을 다시 시작해 주세요.");
+    } catch {
+      setBusy(false);
+      setError("요청을 처리하지 못했어요. 앱에서 연결을 다시 시작해 주세요.");
     }
-    setBusy(false);
-    setError(res.error?.message ?? "요청을 처리하지 못했어요. 앱에서 연결을 다시 시작해 주세요.");
   };
   return (
     <div>

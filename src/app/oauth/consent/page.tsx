@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Allow access", robots: { index: fals
 const SCOPES: Record<string, string> = {
   openid: "내가 누구인지 확인하기",
   profile: "내 이름과 프로필 사진 보기",
-  offline_access: "다시 묻지 않고 연결 유지하기 (연결은 언제든 끊을 수 있어요)",
+  offline_access: "다시 묻지 않고 연결 유지하기 (앱에서 언제든 연결을 끊을 수 있어요)",
 };
 
 /**
@@ -30,8 +30,12 @@ export default async function OAuthConsentPage({ searchParams }: { searchParams:
   const clientId = one(q.client_id);
   const client = clientId ? await auth.api.getOAuthClientPublic({ query: { client_id: clientId }, headers: h }).catch(() => null) : null;
   const appName = client?.client_name || "이름 없는 앱";
+  const requestedRedirect = one(q.redirect_uri);
+  const allowedRedirect = requestedRedirect && client?.redirect_uris?.includes(requestedRedirect)
+    ? requestedRedirect
+    : (client?.redirect_uris?.[0] ?? "");
   const redirectHost = (() => {
-    try { return new URL(one(q.redirect_uri) || client?.redirect_uris?.[0] || "").host; } catch { return null; }
+    try { return new URL(allowedRedirect).host; } catch { return null; }
   })();
   const scopes = one(q.scope).split(" ").filter(Boolean);
 
