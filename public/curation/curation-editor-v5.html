@@ -246,7 +246,7 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .pgx-row button{min-width:24px;padding:2px 6px;color:var(--ink)}
 .pgx-row button:hover{text-decoration:underline;text-underline-offset:3px}
 .addtile{display:flex;align-items:center;justify-content:center;min-height:88px;border:1px dashed var(--line2);border-radius:0;font-size:12.5px;color:var(--mute);cursor:pointer;text-align:center;padding:10px}
-.addtile:hover,.addtile.drag{border-color:var(--ink);color:var(--ink)}
+.addtile:hover,.addtile.drag,.d-sec.drag .addtile{border-color:var(--ink);color:var(--ink)}
 .addtile:focus-within{outline:2px solid var(--ink)}
 .ul{display:block;width:100%;border:0;border-bottom:1px solid var(--line2);background:transparent;padding:6px 0 8px;font:400 14px/1.4 var(--sans);outline:none;min-height:36px}
 .ul:focus{border-bottom-color:var(--ink)}
@@ -997,7 +997,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var med = Object.keys(MEDIUM).map(function (k) { return '<option value="' + k + '"' + (w.medium === k ? ' selected' : '') + '>' + MEDIUM[k] + '</option>'; }).join('');
     return '<div class="d-h"><span class="cap" id="d-num">' + pad(i + 1) + ' / ' + pad(S.works.length) + '</span><h2 class="d-title ' + hk(w.title) + '" id="d-title">' + esc(w.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-lay">Layout</span><div class="lay" role="radiogroup" aria-labelledby="lab-lay">' + lay + '</div><p class="hint">' + esc(layHint) + '</p></section>' +
-      '<section class="d-sec"><span class="cap">Scenes</span><div class="sc">' + scenes + ghost + '<label class="addtile" data-drop>+ 장면 추가<input type="file" accept="image/*" multiple class="sr" data-scenes></label></div><p class="hint">작품 속 장면이나 직접 찍은 사진. 비율은 그대로 써요. 그리드에 놓은 사진은 작품 다음 사진 페이지에 놓여요.</p>' + lost + '</section>' + photoGridSection(w) +
+      '<section class="d-sec" data-drop><span class="cap">Scenes</span><div class="sc">' + scenes + ghost + '<label class="addtile">+ 사진 추가<br>여러 장 한 번에<input type="file" accept="image/*" multiple class="sr" data-scenes></label></div><p class="hint">사진을 이 칸으로 끌어오거나 복사해서 붙여넣어도 돼요. 비율은 그대로 쓰고, 사진을 넣으면 표지는 작게 곁에 남아요. 그리드에 놓은 사진은 작품 다음 사진 페이지에 놓여요.</p>' + lost + '</section>' + photoGridSection(w) +
       '<section class="d-sec"><span class="cap">Emphasis</span><label class="chk"><input type="checkbox" data-f="featured"' + (w.featured ? ' checked' : '') + '>이 작품을 크게 보여주기</label>' + (S.template === 'the-spread' ? '<p class="hint">THE SPREAD에서는 이 설정을 사용하지 않아요.</p>' : '') + '</section>' +
       '<section class="d-sec"><span class="cap">Writing</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '아직 쓴 글이 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 이어 쓰기</button></p></section>' +
       '<section class="d-sec"><span class="cap">Work</span><div class="fl">' +
@@ -1564,6 +1564,13 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     document.execCommand('insertText', false, text.replace(/\r/g, ''));
   });
   document.addEventListener('drop', function (e) { if (e.target.closest && e.target.closest('[data-rich]')) e.preventDefault(); });
+  /* an image pasted anywhere outside a text field becomes a photo of the selected work */
+  document.addEventListener('paste', function (e) {
+    var t = e.target; if (t.closest && t.closest('[data-rich],input,textarea,[contenteditable]')) return;
+    var files = [].slice.call((e.clipboardData && e.clipboardData.files) || []).filter(function (f) { return /^image\//.test(f.type); });
+    if (!files.length || !selWork()) return;
+    e.preventDefault(); addScenes(selWork(), files);
+  });
 
   /* single-line fields: execCommand keeps the native undo stack and IME state; setRangeText is the fallback */
   function insertText(ta, start, end, text, s2, e2) {

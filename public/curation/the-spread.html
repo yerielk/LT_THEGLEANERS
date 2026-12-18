@@ -107,21 +107,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wk-h .ti.t1,.wk-h .ti.t2{font-size:var(--tb)}
 .wk-h .ti.t3,.wk-h .ti.t4,.wk-h .ti.t5{font-size:calc(var(--tb) * .6);line-height:1.08}
 .wk-st{margin-top:32px}
-.wk-st .sg{grid-column:1/13;height:var(--sth);box-sizing:border-box;padding:32px;background:var(--tint);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.wk-st .sg .cvw{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.wk-st .sg{grid-column:1/13;height:var(--sth);display:flex;align-items:flex-end;justify-content:flex-start;overflow:hidden}
+.wk-st .sg .cvw{display:flex;align-items:flex-end;justify-content:flex-start;width:100%;height:100%}
 .wk-st .sg .cv{box-shadow:none}
 .k-full{--sth:min(64svh,680px)}
+.k-full.cvr .wk-st .sg{grid-column:4/13}
 .k-plate{--sth:min(76svh,800px)}.k-plate .wk-st .sg{grid-column:4/13}
 .k-page,.k-inset{--sth:min(52svh,520px)}.k-page .wk-st .sg,.k-inset .wk-st .sg{grid-column:4/10}
 .wk-b{margin-top:48px;grid-template-rows:auto 1fr;row-gap:24px;align-items:start}
 .wk-why{grid-column:1/4;grid-row:1;font-family:var(--kr);font-size:clamp(17px,1.35vw,20px);line-height:1.6;letter-spacing:-.01em;color:var(--ink);text-wrap:pretty}
-.wk-b>.meta{grid-column:1/4;grid-row:2}
-.wk-b.solo>.meta{grid-row:1}
 .wk-t{grid-column:4/10;grid-row:1/3;min-width:0}
 .wk-t .tx{column-count:1;column-width:auto;column-rule:0;max-width:none;font-size:clamp(14px,1.05vw,16px);line-height:1.9}
 .wk-t .pull{text-align:left;margin:32px 0;max-width:none}
-.wk-t .tf{margin:32px 0;height:min(48svh,480px);background:var(--tint);display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
-.wk-t .tf .cvw{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.wk-t .tf{margin:32px 0;height:min(48svh,480px);display:flex;align-items:flex-start;justify-content:flex-start}
+.wk-t .tf .cvw{display:flex;align-items:flex-start;justify-content:flex-start;width:100%;height:100%}
+/* once the author adds photos the cover stays, small, above the colophon */
+.wk-side{grid-column:1/4;grid-row:2;display:flex;flex-direction:column;gap:24px;min-width:0}
+.wk-b.solo>.wk-side{grid-row:1}
+.wk-cv{display:block;width:96px;cursor:zoom-in}
+.wk-cv .cv{box-shadow:none}
 .wk-t>.tx+.tx{margin-top:.9em}
 .wk-t>:first-child{margin-top:0}
 /* quote: the line takes the stage's place; head and reading row stay where they are */
@@ -160,11 +164,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:900px){
   .open{display:flex;flex-direction:column;align-items:flex-start;gap:40px;padding-top:100px}
   .o-pv{display:none}.o-ct{width:100%}
-  .wk-k,.wk-h .ti,.wk-st .sg,.k-plate .wk-st .sg,.k-page .wk-st .sg,.k-inset .wk-st .sg,.wk-q blockquote{grid-column:1/13}
+  .wk-k,.wk-h .ti,.wk-st .sg,.k-full.cvr .wk-st .sg,.k-plate .wk-st .sg,.k-page .wk-st .sg,.k-inset .wk-st .sg,.wk-q blockquote{grid-column:1/13}
   .wk-k{flex-direction:row;flex-wrap:wrap;gap:4px 12px;margin-bottom:16px}
   .k-full,.k-plate,.k-page,.k-inset{--sth:min(56svh,480px)}
   .wk-b{display:flex;flex-direction:column;gap:32px}
-  .wk-b>.meta{order:3}
+  .wk-side{order:3}
   #app .wk-t .tx p{text-align:left}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
@@ -220,7 +224,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
      are set inside the note's column, so the row never changes shape. */
   function body(it, o) {
     o = o || {};
-    var paras = textOf(it), figs = L.media(it).slice(1).map(function (_, k) { return '<div class="tf">' + pic(it, k + 1, 'calc(min(48svh,480px) - 48px)') + '</div>'; });
+    var paras = textOf(it), figs = L.media(it).slice(1).map(function (_, k) { return '<div class="tf">' + pic(it, k + 1, 'min(48svh,480px)') + '</div>'; });
     var q = !o.noQuote && it.quote ? '<p class="pull ' + (L.hk(it.quote) ? '' : 'lat') + '">' + L.rich(it.quote) + '</p>' : '';
     var out = [], qAt = Math.min(it.quoteAt || 0, paras.length), step = figs.length ? Math.max(1, Math.ceil(paras.length / (figs.length + 1))) : 0, f = 0;
     paras.forEach(function (p, k) {
@@ -232,12 +236,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     while (f < figs.length) out.push(figs[f++]);
     var why = it.reason ? '<p class="wk-why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</p>' : '';
     var txt = out.length ? '<div class="wk-t">' + out.join('') + '</div>' : '';
-    return '<div class="wk-b' + (why ? '' : ' solo') + '" data-r="up" data-d="120ms">' + why + txt + meta(it) + '</div>';
+    var small = it.scenes.length && it.cover.src ? '<a class="wk-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '96px', ch: '96px' }) + '</a>' : '';
+    return '<div class="wk-b' + (why ? '' : ' solo') + '" data-r="up" data-d="120ms">' + why + txt + '<div class="wk-side">' + small + meta(it) + '</div></div>';
   }
   function page(cls) {
     return function (it, i, pl, ex) {
-      return frame(it, i, pl, ex, 'wk ' + cls, head(it, i, ex.items.length) +
-        '<div class="wk-st" data-r="up" data-d="60ms"><div class="sg">' + pic(it, 0, 'calc(var(--sth) - 64px)') + '</div></div>' + body(it));
+      return frame(it, i, pl, ex, 'wk ' + cls + (L.media(it)[0].isCover ? ' cvr' : ''), head(it, i, ex.items.length) +
+        '<div class="wk-st" data-r="up" data-d="60ms"><div class="sg">' + pic(it, 0, 'var(--sth)') + '</div></div>' + body(it));
     };
   }
 
@@ -319,6 +324,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       app.addEventListener('click', function (e) {
         var t = e.target.closest('[data-lb]');
         if (t) { e.preventDefault(); var x = t.getAttribute('data-lb').split(':'); lbShow(+x[0], +x[1]); return; }
+        var c = e.target.closest('[data-lbc]');
+        if (c) { e.preventDefault(); var w = items[+c.getAttribute('data-lbc')]; lbImg.src = w.cover.src; lbImg.alt = w.title; lbc.textContent = w.title; cur = null; lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; return; }
         if (e.target.closest('[data-index]')) document.getElementById('after').scrollIntoView({ behavior: L.reduced ? 'auto' : 'smooth' });
         if (e.target.closest('[data-lbx]') || e.target === lb) lbClose();
         if (e.target.closest('[data-lbp]') && cur) lbShow(cur.w, cur.k - 1);

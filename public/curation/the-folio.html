@@ -57,9 +57,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .op .sub{margin-top:24px;max-width:var(--measure);font-family:var(--kr);font-size:clamp(16px,1.3vw,19px);line-height:1.7;color:var(--mute)}
 .op .by{margin-top:32px;font:400 13px/1.5 var(--sans);color:var(--mute)}
 /* the works as a grid of equal tiles: every cover sits in the same square, whatever its shape */
+.toc{margin-top:clamp(48px,8svh,80px);border-top:1px solid var(--ink)}
+.toc a{display:grid;grid-template-columns:8rem 3ch minmax(0,1fr) minmax(0,14rem);column-gap:24px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--rule);transition:padding .35s var(--ease)}
+.toc a:hover{padding-left:8px}
+.toc .m{font:600 10.5px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.toc .n{font:400 13px/1 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums}
+.toc .t{font:400 clamp(20px,1.8vw,26px)/1.2 var(--serif);overflow-wrap:anywhere}
+.toc .t.hk{font-family:var(--kr);font-weight:500;font-size:clamp(17px,1.5vw,21px)}
+.toc .c{font:400 13px/1.4 var(--sans);color:var(--mute);text-align:right}
 .tiles{margin-top:clamp(48px,8svh,80px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
 .tile{display:block}
-.tile .sq{aspect-ratio:1;background:var(--tint);display:flex;align-items:center;justify-content:center;padding:12%;transition:transform .5s var(--ease)}
+.tile .sq{aspect-ratio:1;display:flex;align-items:flex-end;justify-content:flex-start;transition:transform .5s var(--ease)}
 .tile .sq .cv{box-shadow:none}
 .tile:hover .sq{transform:translateY(-4px)}
 .tile .tt{margin-top:12px;font:500 14px/1.35 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -69,13 +77,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pj{padding:clamp(96px,14svh,136px) 0 clamp(64px,10svh,96px);border-top:1px solid var(--rule)}
 .pj-k{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 12px/1.4 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums}
 .pj-k b{color:var(--ink);font-weight:600}
-.pj h2{margin-top:16px;font-family:var(--serif);font-weight:400;font-size:clamp(40px,4.6vw,72px);line-height:1.02;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+.pj-hd{margin-top:16px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);column-gap:24px;row-gap:24px;align-items:start}
+.pj-spec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font:400 12.5px/1.5 var(--sans);padding-top:8px}
+.pj-spec dt{font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:10.5px;padding-top:2px}
+.pj-spec dd{color:var(--mute)}
+.pj-spec dd.why{font-family:var(--kr);font-size:15px;line-height:1.6;color:var(--ink)}
+.pj-cv{display:block;width:88px;margin-bottom:8px;grid-column:1/3;cursor:zoom-in}
+.pj-cv .cv{box-shadow:none}
+.pj h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,4.6vw,72px);line-height:1.02;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
 .pj h2.sm{font-size:clamp(30px,3.2vw,48px);line-height:1.1}
 .pj h2.hk{font-family:var(--kr);font-weight:600;letter-spacing:-.04em;line-height:1.18}
-.pj-why{margin-top:16px;max-width:var(--measure);font-family:var(--kr);font-size:clamp(17px,1.4vw,21px);line-height:1.6;letter-spacing:-.01em;color:var(--ink)}
 .pj-media{margin-top:clamp(32px,5svh,48px);display:flex;flex-direction:column;gap:16px}
-.fr{display:flex;align-items:center;justify-content:center;background:var(--tint);cursor:zoom-in;overflow:hidden}
-.fr.sq{height:min(72svh,720px);padding:48px}
+.fr{display:flex;align-items:flex-start;justify-content:flex-start;cursor:zoom-in;overflow:hidden}
+.fr.sq{height:min(64svh,640px)}
 .fr.wide{aspect-ratio:var(--ar)}
 .fr.wide .cv{width:100%!important}
 .fr .cv{box-shadow:none;transition:transform .7s var(--ease)}
@@ -107,7 +121,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .rail{display:none}
   .col{grid-column:1/13}
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-  .fr.sq{height:min(60svh,480px);padding:24px}
+  .fr.sq{height:auto;max-height:none}
+  .fr.sq .cv{width:100%!important}
+  .pj-hd{grid-template-columns:minmax(0,1fr)}
+  .toc a{grid-template-columns:3ch minmax(0,1fr)}.toc .m,.toc .c{display:none}
   .pj-tx p{text-align:left}
 }
 @media (prefers-reduced-motion:reduce){.rail a,.tile .sq,.fr .cv,.lb{transition:none!important}}
@@ -144,7 +161,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
      in a box of fixed height, so a cover and a still never push the writing to a different place. */
   function frameFor(it, m, k) {
     var ar = m.ar || it.cover.ar || 1;
-    var fig = m.isCover ? L.cover(it, { ch: 'calc(min(72svh,720px) - 96px)', cw: '100%' }) : L.figure(m, it.title, { ch: 'calc(min(72svh,720px) - 96px)', cw: '100%' });
+    var fig = m.isCover ? L.cover(it, { ch: 'min(64svh,640px)', cw: '100%' }) : L.figure(m, it.title, { ch: 'min(64svh,640px)', cw: '100%' });
     if (!m.isCover && ar >= 1.3) return '<a class="fr wide" style="--ar:' + Math.min(ar, 2.4).toFixed(3) + '" data-lb="' + it.index + ':' + k + '">' + L.figure(m, it.title, { ch: '100vh', cw: '100%' }) + '</a>';
     return '<a class="fr sq" data-lb="' + it.index + ':' + k + '">' + fig + '</a>';
   }
@@ -161,6 +178,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     }
     return '<dl class="meta">' + r.map(function (x) { return '<span class="row"><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></span>'; }).join('') + '</dl>';
   }
+  /* the spec block beside the title, as a portfolio project lists type, year and tools. Once the author adds
+     photos the cover stays here, small. */
+  function spec(it) {
+    var r = [['Type', E(L.mediumLabel(it))]];
+    if (it.year) r.push(['Year', E(it.year)]);
+    if (it.creator) r.push(['By', E(it.creator)]);
+    var small = it.scenes.length && it.cover.src ? '<a class="pj-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '88px', ch: '88px' }) + '</a>' : '';
+    return '<dl class="pj-spec">' + small + r.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') +
+      (it.reason ? '<dt>Why</dt><dd class="why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</dd>' : '') + '</dl>';
+  }
   function project(it, i, n) {
     var paras = it.paras.slice();
     if (it.reason && paras[0] === it.reason) paras.shift();
@@ -168,9 +195,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var tx = paras.length || it.quote ? '<div class="pj-tx" data-r="up">' + L.bodyHTML(view) + '</div>' : '';
     var media = L.media(it).map(function (m, k) { return frameFor(it, m, k); }).join('');
     return '<section class="pj" id="s-' + i + '" data-i="' + i + '" data-spread="folio" style="' + L.themeStyle(it) + '">' +
-      '<p class="pj-k" data-r="up"><b>' + pad(i + 1) + ' / ' + pad(n) + '</b><span>' + E(L.mediumLabel(it)) + (it.year ? ', ' + E(it.year) : '') + '</span>' + (it.creator ? '<span>' + E(it.creator) + '</span>' : '') + '</p>' +
-      '<h2 class="ti ' + (L.vlen(it.title) > 24 ? 'sm ' : '') + L.hk(it.title) + '" data-r="up">' + E(it.title) + '</h2>' +
-      (it.reason ? '<p class="pj-why ' + L.hk(it.reason) + '" data-r="up">' + L.rich(it.reason) + '</p>' : '') +
+      '<p class="pj-k" data-r="up"><b>' + pad(i + 1) + ' / ' + pad(n) + '</b></p>' +
+      '<div class="pj-hd" data-r="up"><h2 class="ti ' + (L.vlen(it.title) > 24 ? 'sm ' : '') + L.hk(it.title) + '">' + E(it.title) + '</h2>' + spec(it) + '</div>' +
       '<div class="pj-media" data-r="up">' + media + '</div>' + tx + '<div data-r="up">' + meta(it) + '</div></section>';
   }
 
@@ -186,7 +212,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         '<section class="op" id="top" data-spread="opening"><p class="k" data-r="up">Curation</p><h1 class="' + L.hk(ex.title) + '" data-r="up">' + E(ex.title) + '</h1>' +
         (ex.subtitle ? '<p class="sub" data-r="up">' + L.rich(ex.subtitle) + '</p>' : '') +
         '<p class="by" data-r="up">' + (ex.curator ? 'Curated by ' + E(ex.curator) + ' / ' : '') + n + (n === 1 ? ' work' : ' works') + '</p>' +
-        '<div class="tiles" data-r="up">' + items.map(tile).join('') + '</div></section>' +
+        '<nav class="toc" data-r="up" aria-label="Contents">' + items.map(function (it, i) { return '<a href="#s-' + i + '"><span class="m">' + E(L.mediumLabel(it)) + '</span><span class="n">' + pad(i + 1) + '</span><span class="t ' + L.hk(it.title) + '">' + E(it.title) + '</span><span class="c">' + E(it.creator) + '</span></a>'; }).join('') + '</nav></section>' +
         items.map(function (it, i) { return project(it, i, n); }).join('') +
         '<section class="end" id="after" data-spread="index"><h3>All works</h3><div class="tiles">' + items.map(tile).join('') + '</div>' +
         '<div class="foot"><a class="brand" href="#top">Lecta</a><span>Made with Lecta</span></div></section></div></div>' +
@@ -212,6 +238,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden';
           return;
         }
+        var c = e.target.closest('[data-lbc]');
+        if (c) { e.preventDefault(); var w = items[+c.getAttribute('data-lbc')]; lbImg.src = w.cover.src; lbImg.alt = w.title; lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; return; }
         if (e.target.closest('[data-lbx]') || e.target === lb) lbClose();
       });
       function onKey(e) { if (e.key === 'Escape') lbClose(); }
