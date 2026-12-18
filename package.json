@@ -19,6 +19,7 @@
     "catalog:refresh": "tsx scripts/refresh-works.ts",
     "catalog:dedupe": "tsx scripts/dedupe-works.ts",
     "tags:backfill": "tsx scripts/backfill-tags.ts",
+    "reasons:embed": "tsx scripts/embed-reasons.ts",
     "palettes:extract": "tsx scripts/extract-palettes.ts",
     "ch:up": "docker compose --profile analytics up -d --wait clickhouse",
     "ch:load": "tsx scripts/clickhouse-load.ts",
@@ -32,6 +33,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
+    "@huggingface/transformers": "^3.8.1",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "better-auth": "^1.7.14",
