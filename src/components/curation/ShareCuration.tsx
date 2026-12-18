@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DEFAULT_SLIDE_OPTIONS, SLIDE_RATIOS, slidePlan, slideQuery, type SlideCompose, type SlideLayout, type SlideOptions, type SlideRatio, type SlideTheme } from "@/lib/curation/slide-plan";
 import { storedZip } from "@/lib/zip";
+import { Check, Share } from "lucide-react";
 
 /**
  * Share a curation. "링크 복사" copies the address (a pasted link shows the cover as its preview, from the page's Open
  * Graph tags). "이미지로 공유" saves the cover, or the cover and its works as a carousel, as pictures for Instagram,
  * blogs and chats: on a phone they go to the share sheet, on a computer they download. Websites cannot post to
- * Instagram for someone, so the person posts the pictures themselves.
+ * Instagram for someone, so the person posts the pictures themselves. The trigger is the export icon beside like and save.
  */
 export function ShareCuration({ id, title, isDraft, works }: { id: string; title: string; isDraft: boolean; works: number }) {
   const [menu, setMenu] = useState(false);
@@ -32,8 +33,9 @@ export function ShareCuration({ id, title, isDraft, works }: { id: string; title
 
   return (
     <span className="share-menu" ref={wrap}>
-      <button type="button" className="btn-ghost" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-        {copied === "copied" ? (isDraft ? "복사됨 (비공개 초안)" : "링크 복사됨") : copied === "failed" ? "복사 실패" : "Share"}
+      <button type="button" className={`icon-action${copied !== "idle" ? " show-tip" : ""}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}
+        aria-label={copied === "idle" ? "공유" : undefined} data-tip={copied === "copied" ? (isDraft ? "복사됨 (비공개)" : "링크 복사됨") : copied === "failed" ? "복사 실패" : "공유"}>
+        {copied === "copied" ? <Check size={20} strokeWidth={1.6} aria-hidden /> : <Share size={20} strokeWidth={1.6} aria-hidden />}
       </button>
       {menu && (
         <span className="share-menu-pop" role="menu">

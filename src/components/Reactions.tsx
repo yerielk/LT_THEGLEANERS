@@ -1,12 +1,16 @@
 "use client";
 import { useState } from "react";
-import { Heart } from "lucide-react";
+import { Bookmark, Heart } from "lucide-react";
 import { SaveControl } from "@/components/SaveControl";
 
 type State = { liked: boolean; saved: boolean; likes: number; canReact: boolean };
 
 /** Like and save buttons for a work or a curation. A like feeds taste; a save keeps it on the person's shelf. */
-export function Reactions({ targetType, targetId, initial }: { targetType: "WORK" | "CURATION"; targetId: string; initial: State }) {
+/**
+ * `variant="icon"` draws bare icons (heart with its count, bookmark) to sit beside other icon actions such as share;
+ * the label shows as a caption on hover.
+ */
+export function Reactions({ targetType, targetId, initial, variant = "button" }: { targetType: "WORK" | "CURATION"; targetId: string; initial: State; variant?: "button" | "icon" }) {
   const [state, setState] = useState(initial);
   const [busy, setBusy] = useState<"like" | "save" | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -29,6 +33,19 @@ export function Reactions({ targetType, targetId, initial }: { targetType: "WORK
       setBusy(null);
     }
   }
+
+  if (variant === "icon") return (
+    <span className="reactions reactions-icon">
+      <button type="button" className="icon-action" aria-pressed={state.liked} disabled={busy === "like"} onClick={() => send("like")} aria-label={state.liked ? "좋아요 취소" : "좋아요"} data-tip={state.liked ? "좋아요 취소" : "좋아요"}>
+        <Heart size={20} strokeWidth={1.6} aria-hidden />{state.likes > 0 && <span className="icon-action-count">{state.likes}</span>}
+      </button>
+      <SaveControl targetType={targetType} targetId={targetId} initialSaved={state.saved} canSave={state.canReact} className="icon-action" allowMove onSavedChange={(saved) => setState((s) => ({ ...s, saved }))}
+        ariaLabel={(saved) => saved ? "보관 해제" : "보관하기"} tip={(saved) => saved ? "보관됨" : "보관"}>
+        <Bookmark size={20} strokeWidth={1.6} aria-hidden />
+      </SaveControl>
+      {note && <span className="reaction-note" role="status">{note}</span>}
+    </span>
+  );
 
   return (
     <span className="reactions">

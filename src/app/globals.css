@@ -1098,13 +1098,42 @@ code.url { overflow-wrap: anywhere; }
 .home-works .rooms-head { margin-bottom: 0; }
 
 /* who can open a curation: public / link only / private. Text toggles, the current one underlined */
-.visibility-control { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.visibility-control button { padding: 4px 0; font: 500 13px/1.4 var(--sans); color: var(--grey); background: none; border: 0; cursor: pointer; transition: color .2s var(--ease); }
-.visibility-control button:hover { color: var(--ink); }
-.visibility-control button.on { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.visibility-control button:disabled { cursor: progress; }
-.visibility-control .visibility-hint { flex-basis: 100%; margin: 0; }
-@media (min-width: 900px) { .visibility-control .visibility-hint { flex-basis: auto; margin-left: 8px; } }
+/* visibility: one short trigger (icon, label, chevron); the three choices and what they mean open in a small menu */
+.visibility-control { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.visibility-trigger { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 14px/1 var(--sans); cursor: pointer; }
+.visibility-trigger .visibility-chevron { color: var(--grey); transition: transform .2s var(--ease); }
+.visibility-trigger[aria-expanded="true"] .visibility-chevron { transform: rotate(180deg); }
+.visibility-trigger:hover span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.visibility-trigger:disabled { cursor: progress; opacity: .6; }
+.visibility-menu { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; display: grid; width: 264px; padding: 8px; border: 1px solid var(--hair); background: var(--wall); }
+.visibility-option { display: grid; grid-template-columns: 16px 1fr; gap: 16px; align-items: start; padding: 8px; border: 0; background: none; color: var(--grey); text-align: left; cursor: pointer; }
+.visibility-option svg { margin-top: 2px; }
+.visibility-option b { display: block; font: 500 14px/1.4 var(--sans); }
+.visibility-option small { display: block; font-size: 12px; line-height: 1.5; color: var(--grey); }
+.visibility-option:hover { background: var(--soft); color: var(--ink); }
+.visibility-option[aria-checked="true"] { color: var(--ink); }
+.visibility-option[aria-checked="true"] b { font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.visibility-error { margin: 0; }
+/* the share dialog's two-choice toggle keeps the old text-switch look */
+.share-images-row .visibility-control { gap: 16px; }
+.share-images-row .visibility-control button { padding: 4px 0; font: 500 13px/1.4 var(--sans); color: var(--grey); background: none; border: 0; cursor: pointer; transition: color .2s var(--ease); }
+.share-images-row .visibility-control button:hover { color: var(--ink); }
+.share-images-row .visibility-control button.on { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* icon actions: bare 20px line icons, label as a caption on hover */
+.curation-reader-actions .curation-reader-edit { display: inline-flex; align-items: center; gap: 8px; }
+.reactions-icon { gap: 8px; }
+.icon-action { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; height: 40px; padding: 0 8px; border: 0; background: none; color: var(--ink); font: 500 13px/1 var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; transition: color .2s var(--ease); }
+.icon-action svg { transition: transform .2s var(--ease); }
+.icon-action:hover svg { transform: translateY(-1px); }
+.icon-action[aria-pressed="true"] svg { fill: currentColor; }
+.icon-action:disabled { opacity: .5; }
+.icon-action[data-tip]::after { content: attr(data-tip); position: absolute; top: 100%; left: 50%; translate: -50% 0; padding-top: 4px; color: var(--grey); font: 500 11px/1 var(--sans); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.icon-action[data-tip]:hover::after, .icon-action[data-tip]:focus-visible::after, .icon-action.show-tip::after { opacity: 1; }
+.icon-action[aria-expanded="true"]::after { opacity: 0; }
+.curation-reader-edit .save-control-move { display: inline-grid; place-items: center; width: 32px; height: 40px; color: var(--grey); background: none; border: 0; }
+.curation-reader-edit .save-control-move:hover { color: var(--ink); }
+@media (max-width: 600px) { .curation-reader-actions { gap: 8px 12px; } .curation-reader-actions .curation-reader-edit, .curation-reader-actions .reactions-icon { gap: 0; } .curation-reader-actions .icon-action { min-width: 36px; padding: 0 4px; } }
 
 /* curation cards: a small copy of the curation's cover page (typographic, or the author's photo) */
 .curation-cover.curation-mag { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 1; padding: 6%; border: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 5cqw; font-family: "Archivo", "MaruBuri", "Gowun Batang", serif; }
