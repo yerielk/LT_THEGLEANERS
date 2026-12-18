@@ -265,7 +265,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
         {content.works.length + content.curations.length ? (
           <div className="library-grid">
             {content.curations.map((ex) => <Link key={ex.id} href={`/exhibitions/${ex.id}`} className="shelf-item">
-              <CurationCover number={ex.number} title={ex.title} works={ex.items} />
+              <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} />
               <b>{curationDisplayTitle(ex.title)}</b><small>Curation / {ex.items.length} works</small>
             </Link>)}
             {content.works.map((work) => <Link key={work.id} href={`/works/${work.id}`} className="shelf-item" scroll={false} onClick={rememberLibraryPosition}>
