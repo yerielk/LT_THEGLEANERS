@@ -10,7 +10,7 @@ import { extractTagsFromText, resolveReasons, normalize, tagLabel, TAG_BY_KEY } 
 import type { Medium } from "../data/catalog";
 import { MEDIUM_KO } from "../media";
 import { loadActiveModel } from "./weights";
-import { closestReasonPair, cosineF64, loadReasonVectors, meanVector } from "./reason-vectors";
+import { closestReasonPair, loadReasonVectors, reasonScore, seedReasonVector } from "./reason-vectors";
 
 /**
  * Collection → Work recommendation that works with zero behavioural data.
@@ -24,8 +24,8 @@ import { closestReasonPair, cosineF64, loadReasonVectors, meanVector } from "./r
  *      Missing when no reasons are given.
  *   C  collection theme fit: overlap between tags found in the exhibition title/description/curator notes and the
  *      candidate's tags. Missing when that text yields no tags.
- *   R  reason similarity: cosine between the candidate's stored reason vector (what people wrote about it) and the
- *      mean of the seeds' reason vectors. Missing when no seed or the candidate has one (see reason-vectors.ts).
+ *   R  reason similarity: centred cosine between the candidate's stored reason vector (what people wrote about it)
+ *      and the mean of the seeds' reason vectors, scaled to [0, 1]. Missing when no seed or the candidate has one.
  *   D  diversity: 1 − max tag-cosine to works already picked in this result (greedy MMR); same-creator penalty.
  *   N  novelty: cross-medium bonus (candidate medium not among the seeds) and a penalty for repeating a seed creator.
  *
@@ -73,8 +73,8 @@ export interface RecommendationResult {
 type Vec = Map<string, number>;
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
-/** A quoted reason sentence must at least resemble the seed's; below this the echo is noise. */
-const WHY_ECHO_MIN = 0.45;
+/** Centred cosine a quoted pair of sentences must reach; below this the echo is noise (top ~0.5% of pairs on the editorial notes). */
+const WHY_ECHO_MIN = 0.3;
 const clipText = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 function tagVec(w: WorkView): Vec {
@@ -140,7 +140,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
 
   // what people wrote about the seeds, as one vector; null when none of them has a reason vector yet
   const reasonVectors = await loadReasonVectors(db);
-  const seedReasonVec = reasonVectors ? meanVector(seeds.map((s) => reasonVectors.byWork.get(s.id)).filter((v): v is Float64Array => !!v)) : null;
+  const seedReasonVec = reasonVectors ? seedReasonVector(reasonVectors, seedIds) : null;
 
   // seed profile: average tag vector, and which seed carries each tag most strongly (for evidence)
   const seedVec: Vec = new Map();
@@ -181,8 +181,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
     const S = 0.5 * cosine(vec, seedVec) + 0.5 * cosine(tfidf(docs.get(w.id)!, idf), queryVec);
     const W = whyTags.length ? whyTags.reduce((acc, t) => acc + (vec.get(t.key) ?? 0), 0) / whyTags.length : null;
     const C = collectionTags.length ? collectionTags.reduce((acc, t) => acc + (vec.get(t.key) ?? 0), 0) / collectionTags.length : null;
-    const candReasonVec = seedReasonVec ? reasonVectors!.byWork.get(w.id) : undefined;
-    const R = seedReasonVec && candReasonVec ? Math.max(0, cosineF64(seedReasonVec, candReasonVec)) : null;
+    const R = reasonVectors ? reasonScore(seedReasonVec, reasonVectors, w.id) : null;
     let N = seedMedia.has(w.medium) ? 0.4 : 1;
     if (seedCreators.has(normalize(w.creator))) N -= 0.3;
     return { w, vec, S, W, C, R, N: Math.max(0, N) };
@@ -216,7 +215,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
     const reasons: Reason[] = [];
     // the sentence someone wrote about this work that most resembles a sentence written about a seed
     if (c.R !== null && reasonVectors) {
-      const pair = await closestReasonPair(db, reasonVectors.model, seedIds, c.w.id);
+      const pair = await closestReasonPair(db, reasonVectors, seedIds, c.w.id);
       if (pair && pair.similarity >= WHY_ECHO_MIN) {
         reasons.push({
           type: "why_echo", evidenceWorkId: pair.seedWorkId, evidenceWorkTitle: pair.seedTitle, evidenceText: pair.candidateText,

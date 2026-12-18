@@ -4,7 +4,7 @@ import { freshDb, anon, demo } from "./helpers";
 import type { Db } from "../src/lib/db";
 import { exhibitionItems, exhibitions, reasonEmbeddings, works } from "../src/lib/schema";
 import { recommend } from "../src/lib/recommendation/engine";
-import { invalidateReasonVectorCache, loadReasonVectors, meanVector, cosineF64 } from "../src/lib/recommendation/reason-vectors";
+import { invalidateReasonVectorCache, loadReasonVectors, reasonScore, seedReasonVector } from "../src/lib/recommendation/reason-vectors";
 import { syncReasonEmbeddings } from "../src/lib/services/reason-embeddings";
 import { createExhibition } from "../src/lib/services/exhibitions";
 import { fakeEmbedder } from "./fakes/embedder";
@@ -46,10 +46,10 @@ describe("reason similarity (feature R)", () => {
     const r = await recommend({ exhibitionId: EX, limit: 5 }, anon, db, { log: false });
     const withR = r.recommendations.filter((x) => x.scoreBreakdown.reason !== null);
     expect(withR.length).toBeGreaterThan(0);
-    // R is the cosine between the candidate's vector and the seeds' mean vector, rounded like the other parts
+    // R is the centred cosine between the candidate's vector and the seeds' mean vector, scaled, rounded like the other parts
     const vectors = (await loadReasonVectors(db, { fresh: true }))!;
-    const seedMean = meanVector(r.seeds.map((s) => vectors.byWork.get(s.workId)).filter((v): v is Float64Array => !!v))!;
-    for (const x of withR) expect(x.scoreBreakdown.reason).toBeCloseTo(Math.max(0, cosineF64(seedMean, vectors.byWork.get(x.workId)!)), 3);
+    const seedVec = seedReasonVector(vectors, r.seeds.map((s) => s.workId));
+    for (const x of withR) expect(x.scoreBreakdown.reason).toBeCloseTo(reasonScore(seedVec, vectors, x.workId)!, 3);
     const echo = r.recommendations.flatMap((x) => x.reasons.filter((rr) => rr.type === "why_echo").map((rr) => ({ x, rr })));
     expect(echo.length).toBeGreaterThan(0);
     for (const { x, rr } of echo) {

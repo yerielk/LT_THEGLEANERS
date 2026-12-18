@@ -2,7 +2,8 @@ import { loadLocalModel } from "./local-model";
 
 export interface Embedder { model: string; embed(texts: string[]): Promise<number[][]>; }   // unit-normalised vectors, same length each
 
-export const DEFAULT_LOCAL_MODEL = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
+// multilingual-e5-small: Korean sentences stay apart after centring (see reason-vectors.ts); MiniLM clustered them around a few hub sentences
+export const DEFAULT_LOCAL_MODEL = "Xenova/multilingual-e5-small";
 
 export function normalise(v: number[]): number[] {
   const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0));
