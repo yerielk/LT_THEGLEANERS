@@ -18,6 +18,10 @@ export const user = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   isEditorial: boolean("is_editorial").notNull().default(false),
+  /** Editor ID shown as @handle on My rooms and the account page. Lower-case letters, digits and _; unique. */
+  handle: text("handle").unique(),
+  /** One line about the editor, shown on the account page. */
+  bio: text("bio"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -390,8 +394,18 @@ export const collections = pgTable("collections", {
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   isDefault: boolean("is_default").notNull().default(false),
+  /** Starred folders (at most three per person) stay in the My rooms tab row; null when not starred. */
+  pinnedAt: ts("pinned_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [index("collections_user_idx").on(t.userId)]);
+
+/** A profile photo the person uploaded, cropped to a square in the browser. Stored like curation assets. */
+export const userAvatars = pgTable("user_avatars", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+  mime: text("mime").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
 
 export const collectionItems = pgTable("collection_items", {
   collectionId: text("collection_id").notNull().references(() => collections.id, { onDelete: "cascade" }),

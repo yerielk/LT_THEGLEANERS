@@ -23,8 +23,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <head>
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-          {/* All fonts are SIL Open Font License: Instrument Serif, Instrument Sans, DM Serif Display, Archivo, IBM Plex Mono, Gowun Batang (Google Fonts), MaruBuri (Naver). */}
-          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=DM+Serif+Display&family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&family=Gowun+Batang:wght@400;700&display=swap" />
+          {/* All fonts are SIL Open Font License: Instrument Serif, Instrument Sans, DM Serif Display, Archivo, IBM Plex Mono, Gowun Batang, Cormorant Garamond (Google Fonts), MaruBuri (Naver). */}
+          <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=DM+Serif+Display&family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&family=Gowun+Batang:wght@400;700&family=Cormorant+Garamond:ital,wght@1,400;1,500&display=swap" />
           <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" />
         </head>
         <body>

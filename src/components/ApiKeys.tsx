@@ -38,7 +38,7 @@ export function ApiKeys() {
   }
 
   return (
-    <section style={{ marginTop: 72 }} aria-labelledby="keys-title">
+    <section className="api-keys" aria-labelledby="keys-title">
       <h2 id="keys-title" className="h3">MCP keys</h2>
       <p className="muted" style={{ fontSize: 14, maxWidth: "40em" }}>
         AI 에이전트가 내 이름으로 비공개 초안을 저장하려면 개인 키가 필요해요. 에이전트의 MCP 연결에 <code>Authorization: Bearer &lt;key&gt;</code>로 넣어 주세요. 쓰기마다 사람의 승인도 따로 필요해요.
