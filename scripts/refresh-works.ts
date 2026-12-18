@@ -4,9 +4,11 @@
  *
  *   npm run catalog:refresh                  # up to 2000 works, oldest expiry first
  *   npm run catalog:refresh -- --limit 100
+ *   npm run catalog:refresh -- --missing-genres FILM,SERIES,ALBUM   # works of those media with no genres yet, expired or not
  */
 import { closeDb, databaseUrl } from "../src/lib/db";
-import { refreshExpiredWorks } from "../src/lib/services/external-works";
+import { refreshExpiredWorks, refreshMissingGenres } from "../src/lib/services/external-works";
+import { EXTERNAL_MEDIA, type ExternalMedium } from "../src/lib/external/types";
 import { loadEnv } from "./env";
 
 const args = process.argv.slice(2);
@@ -16,7 +18,16 @@ loadEnv();
 
 const url = new URL(databaseUrl());
 const started = Date.now();
-const { refreshed, failed } = await refreshExpiredWorks({ limit });
+const g = args.indexOf("--missing-genres");
+const media = g < 0 ? null : (args[g + 1] ?? "").split(",").map((m) => m.trim().toUpperCase()).filter(Boolean);
+const unknown = media?.filter((m) => !(EXTERNAL_MEDIA as readonly string[]).includes(m)) ?? [];
+if (media && (!media.length || unknown.length)) {
+  console.error(`[catalog:refresh] --missing-genres takes media from ${EXTERNAL_MEDIA.join(",")} (got "${args[g + 1] ?? ""}")`);
+  process.exit(2);
+}
+const { refreshed, failed } = media
+  ? await refreshMissingGenres({ media: media as ExternalMedium[], limit })
+  : await refreshExpiredWorks({ limit });
 // a work its source no longer answers for stays as it was and is tried again next run: not a failure of the job
-console.log(`[catalog:refresh] postgres://${url.hostname}:${url.port || 5432}${url.pathname}: ${refreshed} refreshed, ${failed} not answered by their source (${Math.round((Date.now() - started) / 1000)}s)`);
+console.log(`[catalog:refresh]${media ? ` missing genres ${media.join(",")}` : ""} postgres://${url.hostname}:${url.port || 5432}${url.pathname}: ${refreshed} refreshed, ${failed} not answered by their source (${Math.round((Date.now() - started) / 1000)}s)`);
 await closeDb();

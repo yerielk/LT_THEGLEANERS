@@ -5,14 +5,14 @@
  * from the request. Sources whose terms forbid keeping metadata get an expiry, and refreshExpiredWorks()
  * refetches those by id.
  */
-import { and, asc, eq, inArray, isNotNull, lte } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
 import { refreshInferredTags } from "./inferred-tags";
 import { paletteFromUrl } from "../curation/sample-palette";
 import { z } from "zod";
 import { getDb, newId, type Db } from "../db";
 import { works } from "../schema";
 import { defaultProviders } from "../external/registry";
-import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, externalWorkSchema, type ExternalProvider, type ExternalWork } from "../external/types";
+import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, externalWorkSchema, type ExternalMedium, type ExternalProvider, type ExternalWork } from "../external/types";
 import { zodMessage } from "../validators";
 import type { Actor } from "./actor";
 import { LectaError } from "./errors";
@@ -155,6 +155,28 @@ export async function refreshExpiredWorks(deps: Deps & { limit?: number } = {}):
     .where(and(isNotNull(works.externalId), lte(works.metadataExpiresAt, now)))
     .orderBy(asc(works.metadataExpiresAt))
     .limit(deps.limit ?? 20);
+  return refetch(db, due, deps, now);
+}
+
+/**
+ * Refetches works of the given media that have no genres yet: those saved before genres were kept (TMDB films wait
+ * 90 days for their cache to expire, MusicBrainz works never expire). Each is looked up by its own id, so no work is
+ * added and none is left out, and their inferred tags are recomputed with the genres. Safe to repeat: a work its source
+ * gives no genres stays empty and is simply asked again next time.
+ */
+export async function refreshMissingGenres(deps: Deps & { media: ExternalMedium[]; limit?: number }): Promise<{ refreshed: number; failed: number }> {
+  const db = deps.db ?? getDb();
+  const now = (deps.now ?? (() => new Date()))();
+  const due = await db
+    .select()
+    .from(works)
+    .where(and(isNotNull(works.externalId), inArray(works.medium, deps.media), or(sql`${works.genres} is null`, sql`jsonb_array_length(${works.genres}) = 0`)))
+    .orderBy(asc(works.createdAt), asc(works.id))
+    .limit(deps.limit ?? 20);
+  return refetch(db, due, deps, now);
+}
+
+async function refetch(db: Db, due: (typeof works.$inferSelect)[], deps: Deps, now: Date): Promise<{ refreshed: number; failed: number }> {
   const out = { refreshed: 0, failed: 0 };
   const refreshed: string[] = [];
   for (const row of due) {
