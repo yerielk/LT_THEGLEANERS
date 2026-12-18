@@ -88,7 +88,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sc-immerse{min-height:100svh;overflow:hidden;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:end;padding:120px var(--pad) clamp(30px,5vw,64px)}
 .sc-immerse .ph-bg{position:absolute;inset:0;z-index:0}
 .sc-immerse .ph-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.sc-immerse .ph-bg img.sc-immerse .ph-bg::after{content:"";position:absolute;inset:0;background:rgba(6,7,9,.4)}
+.sc-immerse .ph-bg::after{content:"";position:absolute;inset:0;background:rgba(6,7,9,.4)}
 .sc-immerse .im-tx{grid-column:1/9;position:relative;z-index:2}
 .sc-immerse .im-cv{grid-column:10/13;justify-self:end;position:relative;z-index:2}
 .sc-immerse .im-cv .cv{--ch:min(44svh,420px);--cw:100%}
@@ -201,7 +201,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         '<div class="sd-tx" data-r="' + (r ? 'left' : 'right') + '" data-d="120ms">' + eb(it, i) + title(it) + credit(it) + body(it, i) + L.workMeta(it) + '</div></section>';
     },
     immerse: function (it, i, pl) {
-      var bg = it.photo ? '<img referrerpolicy="no-referrer" src="' + E(it.photo.src) + '" alt="" aria-hidden="true">' : '';
+      /* without a photo of its own the cover fills the screen, so Full always reads as full */
+      var bgSrc = it.photo ? it.photo.src : it.cover.src;
+      var bg = bgSrc ? '<img referrerpolicy="no-referrer" src="' + E(bgSrc) + '" alt="" aria-hidden="true">' : '';
       return sec(it, i, pl) + '<div class="ph-bg">' + bg + '</div>' +
         '<div class="im-tx">' + R(eb(it, i), 'up') + R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it, i), 'up', 160) : '') + R(L.workMeta(it), 'up', 200) + '</div>' +
         '<div class="im-cv" data-r="up" data-d="200ms"><div class="par" data-par="0.07"><div data-open="' + i + '">' + L.cover(it, {}) + '</div></div></div></section>';
