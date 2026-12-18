@@ -23,6 +23,9 @@ Latin and Hangul are set differently on purpose. Latin keeps its faces; Hangul i
   Myeongjo) by default. `--kserif` and `--font-curation-kserif` are kept as names but resolve to Pretendard.
   The one opt-in: a curator who picks the serif pairing (editorial cover or Pages > serif) gets Gowun Batang with a
   serif Latin (Montagu Slab, Instrument Serif). It is never a default, and site chrome stays gothic.
+- A second opt-in: the search and swatch covers (cover styles `search`, `swatch`) set their Hangul title in Hahmlet
+  (Google Fonts, SIL OFL) with Bagnard for Latin runs and DINish labels, on the cover page, the card and the link
+  preview. The author picks these covers; nothing else on the site uses Hahmlet.
 - Italic Latin lines must not fake an italic on Hangul: `font-synthesis-style: none` is set on the root.
 - Myeongjo faces exist only as an author's own choice in the curation editor (L.FACES).
 - Long writing in templates is justified with hyphenation.

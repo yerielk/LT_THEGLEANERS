@@ -404,13 +404,14 @@
      set as one run of text with their covers inline (a rebus). Hovering a work dims the others and floats its
      cover in the lower right corner; two walls of covers turn slowly at the sides like a gallery's side walls.
      No shapes, no colour fields: colour comes only from the works' own pictures. */
-  L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo', 'custom'];
+  L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo', 'custom', 'search', 'swatch'];
   /* which cover a stored setting gives: none for 'template', the photo cover only when there is a photo */
   L.coverStyle = function (cp0) {
     if (cp0 && cp0.style === 'template') return null;
     var img = !!(cp0 && cp0.image && cp0.image.src);
     /* custom: a finished cover the author made elsewhere, shown as it is. Until it is uploaded, the typographic cover */
     if (cp0 && cp0.style === 'custom') return img ? 'custom' : 'type';
+    if (cp0 && (cp0.style === 'search' || cp0.style === 'swatch')) return cp0.style;
     if (cp0 && (cp0.style === 'editorial' || cp0.style === 'specimen' || cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
     return img ? 'photo' : 'type';
   };
@@ -621,6 +622,65 @@
       f('Bagnard', 'Bagnard.otf', 400, 'normal', 'opentype'), f('DINish', 'DINish-Regular.woff2'), f('DINish', 'DINish-Bold.woff2', 700), f('DINish Condensed', 'DINishCondensed-Bold.woff2', 700), f('Herbiflora', 'Herbiflora.ttf', 400, 'normal', 'truetype')].join('\n');
     document.head.appendChild(st);
   };
+  /* ---------- search and swatch covers ----------
+     The same card as on the site (CurationCover), set large in the middle of the page like a record sleeve on a
+     table: search is a quiet search field with the title typed in and a caret blinking in the cover colour; swatch is
+     a colour reference card, the chip on top and a band with the colour code, the title and the curator. White or
+     dark. The colour is the author's code, or the first Material colour recommended from the works. */
+  var HAHMLET = 'https://fonts.googleapis.com/css2?display=swap&family=Hahmlet:wght@300..800';
+  L.TITLE_STEPS = { search: [24, 20, 17, 14.5, 12.5, 11, 9.6, 8.4, 7.4], swatch: [15, 13, 11.2, 9.8, 8.6, 7.6, 6.8, 6, 5.4] };
+  /* the works' colours (hero first, then in order) as Material recommendations: [{hex, name}] */
+  L.recommendColours = function (items, hero) {
+    var sw = [], add = function (pal, k) { P.hydrate(pal || []).forEach(function (s) { s.weight *= k; sw.push(s); }); };
+    if (hero) add(hero.palette, 2);
+    items.slice(0, 12).forEach(function (it, i) { if (it !== hero) add(it.palette, 1 / (1 + i * 0.5)); });
+    return P.recommend(sw, 4);
+  };
+  /* Latin runs in a Hangul line get their own face (.lat) */
+  L.mixLatin = function (s) {
+    return String(s).split(/([A-Za-z0-9][A-Za-z0-9 .,'’&:()\-]*[A-Za-z0-9.)]|[A-Za-z0-9])/).map(function (x, i) { return i % 2 ? '<span class="lat">' + L.esc(x) + '</span>' : L.esc(x); }).join('');
+  };
+  L.caretColour = function (hex, dark) {
+    var n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255], y = P.luminance ? P.luminance(c) : 0;
+    var to = function (t, k) { return 'rgb(' + c.map(function (v) { return Math.round(v + (t - v) * k); }).join(',') + ')'; };
+    if (dark && y < 0.12) return to(255, 0.55);
+    if (!dark && y > 0.6) return to(0, 0.45);
+    return hex;
+  };
+  L.templateCover = function (ex, cp) {
+    L.loadFonts([HAHMLET, PRETENDARD]); L.lectaFaces();
+    var E = L.esc, tt = String(ex.title || 'Untitled'), n = ex.items.length, dark = cp.mode === 'dark', color = cp.color || '#455A64';
+    var count = n + (n === 1 ? ' work' : ' works');
+    var cur = ex.curator ? '<p class="cs-cur"><span class="cs-cb">Curated by</span>' + L.mixLatin(ex.curator) + '</p>' : '';
+    var sub = ex.subtitle ? '<p class="lc-tsub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '';
+    var card;
+    if (cp.style === 'search') {
+      card = '<div class="cs-card cc-search cs-' + cp.mode + '" style="--c:' + L.caretColour(color, dark) + '">' +
+        '<div class="cs-field" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="cs-q">Lecta</span><span class="cs-k">↵</span></div>' +
+        '<div class="cs-box"><h1 class="cs-ttl" data-steps="search">' + L.mixLatin(tt) + '<span class="cs-caret" aria-hidden="true"></span></h1></div>' +
+        '<p class="cs-res" aria-hidden="true"><span>Curation</span><span><b>' + n + '</b> ' + (n === 1 ? 'work' : 'works') + '</span></p>' + cur + '</div>';
+    } else {
+      var name = P.materialName(color);
+      card = '<div class="cs-card cc-swatch cs-' + cp.mode + '" style="--c:' + E(color) + '"><span class="cs-chip" aria-hidden="true"></span>' +
+        '<p class="cs-code" aria-hidden="true">LECTA ' + E(color.slice(1).toUpperCase()) + (name ? '<span>' + E(name) + '</span>' : '') + '</p>' +
+        '<div class="cs-box"><h1 class="cs-ttl" data-steps="swatch">' + L.mixLatin(tt) + '</h1></div>' + cur + '<p class="cs-n" aria-hidden="true">' + count + '</p></div>';
+    }
+    return '<section class="lc lc-tpl lc-tpl-' + cp.mode + '" id="lc-cover" data-spread="cover / ' + cp.style + '"><div class="lc-tcard" data-r="up">' + card + '</div>' + sub + '</section>';
+  };
+  /* the largest step of the card's scale at which the title fits its box, at most two lines per two words */
+  L.fitStep = function (root) {
+    [].forEach.call((root || document).querySelectorAll('.cs-ttl[data-steps]'), function (el) {
+      var box = el.parentNode, steps = L.TITLE_STEPS[el.getAttribute('data-steps')] || L.TITLE_STEPS.search;
+      if (!box.clientWidth) return;
+      var words = (el.textContent || '').trim().split(/\s+/).length, maxLines = Math.max(2, Math.ceil(words / 2));
+      for (var k = 0; k < steps.length; k++) {
+        el.style.setProperty('--fs', steps[k] + 'cqw');
+        var ok = el.scrollHeight <= box.clientHeight + 1 && el.scrollWidth <= box.clientWidth + 1;
+        if (ok && k < steps.length - 1) { var lines = Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)); if (lines > maxLines) ok = false; }
+        if (ok) return;
+      }
+    });
+  };
   var COVER_FONTS = 'https://fonts.googleapis.com/css2?display=swap&family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=IBM+Plex+Mono:wght@400;500';
   L.coverPage = function (ex) {
     var cp = ex.coverPage; if (!cp) return '';
@@ -635,6 +695,7 @@
       (ex.curator ? '<span class="tg">Curated by ' + E(ex.curator) + '</span>' : '') + '</div>';
     var sub = ex.subtitle ? '<p class="lc-sub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '';
     var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
+    if (cp.style === 'search' || cp.style === 'swatch') return L.templateCover(ex, cp);
     if (cp.style === 'custom' && src) {
       /* the author's own finished cover: the whole image on neutral paper, nothing laid over it.
          The title stays in the page for screen readers and search. */
@@ -693,7 +754,7 @@
   /* the cover's pointer behaviour: a hovered work floats its cover; titles refit when the window changes */
   L.coverWire = function (app) {
     var c = app.querySelector('#lc-cover'); if (!c) return;
-    var fit = function () { if (c.classList.contains('lc-sheet')) L.fitSheet(c); else if (c.classList.contains('lc-ed')) L.fitEditorial(c); else { L.fit(c); L.fitFill(c); } };
+    var fit = function () { if (c.classList.contains('lc-tpl')) L.fitStep(c); else if (c.classList.contains('lc-sheet')) L.fitSheet(c); else if (c.classList.contains('lc-ed')) L.fitEditorial(c); else { L.fit(c); L.fitFill(c); } };
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     setTimeout(fit, 600); setTimeout(fit, 1600);
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
@@ -829,7 +890,8 @@
     /* the curation's own cover page: a style, and optionally an image the author uploads */
     var cp0 = external ? ex0.coverPage : null, cst = external ? L.coverStyle(cp0) : null, cp = cst ? {
       style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, en: cp0 && cp0.en ? String(cp0.en) : '', tone: cp0 && cp0.tone ? String(cp0.tone) : '', image: (cst === 'photo' || cst === 'custom' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
-      palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null
+      palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null,
+      mode: cp0 && cp0.mode === 'dark' ? 'dark' : 'light', color: cp0 && /^#[0-9a-fA-F]{6}$/.test(cp0.color || '') ? String(cp0.color) : ''
     } : null;
     var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {
       if (r.img) cp.image.ar = clamp(r.img.naturalWidth / r.img.naturalHeight, 0.4, 2.6);
@@ -842,6 +904,7 @@
       var theme = P.buildCurationTheme(items, heroId, external && external.accentIndex != null ? external.accentIndex : state.accent);
       var hero = items.filter(function (i) { return i.id === heroId; })[0] || items[0];
       if (cp && (cp.style === 'typeset' || cp.style === 'collage')) cp.colors = L.coverColors(cp, items, hero);
+      if (cp && (cp.style === 'search' || cp.style === 'swatch') && !cp.color) cp.color = L.recommendColours(items, hero)[0].hex;
       return {
         title: String(ex0.title || '').trim() || 'Untitled', subtitle: ex0.subtitle || '', curator: ex0.curator || '', number: external && external.number ? external.number | 0 : (root.LECTA_NUMBER || 0),
         intro: ex0.intro ? String(ex0.intro).split(/\n{2,}/) : [],
@@ -909,7 +972,7 @@
         requestAnimationFrame(function () { app.classList.remove('is-loading'); });
         var tgt = root.opener || (root.parent !== root ? root.parent : null);
         if (L.feed && tgt) {
-          tgt.postMessage({ type: 'lecta:state', coverColors: ex.coverPage && ex.coverPage.colors || null, chips: ex.theme.chips, accentIndex: ex.theme.accentIndex, plan: L.planned || [], kinds: L.kinds || [], palettes: ex.items.map(function (i) { return { id: i.id, palette: i.palette, ar: i.cover.ar }; }) }, location.origin);
+          tgt.postMessage({ type: 'lecta:state', coverColors: ex.coverPage && ex.coverPage.colors || null, coverRecs: L.recommendColours(ex.items, ex.hero), chips: ex.theme.chips, accentIndex: ex.theme.accentIndex, plan: L.planned || [], kinds: L.kinds || [], palettes: ex.items.map(function (i) { return { id: i.id, palette: i.palette, ar: i.cover.ar }; }) }, location.origin);
         }
       });
     }

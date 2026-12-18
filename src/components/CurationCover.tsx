@@ -1,10 +1,53 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { wallFor } from "@/lib/design";
 import { coverTheme } from "@/lib/curation/cover-theme";
 import { WorkImage } from "./WorkImage";
 import type { CoverWork } from "./WorkCover";
 import { cardCover, type CoverLike } from "@/lib/curation/card-cover";
 import { CoverReceipt } from "./CoverReceipt";
+import { caretColour, colourLabel, recommendColours } from "@/lib/curation/material";
+import { TITLE_STEPS, fitTitle } from "@/lib/curation/title-fit";
+
+/** Latin runs inside a Hangul title are set in their own face (.lat); the Hangul stays as it is. */
+export function mixLatin(text: string) {
+  return text.split(/([A-Za-z0-9][A-Za-z0-9 .,'’&:()\-]*[A-Za-z0-9.)]|[A-Za-z0-9])/).map((part, i) =>
+    i % 2 ? <span key={i} className="lat">{part}</span> : part);
+}
+
+const SEARCH_ICON = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>;
+
+/**
+ * The search and swatch cards. Search: a quiet search field, the title typed in below it with a caret blinking in the
+ * cover colour, the result count and the curator at the foot. Swatch: a colour reference card, the chip on top and a
+ * band with the colour code and name, the title, the curator and the count. White or dark.
+ */
+function TemplateCard({ kind, mode, color, title, count, curator, cls, style, label, slip }: {
+  kind: "search" | "swatch"; mode: "light" | "dark"; color: string; title: string; count: number; curator?: string | null;
+  cls: string; style: CSSProperties; label: string; slip: ReactNode;
+}) {
+  const dark = mode === "dark";
+  const cur = curator ? <p className="cs-cur"><span className="cs-cb">Curated by</span>{mixLatin(curator)}</p> : null;
+  if (kind === "search") {
+    const fs = fitTitle(title, TITLE_STEPS.search, 84, 53, 0.12);
+    return <div className={`curation-cover curation-mag cc-search cs-${mode} ${cls}`} style={{ ...style, "--c": caretColour(color, dark), "--fs": `${fs}cqw` } as CSSProperties} role="img" aria-label={label}>
+      <div className="cs-field" aria-hidden>{SEARCH_ICON}<span className="cs-q">Lecta</span><span className="cs-k">↵</span></div>
+      <div className="cs-box"><span className="cs-ttl">{mixLatin(title)}<span className="cs-caret" aria-hidden /></span></div>
+      <p className="cs-res" aria-hidden><span>Curation</span><span><b>{count}</b> {count === 1 ? "work" : "works"}</span></p>
+      {cur}
+      {slip}
+    </div>;
+  }
+  const code = colourLabel(color);
+  const fs = fitTitle(title, TITLE_STEPS.swatch, 84, dark ? 26 : 23);
+  return <div className={`curation-cover curation-mag cc-swatch cs-${mode} ${cls}`} style={{ ...style, "--c": color, "--fs": `${fs}cqw` } as CSSProperties} role="img" aria-label={label}>
+    <span className="cs-chip" aria-hidden />
+    <p className="cs-code" aria-hidden>LECTA {code.hex.slice(1)}{code.name && <span>{code.name}</span>}</p>
+    <div className="cs-box"><span className="cs-ttl">{mixLatin(title)}</span></div>
+    {cur}
+    <p className="cs-n" aria-hidden>{count} {count === 1 ? "work" : "works"}</p>
+    {slip}
+  </div>;
+}
 
 export function curationDisplayTitle(title: string | null | undefined) {
   return typeof title === "string" && title.trim() && title.trim().toLowerCase() !== "undefined"
@@ -62,6 +105,11 @@ export function CurationCover({ number, title, works, cover, curator, receipt = 
     ? <CoverReceipt number={number} title={displayTitle} curator={curator} works={list.map((item) => item.work)} />
     : null;
   const cls = slip ? `${className} has-receipt`.trim() : className;
+  if (face.style === "search" || face.style === "swatch") {
+    const color = face.color ?? recommendColours([...("chips" in theme ? theme.chips : []), theme.hex])[0].hex;
+    return <TemplateCard kind={face.style} mode={face.mode ?? "light"} color={color} title={displayTitle} count={list.length}
+      curator={curator} cls={cls} style={style} label={label} slip={slip} />;
+  }
   if (face.style === "custom" && face.image) {
     // the author's own finished cover: shown whole, nothing laid over it
     return <div className={`curation-cover curation-mag cc-custom ${cls}`} style={style} role="img" aria-label={label}>

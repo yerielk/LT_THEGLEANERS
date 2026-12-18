@@ -338,6 +338,27 @@
     MAT.forEach(function (m) { m.shades.forEach(function (s) { var d = deltaE(lab, s.lab); if (d < bd) { bd = d; best = { hue: m.name, shade: s.shade, d: d }; } }); });
     return best;
   }
+  /* the search and swatch covers: up to four Material colours (50 to 900, no A shades) recommended from the works'
+     colours, most present first, one per hue. Keep in step with src/lib/curation/material.ts. */
+  function nearestPlain(lab) {
+    var best = null, bd = 1e9;
+    MAT.forEach(function (m) { m.shades.slice(0, 10).forEach(function (s) { var d = deltaE(lab, s.lab); if (d < bd) { bd = d; best = { hex: s.hex.toUpperCase(), name: m.name + ' ' + s.shade, hue: m.name }; } }); });
+    return best;
+  }
+  function recommend(swatches, max) {
+    var out = [], seen = {};
+    (swatches || []).slice().sort(function (a, b) { return b.weight - a.weight; }).forEach(function (s) {
+      if (out.length >= (max || 4)) return;
+      var m = nearestPlain(s.lab || rgbToLab(hexToRgb(s.hex))); if (!m || seen[m.hue]) return;
+      seen[m.hue] = 1; out.push({ hex: m.hex, name: m.name });
+    });
+    return out.length ? out : [{ hex: '#455A64', name: 'Blue Grey 700' }];
+  }
+  /* a colour code's Material name when it is exactly a Material swatch, else '' */
+  function materialName(hex) {
+    var m = nearestPlain(rgbToLab(hexToRgb(hex)));
+    return m && m.hex === String(hex).toUpperCase() ? m.name : '';
+  }
   /* the Material hue opposite a hue angle, for works with a single colour */
   var MAT_ANGLE = { Red: 4, Pink: 340, Purple: 291, 'Deep Purple': 262, Indigo: 231, Blue: 207, 'Light Blue': 199, Cyan: 187, Teal: 174, Green: 122, 'Light Green': 88, Lime: 66, Yellow: 54, Amber: 45, Orange: 36, 'Deep Orange': 14 };
   function oppositeHue(name, k) {
@@ -407,7 +428,7 @@
   root.LectaPalette = {
     extract: extract, fromPixels: swatchesFromPixels, pack: pack, hydrate: hydrate,
     buildWorkTheme: buildWorkTheme, buildCurationTheme: buildCurationTheme,
-    cssVars: cssVars, nameOf: nameOf, materialSet: materialSet, nearestMaterial: nearestMaterial, contrast: contrast, hexToRgb: hexToRgb, toHex: toHex,
+    cssVars: cssVars, nameOf: nameOf, materialSet: materialSet, nearestMaterial: nearestMaterial, recommend: recommend, luminance: luminance, materialName: materialName, nearestPlain: function (hex) { return nearestPlain(rgbToLab(hexToRgb(hex))); }, contrast: contrast, hexToRgb: hexToRgb, toHex: toHex,
     hsl: function (h, s, l) { return toHex(hslToRgb(h, s, l)); }, deltaE: deltaE, rgbToLab: rgbToLab
   };
 })(typeof window !== 'undefined' ? window : globalThis);

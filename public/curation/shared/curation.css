@@ -295,3 +295,42 @@ html{font-synthesis-style:none}
 .meta dd{margin:0}
 .meta a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .meta a:hover{text-decoration-thickness:2px}
+
+/* ---------- search and swatch covers (L.templateCover) ----------
+   The site's card set large in the middle of the page, like a record sleeve on a table. The page takes the card's
+   mode: white paper for the white card, near black for the dark one. Hangul title in Hahmlet (the author's opt-in for
+   these two covers), Latin in Bagnard, labels in DINish. --c is the cover colour. */
+.lc-tpl{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:64px 24px;background:#f4f3f0}
+.lc-tpl-dark{background:#0a0a0a;color:#f2f1ed}
+.lc-tcard{width:min(88vw,76svh,760px)}
+.lc-tsub{max-width:40em;margin:0;text-align:center;font:400 15px/1.6 'Pretendard Variable',Pretendard,sans-serif;color:inherit;opacity:.7}
+.cs-card { --pad: 8cqw; position: relative; display: block; width: 100%; aspect-ratio: 1; container-type: inline-size; overflow: hidden; padding: 0; background: var(--cs-bg); color: var(--cs-fg); font-family: "Pretendard Variable", Pretendard, sans-serif; }
+.cs-card.cs-light { --cs-bg: #fff; --cs-fg: #111; --cs-wk: #8a8882; --cs-hair: #e7e4df; box-shadow: inset 0 0 0 1px var(--cs-hair); }
+.cs-card.cs-dark { --cs-bg: #121212; --cs-fg: #f2f1ed; --cs-wk: #8f8d86; --cs-hair: #2b2b2a; }
+.cs-card .cs-box { position: absolute; left: var(--pad); right: var(--pad); overflow: hidden; }
+.cs-card .cs-ttl { display: block; font: 440 var(--fs)/1.14 "Hahmlet", "Pretendard Variable", Pretendard, serif; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.cs-card .cs-ttl .lat { font-family: "Bagnard", serif; font-size: 1.06em; letter-spacing: -.015em; }
+.cs-card .cs-cur { position: absolute; left: var(--pad); bottom: var(--pad); margin: 0; font: 450 2.9cqw/1.2 "Pretendard Variable", Pretendard, sans-serif; white-space: nowrap; overflow: hidden; max-width: 60cqw; text-overflow: ellipsis; }
+.cs-card .cs-cur .lat { font-family: "Karrik", sans-serif; font-size: 1.05em; }
+.cs-card .cs-cb { margin-right: 1.6cqw; font: 400 2.2cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-search .cs-field { position: absolute; left: var(--pad); right: var(--pad); top: var(--pad); height: 11cqw; display: flex; align-items: center; gap: 2.4cqw; border-bottom: .3cqw solid var(--cs-fg); }
+.cc-search .cs-field svg { flex: none; width: 4.2cqw; height: 4.2cqw; }
+.cc-search .cs-q { flex: 1; font: 400 2.4cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-search .cs-k { font: 400 2.2cqw/1 "DINish", sans-serif; color: var(--cs-wk); }
+.cc-search .cs-box { top: 26cqw; bottom: calc(var(--pad) + 13cqw); }
+.cc-search .cs-caret { display: inline-block; width: .05em; height: .92em; margin-left: .07em; vertical-align: -.12em; background: var(--c); animation: cs-blink 1.1s steps(1) infinite; }
+@keyframes cs-blink { 50% { opacity: 0; } }
+.cc-search .cs-res { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + 6.5cqw); margin: 0; display: flex; justify-content: space-between; padding-top: 2.6cqw; border-top: 1px solid var(--cs-hair); font: 400 2.2cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-search .cs-res b { font-weight: 700; color: var(--cs-fg); }
+.cc-swatch .cs-chip { position: absolute; left: 0; right: 0; top: 0; height: 50%; background: var(--c); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.cc-swatch.cs-light .cs-chip { left: 3.2cqw; right: 3.2cqw; top: 3.2cqw; }
+.cc-swatch .cs-code { position: absolute; left: var(--pad); top: calc(50% + 4.4cqw); margin: 0; font: 700 2.5cqw/1 "DINish", sans-serif; letter-spacing: .12em; }
+.cc-swatch .cs-code span { margin-left: 1.8cqw; font-weight: 400; letter-spacing: .06em; color: var(--cs-wk); }
+.cc-swatch .cs-box { top: calc(50% + 10.5cqw); bottom: calc(var(--pad) + 5.5cqw); }
+.cc-swatch.cs-light .cs-code { top: calc(50% + 7.4cqw); }
+.cc-swatch.cs-light .cs-box { top: calc(50% + 13.5cqw); }
+.cc-swatch .cs-n { position: absolute; right: var(--pad); bottom: var(--pad); margin: 0; font: 400 2.2cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-swatch:hover .cs-chip { transform: translateY(-1.5cqw); }
+@media (prefers-reduced-motion: reduce) { .cc-search .cs-caret { animation: none; } .cs-card :is(.cs-ttl, .cs-chip) { transition: none; } }
+.cs-card h1.cs-ttl { margin: 0; color: inherit; text-transform: none; }
+.cs-card.cc-search:hover .cs-ttl { transform: translateY(-1.5cqw); }
