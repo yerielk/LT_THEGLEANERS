@@ -130,6 +130,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* longer writing under a wide picture runs in two columns across 4 to 12 */
 .wk-t.two{grid-column:4/13;column-count:2;column-gap:48px}
 .wk-t.two>.tf,.wk-t.two>.pull{break-inside:avoid}
+/* full: the picture across the whole grid in a wide frame; colophon and note under it */
+.g-full .wk-p{grid-column:1/13;grid-row:1}
+.g-full .wide{display:block;aspect-ratio:16/9;max-height:72svh;width:100%;overflow:hidden;cursor:zoom-in;background:var(--tint)}
+.g-full .wide img{display:block;width:100%;height:100%;object-fit:cover}
+.g-full .wk-a{grid-row:2}
+.g-full .wk-t{grid-row:2;grid-column:4/13}
+.g-full .wk-t:not(.two){grid-column:4/10}
+/* plate: the picture alone on a tinted plate, as in a book's plate section; the note under it */
+.g-plate .wk-p{grid-column:4/13;grid-row:1}
+.g-plate .plate{display:flex;align-items:center;justify-content:center;padding:clamp(28px,5vw,72px);background:color-mix(in srgb,var(--field) 16%,#fff)}
+.g-plate .plate .cvw{display:flex;justify-content:center;width:100%}
+.g-plate .wk-t{grid-row:2;grid-column:4/13}
+.g-plate .wk-t:not(.two){grid-column:4/10}
+/* inset: the note leads and a small picture sits beside it at the right */
+.g-inset .wk-t{grid-row:1;grid-column:4/10}
+.g-inset .wk-t .tx{font-size:clamp(15px,1.15vw,17px)}
+.g-inset .wk-p{grid-row:1;grid-column:10/13;position:sticky;top:96px}
 /* quote: the line takes the stage's place; head and reading row stay where they are */
 .k-quote{background:var(--field);color:var(--on-field);--rule:color-mix(in srgb,var(--on-field) 30%,transparent)}
 .k-quote>.rl,.k-quote>.rr,.k-quote>.pn,.k-quote .wm{color:var(--on-field)}
@@ -171,6 +188,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .wk-g{display:flex;flex-direction:column;gap:32px}
   .wk-a{display:contents}
   .wk-p{order:0;width:100%}.wk-why{order:1}.wk-t{order:2}.wk-cv{order:3}.wk-g .meta{order:4}
+  .g-inset .wk-p{order:0;position:static;width:min(60%,280px)}
+  .g-plate .plate{padding:24px}
   #app .pgs.wk .wk-t .tx p{text-align:left}
   .wk-t.two{column-count:1}
   .arow{--cols:2!important}
@@ -191,10 +210,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   'use strict';
   var L = Lecta, P = LectaPalette, E = L.esc, pad = L.pad;
 
-  /* kinds are the shared vocabulary the editor offers: page, inset, full, plate, quote */
   /* kinds are the shared vocabulary the editor offers: page, inset, full, plate, quote. The automatic choice no
-     longer depends on how long the writing is, so a short note and a long one get the same page. Inset reads as
-     page: extra scenes sit inside the text column. */
+     longer depends on how long the writing is, so a short note and a long one get the same page. Each kind
+     arranges the same frame its own way, so picking one always changes the page:
+     page   picture from column 4 (the author can slide its width), the note beside or under it
+     full   the picture across the whole grid in a wide frame, the note under it in columns
+     plate  the picture alone on a tinted plate across 4 to 12, the note under it
+     inset  the note leads across 4 to 9, a small picture sits beside it on 10 to 12
+     quote  the author's line takes the picture's place */
   var TYPES = {
     full:  { kind: 'full',  fits: ['none', 'line', 'short', 'medium', 'long'], weight: 'sparse' },
     page:  { kind: 'page',  fits: ['none', 'line', 'short', 'medium', 'long'], weight: 'dense' },
@@ -232,10 +255,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       '<span>' + E(L.metaLine(it)) + '</span></p>' + title(it) + '</header>';
   }
   /* columns the picture spans when the author has not set it: the layout's own width */
-  var SPAN = { full: 9, plate: 7, page: 5, inset: 5 };
-  function span(it, kind) {
+  function span(it) {
     if (it.size) return Math.max(2, Math.min(9, it.size));
-    return SPAN[kind] || 5;
+    return 5;
+  }
+  /* full: the picture fills a wide frame across the grid, cropped to it */
+  function widePic(it) {
+    var m = L.media(it)[0]; if (!m || !m.src) return pic(it, 0);
+    return '<a class="wide" data-lb="' + it.index + ':0"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async" loading="lazy"></a>';
+  }
+  function platePic(it) {
+    var m = L.media(it)[0]; if (!m) return '';
+    var o = { ch: 'min(62svh,620px)', cw: '100%' };
+    return '<a class="cvw" data-lb="' + it.index + ':0">' + (m.isCover ? L.cover(it, o) : L.figure(m, it.title, o)) + '</a>';
   }
   /* the reading grid: reason, small cover and colophon on 1 to 3; picture from 4; the note beside or under it.
      Extra scenes and the author's quote are set inside the note's column. */
@@ -251,13 +283,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     });
     if (q && qAt >= paras.length) out.push(q);
     while (f < figs.length) out.push(figs[f++]);
-    var n = o.noPic ? 0 : span(it, kind), side = !o.noPic && n <= 5, long = paras.join('').length > 300;
-    var picHTML = o.noPic ? '' : '<div class="wk-p" style="grid-column:4 / span ' + n + '">' + pic(it, 0) + '</div>';
-    var txt = !out.length ? '' : side ? '<div class="wk-t side" style="grid-column:' + (4 + n) + ' / 13">' + out.join('') + '</div>' :
-      '<div class="wk-t' + (long ? ' two' : '') + (o.noPic ? ' side' : '') + '">' + out.join('') + '</div>';
+    var len = paras.join('').length, long = len > 300;
     var why = it.reason ? '<p class="wk-why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</p>' : '';
     var small = it.scenes.length && it.cover.src ? '<a class="wk-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '96px', ch: '96px' }) + '</a>' : '';
-    return '<div class="wk-g" data-r="up" data-d="60ms" data-n="' + n + '" data-len="' + paras.join('').length + '"' + (it.size ? '' : ' data-auto') + '><div class="wk-a">' + why + small + meta(it) + '</div>' + picHTML + txt + '</div>';
+    var aside = '<div class="wk-a">' + why + small + meta(it) + '</div>', body = out.join('');
+    /* full, plate and inset keep their own arrangement; only page is fitted to the screen and follows the slider */
+    if (kind === 'full' || kind === 'plate' || kind === 'inset') {
+      var lay = kind === 'full' ? '<div class="wk-p">' + widePic(it) + '</div>' + aside + (body ? '<div class="wk-t' + (long ? ' two' : '') + '">' + body + '</div>' : '') :
+        kind === 'plate' ? aside + '<div class="wk-p"><div class="plate">' + platePic(it) + '</div></div>' + (body ? '<div class="wk-t' + (long ? ' two' : '') + '">' + body + '</div>' : '') :
+        aside + (body ? '<div class="wk-t">' + body + '</div>' : '') + '<div class="wk-p">' + pic(it, 0) + '</div>';
+      return '<div class="wk-g g-' + kind + '" data-r="up" data-d="60ms">' + lay + '</div>';
+    }
+    var n = o.noPic ? 0 : span(it), side = !o.noPic && n <= 5;
+    var picHTML = o.noPic ? '' : '<div class="wk-p" style="grid-column:4 / span ' + n + '">' + pic(it, 0) + '</div>';
+    var txt = !out.length ? '' : side ? '<div class="wk-t side" style="grid-column:' + (4 + n) + ' / 13">' + body + '</div>' :
+      '<div class="wk-t' + (long ? ' two' : '') + (o.noPic ? ' side' : '') + '">' + body + '</div>';
+    return '<div class="wk-g" data-r="up" data-d="60ms" data-n="' + n + '" data-len="' + len + '"' + (it.size ? '' : ' data-auto') + '>' + aside + picHTML + txt + '</div>';
   }
   function page(kind) {
     return function (it, i, pl, ex) {

@@ -244,9 +244,9 @@ ol,ul{list-style:none}
         (hasBody(it) ? '<div class="ft" data-r="up" data-d="160ms">' + body(it) + '</div>' : '') + '</section>';
     },
     bleed: function (it, i, pl) {
-      var bg = it.photo
-        ? '<img referrerpolicy="no-referrer" src="' + E(it.photo.src) + '" alt="" aria-hidden="true">'
-        : '';
+      /* without a photo of its own the cover fills the page, so Full always reads as full */
+      var bgSrc = it.photo ? it.photo.src : it.cover.src;
+      var bg = bgSrc ? '<img referrerpolicy="no-referrer" src="' + E(bgSrc) + '" alt="" aria-hidden="true">' : '';
       return head(it, i, pl) + '<div class="bg">' + bg + '</div><div class="bl">' + eb(it, i) +
         '<div class="bt">' + R('<span class="med">' + E(L.metaLine(it)) + '</span>', 'up') + R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it), 'up', 160) : '') + R(L.workMeta(it), 'up', 200) + '</div>' +
         '<div class="bc" data-r="up" data-d="200ms">' + L.cover(it, { ch: 'min(44svh,420px)', cw: '100%', cls: 'sh-field' }) + '</div></div></section>';
