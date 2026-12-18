@@ -80,7 +80,7 @@
 /* contents: white space, the title large on the left, a table of contents on the right, the hovered work's cover
    between them. With an uploaded photo the photo fills the page behind and no cover is shown */
 .lc-contents{height:100svh;min-height:560px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter,24px);align-items:center;padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(32px,6svh,64px);background:#fff;color:#14171C}
-.lc-cl{grid-column:1/7;grid-row:1;align-self:stretch;min-width:0;display:grid;grid-template-rows:auto 1fr auto}
+.lc-cl{grid-column:1/6;grid-row:1;align-self:stretch;min-width:0;display:grid;grid-template-rows:auto 1fr auto}
 .lc-ceb{margin:0;display:flex;gap:24px;font:500 13px/1 var(--sans,var(--font-curation-sans));color:#757575}
 .lc-cmid{align-self:center;min-width:0}
 .lc .lc-ct{margin:0;min-width:0;font-family:var(--serif,var(--font-curation-display));font-weight:400;line-height:.92;letter-spacing:-.03em}
@@ -88,7 +88,7 @@
 .lc-csub{margin:24px 0 0;max-width:28em;font:400 clamp(15px,1.3vw,18px)/1.7 "Pretendard Variable","Pretendard",var(--sans,sans-serif);color:#757575;word-break:keep-all;text-wrap:balance}
 .lc-cby{margin:0;display:flex;gap:24px;font:400 13px/1.4 var(--sans,var(--font-curation-sans));color:#757575}
 .lc-cby .lc-by i{opacity:1}.lc-cby .lc-by b{color:#14171C}
-.lc-pv{grid-column:7/10;grid-row:1;position:relative;height:min(52svh,520px)}
+.lc-pv{grid-column:6/10;grid-row:1;position:relative;height:min(50svh,500px);margin:0 clamp(24px,3vw,56px)}
 .lc-pv figure{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s ease}
 .lc-pv figure.on{opacity:1}
 .lc-pv img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}

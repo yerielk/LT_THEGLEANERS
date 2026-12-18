@@ -770,7 +770,7 @@
          no cover is shown. */
       var capC = Math.max(3, Math.min(8, Math.floor(((root.innerWidth || 1200) < 760 ? 900 : (root.innerHeight || 800)) / 96) - 1));
       var listC = ex.items.slice(0, n > capC ? capC - 1 : capC);
-      var bxC = L.coverBox(0.46, 0.4);
+      var bxC = L.coverBox(0.38, 0.4);
       var lsC = L.coverLines(tt, { W: bxC.W, H: bxC.H, lh: hk ? 1.12 : 0.92, latin: 0.42, max: 5, cap: 220 });
       var rowsC = listC.map(function (it, i) {
         return '<a class="lc-ci" href="#s-' + i + '" data-ri="' + i + '"><span class="n">' + L.pad(i + 1) + '</span><span class="t ' + L.hk(it.title) + '">' + E(it.title) + '</span>' +
