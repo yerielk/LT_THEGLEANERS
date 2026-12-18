@@ -10,7 +10,9 @@ import { SEED_WORKS } from "../src/lib/data/catalog";
 import { curationManifestSchema } from "../src/lib/data/curation-manifest";
 
 type Ref = { id: string; title: string; medium: string; creator: string };
-type Source = { id: string; title: string; subtitle: string; curator: string; template: string; intro: string; works: [string, string, string][] };
+type Scene = { src: string; caption?: string; ar?: number };
+type WorkEntry = [string, string, string] | [string, string, string, Scene[]];
+type Source = { id: string; title: string; subtitle: string; curator: string; template: string; intro: string; works: WorkEntry[] };
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
@@ -37,7 +39,7 @@ function resolve(key: string): Ref {
 
 const curations = source.map((entry) => ({
   id: entry.id, title: entry.title, subtitle: entry.subtitle, curator: entry.curator, template: entry.template, description: entry.intro,
-  works: entry.works.map(([key, reason, note]) => ({ ...resolve(key), reason, note })),
+  works: entry.works.map(([key, reason, note, scenes]) => ({ ...resolve(key), reason, note, ...(scenes?.length ? { scenes } : {}) })),
 }));
 const manifest = curationManifestSchema.parse({ version: 2, curations, tagEvidence: previous.tagEvidence });
 fs.writeFileSync(path.join(root, manifestPath), JSON.stringify(manifest, null, 2) + "\n");

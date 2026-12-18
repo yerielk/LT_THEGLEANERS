@@ -228,7 +228,7 @@ export function CurationDiscovery({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active || requested.current) return;
     requested.current = true;
-    void fetch("/api/curation-discovery")
+    void fetch("/api/curation-discovery", { cache: "no-store" })
       .then(async (response) => {
         const body: unknown = await response.json();
         if (!response.ok || !isPayload(body)) throw new Error("Unable to load curation discovery");
@@ -243,7 +243,7 @@ export function CurationDiscovery({ active }: { active: boolean }) {
   const suggestedItems = payload.suggestedIds.map((id) => curationById.get(id)).filter((item): item is PopularCuration => !!item);
   return <div className="wrap curation-discovery">
     <CurationRow title="지금 많이 보는 큐레이션" items={expanded ? popularItems : popularItems.slice(0, 4)} onMore={() => setExpanded((value) => !value)}
-      moreLabel={expanded ? "접기" : "더보기"} hoverSupported={hoverSupported} listLayout={expanded} />
+      moreLabel={expanded ? "접기" : "전체보기"} hoverSupported={hoverSupported} listLayout={expanded} />
     <CurationRow title="취향에 맞을 만한 큐레이션" items={suggestedItems.slice(0, 12)} hoverSupported={hoverSupported} />
   </div>;
 }

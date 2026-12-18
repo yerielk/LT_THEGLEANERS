@@ -118,7 +118,7 @@ export async function seedDatabase(db: Db) {
           title: item.title, subtitle: item.subtitle, curator: item.curator, intro: item.description, template: item.template, accentIndex: null, coverPage: null, card: null, page: null, typography: null,
           items: item.works.map((work) => ({
             id: work.id, title: work.title, creator: work.creator, year: "", medium: work.medium.toLowerCase(),
-            reason: work.reason, note: work.note, layout: "" as const, featured: false, cover: null, scenes: [], palette: null,
+            reason: work.reason, note: work.note, layout: "" as const, featured: false, cover: null, scenes: work.scenes ?? [], palette: null,
           })),
         };
         if (!existingManifestById.has(item.id)) {

@@ -6,8 +6,17 @@ const workReference = z.object({
   medium: z.enum(["FILM", "SERIES", "BOOK", "ALBUM", "TRACK", "PERFORMANCE", "EXHIBITION"]),
   creator: z.string().max(200),
 });
-// A curation's own words about a work: one line of why, then the longer note.
-const curatedWork = workReference.extend({ reason: z.string().max(400).default(""), note: z.string().max(4000).default("") });
+const curatedScene = z.object({
+  src: z.string().max(2048).refine((s) => /^\/curation\/scenes\/[a-zA-Z0-9_-]+\.(?:webp|jpe?g|png)$/.test(s) || /^https:\/\//i.test(s), "invalid scene url"),
+  caption: z.string().max(120).default(""),
+  ar: z.number().positive().max(100).optional(),
+});
+// A curation's own words about a work: one line of why, then the longer note, plus optional scene photos.
+const curatedWork = workReference.extend({
+  reason: z.string().max(400).default(""),
+  note: z.string().max(4000).default(""),
+  scenes: z.array(curatedScene).max(4).default([]),
+});
 
 const curation = z.object({
   id: z.string().regex(/^ex_blog_[a-z0-9]+(?:_[a-z0-9]+)*$/),
