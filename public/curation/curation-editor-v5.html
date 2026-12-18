@@ -207,7 +207,8 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .cseg .seg,.cseg .segs{flex-wrap:wrap;gap:0 10px}
 .cseg .seg button,.cseg .segs button{font-size:12.5px;padding:6px 0}
 .cseg>.tfaces,.cseg>.tf{grid-column:1 / -1;margin-top:8px}
-.cseg>.csw,.cseg>.chex{grid-column:1 / -1}
+.cseg:has(>.csw){display:block}
+.cseg:has(>.csw)>.cseg-l{display:block;margin-bottom:8px}
 .cseg>.faces-more{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px}
 .seg button:hover{color:var(--ink)}
 .seg button.on{font-weight:600}
