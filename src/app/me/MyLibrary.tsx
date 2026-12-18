@@ -94,7 +94,6 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
     : active === "saved"
       ? { works: savedWorks, curations: savedCurations }
       : activeShelf ?? { works: [], curations: [] };
-  const itemCount = (shelf: Shelf) => shelf.works.length + shelf.curations.length;
 
   const inTabs = useMemo(() => tabFolders(library.shelves), [library.shelves]);
   // a folder opened from the list stays visible in the row while it is open
@@ -153,12 +152,12 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
     const pinned = !shelf.pinnedAt;
     setBusy(true); setStatus("");
     try {
-      const body = await api(`/api/me/collections/${shelf.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ pinned }) }, "별표를 바꾸지 못했어요.") as { starred: string[] };
+      const body = await api(`/api/me/collections/${shelf.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ pinned }) }, "즐겨찾기를 바꾸지 못했어요.") as { starred: string[] };
       // keep the server's order of stars: spread them a millisecond apart so the oldest stays first
       const base = Date.now() - body.starred.length;
       const order = new Map(body.starred.map((id, i) => [id, new Date(base + i).toISOString()]));
       setLibrary((state) => ({ ...state, shelves: state.shelves.map((s) => ({ ...s, pinnedAt: order.get(s.id) ?? null })) }));
-    } catch (error) { setStatus(error instanceof Error ? error.message : "별표를 바꾸지 못했어요."); }
+    } catch (error) { setStatus(error instanceof Error ? error.message : "즐겨찾기를 바꾸지 못했어요."); }
     finally { setBusy(false); }
   }
 
@@ -168,11 +167,11 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
   const folderRow = (shelf: Shelf) => (
     <li key={shelf.id}>
       <button type="button" className="lib-more-item" aria-current={active === `folder:${shelf.id}` ? "page" : undefined} onClick={() => open(`folder:${shelf.id}`)}>
-        <Folder size={15} strokeWidth={1.6} aria-hidden /><span className="lib-more-name">{shelf.name}</span><span className="lib-count">{itemCount(shelf)}</span>
+        <Folder size={15} strokeWidth={1.6} aria-hidden /><span className="lib-more-name">{shelf.name}</span>
       </button>
       {canManage && (
         <button type="button" className={`lib-star${shelf.pinnedAt ? " on" : ""}`} disabled={busy} aria-pressed={!!shelf.pinnedAt}
-          aria-label={shelf.pinnedAt ? `${shelf.name} 별표 빼기` : `${shelf.name} 별표하기`} title={shelf.pinnedAt ? "별표 빼기" : "별표하기"} onClick={() => void toggleStar(shelf)}>
+          aria-label={shelf.pinnedAt ? `${shelf.name} 즐겨찾기 해제` : `${shelf.name} 즐겨찾기`} title={shelf.pinnedAt ? "즐겨찾기 해제" : "즐겨찾기"} onClick={() => void toggleStar(shelf)}>
           <Star size={15} strokeWidth={1.5} fill={shelf.pinnedAt ? "currentColor" : "none"} aria-hidden />
         </button>
       )}
@@ -195,9 +194,9 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
             <span key={shelf.id} className="lib-folder">
               <button type="button" className="lib-tab" aria-current={active === `folder:${shelf.id}` ? "page" : undefined} onClick={() => open(`folder:${shelf.id}`)}>
                 {shelf.pinnedAt
-                  ? <Star size={13} strokeWidth={1.5} fill="currentColor" className="lib-mark" aria-label="별표한 폴더" />
+                  ? <Star size={13} strokeWidth={1.5} fill="currentColor" className="lib-mark" aria-label="즐겨찾기 폴더" />
                   : <Folder size={14} strokeWidth={1.6} className="lib-mark" aria-hidden />}
-                <span className="lib-tab-name">{shelf.name}</span><sup>{itemCount(shelf)}</sup>
+                <span className="lib-tab-name">{shelf.name}</span>
               </button>
               {canManage && active === `folder:${shelf.id}` && (
                 <button type="button" className="lib-tab-more" aria-label={`${shelf.name} 폴더 메뉴`} aria-expanded={menuFor === shelf.id} onClick={() => setMenuFor(menuFor === shelf.id ? null : shelf.id)}>
@@ -206,7 +205,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
               )}
               {menuFor === shelf.id && (
                 <span className="lib-menu" role="menu">
-                  <button type="button" role="menuitem" onClick={() => { setMenuFor(null); void toggleStar(shelf); }}>{shelf.pinnedAt ? "별표 빼기" : "별표하기"}</button>
+                  <button type="button" role="menuitem" onClick={() => { setMenuFor(null); void toggleStar(shelf); }}>{shelf.pinnedAt ? "즐겨찾기 해제" : "즐겨찾기"}</button>
                   <button type="button" role="menuitem" onClick={() => startRename(shelf)}>이름 바꾸기</button>
                   <button type="button" role="menuitem" disabled={shelf.isDefault || busy} onClick={() => void deleteFolder(shelf)}>
                     삭제{shelf.isDefault && <small>기본 폴더는 지울 수 없어요</small>}
@@ -223,10 +222,10 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
               {moreOpen && (
                 <div className="lib-more-pop">
                   <label className="lib-search"><Search size={15} strokeWidth={1.6} aria-hidden /><input value={query} placeholder="폴더 찾기" aria-label="폴더 찾기" autoFocus onChange={(event) => setQuery(event.target.value)} /></label>
-                  {starred.some(matches) && <><p className="lib-more-group"><span>별표 {starred.length} / {TAB_FOLDERS}</span></p><ul>{starred.filter(matches).map(folderRow)}</ul></>}
+                  {starred.some(matches) && <><p className="lib-more-group"><span>즐겨찾기 {starred.length} / {TAB_FOLDERS}</span></p><ul>{starred.filter(matches).map(folderRow)}</ul></>}
                   {others.some(matches) && <><p className="lib-more-group"><span>{starred.length ? "나머지" : "모든 폴더"} {others.length}개</span><span>최근 담은 순</span></p><ul>{others.filter(matches).map(folderRow)}</ul></>}
                   {!starred.some(matches) && !others.some(matches) && <p className="lib-more-empty">맞는 폴더가 없어요</p>}
-                  {canManage && starred.length >= TAB_FOLDERS && <p className="lib-more-note">별을 하나 더 누르면 &quot;{starred[0].name}&quot; 대신 들어가요</p>}
+                  {canManage && starred.length >= TAB_FOLDERS && <p className="lib-more-note">하나 더 즐겨찾기하면 &quot;{starred[0].name}&quot; 대신 들어가요</p>}
                 </div>
               )}
             </span>
