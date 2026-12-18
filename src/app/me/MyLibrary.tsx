@@ -183,16 +183,16 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
     <section className="my-library" aria-label="My Room sections">
       <nav ref={barRef} className="lib-bar" aria-label="My Room sections">
         <div className="lib-tabs">
-          <button type="button" className="lib-tab" aria-current={active === "curations" ? "page" : undefined} onClick={() => open("curations")}>Curations<sup>{curationCount}</sup></button>
-          <button type="button" className="lib-tab" aria-current={active === "liked" ? "page" : undefined} onClick={() => open("liked")}>Liked<sup>{library.liked.works.length + library.liked.curations.length}</sup></button>
-          <button type="button" className="lib-tab" aria-current={active === "saved" ? "page" : undefined} onClick={() => open("saved")}>Saved<sup>{savedWorks.length + savedCurations.length}</sup></button>
+          <button type="button" className="lib-tab" data-tour="library-tabs" aria-current={active === "curations" ? "page" : undefined} onClick={() => open("curations")}>Curations<sup>{curationCount}</sup></button>
+          <button type="button" className="lib-tab" data-tour="library-tabs" aria-current={active === "liked" ? "page" : undefined} onClick={() => open("liked")}>Liked<sup>{library.liked.works.length + library.liked.curations.length}</sup></button>
+          <button type="button" className="lib-tab" data-tour="library-tabs" aria-current={active === "saved" ? "page" : undefined} onClick={() => open("saved")}>Saved<sup>{savedWorks.length + savedCurations.length}</sup></button>
           {shownFolders.length > 0 && <span className="lib-gap" aria-hidden />}
           {shownFolders.map((shelf) => editing === shelf.id ? (
             <form key={shelf.id} className="lib-edit-form" onSubmit={(event) => { event.preventDefault(); void renameFolder(shelf.id); }}>
               <input value={editName} maxLength={40} aria-label="Folder name" autoFocus onChange={(event) => setEditName(event.target.value)} onBlur={() => void renameFolder(shelf.id)} onKeyDown={(event) => { if (event.key === "Escape") setEditing(null); }} />
             </form>
           ) : (
-            <span key={shelf.id} className="lib-folder">
+            <span key={shelf.id} className="lib-folder" data-tour="library-folders">
               <button type="button" className="lib-tab" aria-current={active === `folder:${shelf.id}` ? "page" : undefined} onClick={() => open(`folder:${shelf.id}`)}>
                 {shelf.pinnedAt
                   ? <Star size={13} strokeWidth={1.5} fill="currentColor" className="lib-mark" aria-label="즐겨찾기 폴더" />
@@ -216,7 +216,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
             </span>
           ))}
           {hiddenCount > 0 && (
-            <span className="lib-more">
+            <span className="lib-more" data-tour="library-folders">
               <button type="button" className="lib-more-btn" aria-expanded={moreOpen} onClick={() => { setMoreOpen((v) => !v); setMenuFor(null); }}>
                 폴더 {hiddenCount}개 더 <ChevronDown size={14} strokeWidth={1.6} aria-hidden />
               </button>
@@ -237,12 +237,12 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
               <button type="submit" disabled={busy || !newName.trim()}>Create</button>
             </form>
           ) : (
-            <button type="button" className="lib-new-btn" aria-label="New folder" title="New folder" onClick={() => { setCreating(true); setStatus(""); setMoreOpen(false); }}>
+            <button type="button" className="lib-new-btn" data-tour="library-folders" aria-label="New folder" title="New folder" onClick={() => { setCreating(true); setStatus(""); setMoreOpen(false); }}>
               <FolderPlus size={18} strokeWidth={1.6} aria-hidden />
             </button>
           ))}
         </div>
-        <Link className="btn btn-sm lib-create-curation" href="/exhibitions/new">Create a curation</Link>
+        <Link className="btn btn-sm lib-create-curation" data-tour="library-create" href="/exhibitions/new">Create a curation</Link>
       </nav>
       {status && <p className="library-status" role="status">{status}</p>}
 
@@ -255,7 +255,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
           </header>
           {draftCount ? draftsContent : <div className="library-empty"><p className="h3">임시저장한 큐레이션이 없어요</p></div>}
         </> : <>
-          {draftCount > 0 && <p className="library-drafts-line"><button type="button" className="lib-tab" onClick={() => setShowingDrafts(true)}>임시저장함<sup>{draftCount}</sup></button></p>}
+          {draftCount > 0 && <p className="library-drafts-line"><button type="button" className="lib-tab" data-tour="library-drafts" onClick={() => setShowingDrafts(true)}>임시저장함<sup>{draftCount}</sup></button></p>}
           {curationsContent}
         </>) : <>
         <header className="library-content-head">

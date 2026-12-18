@@ -41,13 +41,14 @@ function isPayload(value: unknown): value is Payload {
     Array.isArray(data.suggestedIds) && data.suggestedIds.every((id) => typeof id === "string");
 }
 
-function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onToggle, cardRef }: {
+function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onToggle, cardRef, tourTarget }: {
   item: PopularCuration;
   expanded: boolean;
   hoverSupported: boolean;
   listLayout: boolean;
   onToggle: () => void;
   cardRef: (element: HTMLElement | null) => void;
+  tourTarget?: string;
 }) {
   const face = <>
     <CurationCover number={item.number} title={item.title} works={item.items} cover={item.cover} curator={item.ownerName} className="curation-popular-cover" receipt={!listLayout} />
@@ -62,6 +63,7 @@ function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onTog
   return <article
     ref={cardRef}
     data-curation-id={item.id}
+    data-tour={tourTarget}
     className={`curation-popular-item${expanded ? " is-expanded" : ""}${listLayout ? " curation-search-card is-row-layout" : ""}`}
   >
     {hoverSupported || listLayout
@@ -81,13 +83,15 @@ function columnsForViewport() {
   return window.matchMedia("(max-width: 480px)").matches ? 2 : window.matchMedia("(max-width: 760px)").matches ? 3 : 4;
 }
 
-function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSupported = false, listLayout = false }: {
+function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSupported = false, listLayout = false, tourTarget }: {
   title: string;
   items: PopularCuration[];
   onMore?: () => void;
   moreLabel?: string;
   hoverSupported?: boolean;
   listLayout?: boolean;
+  /** Marks the first card as a stop of the spotlight tour. */
+  tourTarget?: string;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   // rows render only in the browser, so the first render can already use the viewport's column count
@@ -177,6 +181,7 @@ function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSuppo
               {rowItems.map((item) => <PopularCurationCard
                 item={item}
                 key={item.id}
+                tourTarget={item === items[0] ? tourTarget : undefined}
                 expanded={expandedId === item.id}
                 hoverSupported={hoverSupported}
                 listLayout={listLayout}
@@ -269,7 +274,7 @@ export function CurationDiscovery({ active }: { active: boolean }) {
   const suggestedItems = payload.suggestedIds.map((id) => curationById.get(id)).filter((item): item is PopularCuration => !!item);
   return <div className="wrap curation-discovery" ref={rootRef} onClickCapture={rememberCurationReturn}>
     <CurationRow title="지금 많이 보는 큐레이션" items={expanded ? popularItems : popularItems.slice(0, 4)} onMore={() => setExpanded((value) => !value)}
-      moreLabel={expanded ? "접기" : "전체보기"} hoverSupported={hoverSupported} listLayout={expanded} />
-    <CurationRow title="취향에 맞을 만한 큐레이션" items={suggestedItems.slice(0, 12)} hoverSupported={hoverSupported} />
+      moreLabel={expanded ? "접기" : "전체보기"} hoverSupported={hoverSupported} listLayout={expanded} tourTarget="curation-card" />
+    <CurationRow title="취향에 맞을 만한 큐레이션" items={suggestedItems.slice(0, 12)} hoverSupported={hoverSupported} tourTarget={popularItems.length ? undefined : "curation-card"} />
   </div>;
 }

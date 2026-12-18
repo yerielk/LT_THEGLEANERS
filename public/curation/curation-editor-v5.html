@@ -454,7 +454,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     <span class="status" id="saved" role="status" aria-live="polite">Draft</span>
     <a id="service-view" class="tx hide-phone" target="_top" hidden>View</a>
     <button class="tx" type="button" data-act="more" aria-haspopup="menu" aria-expanded="false" id="more-btn">More</button>
-    <button class="box" type="button" data-act="save">Save</button>
+    <button class="box" type="button" data-act="save" data-tour="editor-save">Save</button>
   </div>
 </header>
 
@@ -512,7 +512,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
 
 <dialog class="add" id="add" aria-labelledby="add-title">
   <div class="add-h"><h2 id="add-title">Add a work</h2><button class="tx" type="button" data-act="close-add">Close</button></div>
-  <input class="ul add-q" id="q" type="search" placeholder="제목이나 만든 사람으로 찾기" autocomplete="off" aria-label="Search works">
+  <input class="ul add-q" id="q" data-tour="editor-search" type="search" placeholder="제목이나 만든 사람으로 찾기" autocomplete="off" aria-label="Search works">
   <ul class="add-res" id="res"></ul>
   <div class="manual" id="manual" hidden>
     <div class="fl">
@@ -654,7 +654,9 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     setData: function (d) { load(d); S.initialSnapshot = dataFingerprint(); loadFrame(); S.writeStale = true; renderAll(); clearTimeout(saveTimer); saveTimer = 0; if (S.mode === 'write') { renderWrite(); } },
     onSave: null,
     /* v5 addition: the same reorder the drag UI uses, by stable id */
-    reorder: function (id, to) { return reorderTo(id, to, 'api'); }
+    reorder: function (id, to) { return reorderTo(id, to, 'api'); },
+    /* the first-visit tour, drawn by the parent page, asks for the part it explains next; null ends it */
+    showForTour: showForTour
   };
 
   /* ==========================================================================
@@ -703,7 +705,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       '<div class="w-meta" id="w-meta">' + metaHtml(w) + '</div>' +
       '<textarea class="w-title grow ' + hk(w.title) + '" data-f="title" data-oneline rows="1" maxlength="200" placeholder="작품 제목" aria-label="작품 제목"></textarea>' +
       '<label class="w-lab" for="w-reason">Why this work</label>' +
-      '<textarea id="w-reason" class="w-in grow" data-f="reason" data-oneline rows="1" maxlength="400" placeholder="왜 이 작품인가요? 한 문장이면 충분해요"></textarea>' +
+      '<textarea id="w-reason" data-tour="editor-reason" class="w-in grow" data-f="reason" data-oneline rows="1" maxlength="400" placeholder="왜 이 작품인가요? 한 문장이면 충분해요"></textarea>' +
       '<div class="fmt" role="toolbar" aria-label="Formatting" aria-controls="w-note"><label class="w-lab" for="w-note">Writing</label>' +
         '<button type="button" data-fmt="b" aria-label="굵게 (Cmd/Ctrl+B)" title="굵게 (Cmd/Ctrl+B)"><b>B</b></button>' +
         '<button type="button" data-fmt="i" aria-label="기울임 (Cmd/Ctrl+I)" title="기울임 (Cmd/Ctrl+I)"><i style="font-family:var(--serif);font-size:15px">I</i></button>' +
@@ -1136,8 +1138,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function detCover() {
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
-      '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen', 'contents'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + outerRows() + (['photo', 'custom', 'photoindex', 'typeset', 'collage', 'contents'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
+      '<section class="d-sec" data-tour="editor-design"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
+      '<section class="d-sec" data-tour="editor-design"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen', 'contents'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + outerRows() + (['photo', 'custom', 'photoindex', 'typeset', 'collage', 'contents'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Edit in Write</button></p></section>';
   }
@@ -1569,6 +1571,29 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     if (first) first.focus({ preventScroll: true });
   }
 
+  /* Brings a part on screen for the tour: opens the search, the first work's reason, or the template panel.
+     What was open before comes back for Save and at the end. Nothing here changes the curation itself. */
+  var beforeTour = null;
+  function showForTour(part) {
+    if (!beforeTour) { if (!part) return; beforeTour = { sel: S.sel, mode: S.mode, open: S.open }; }
+    if (dlg.open) { addOpener = null; dlg.close(); }
+    closeDrawers(true);
+    if (part === 'editor-search') openAdd();
+    else if (part === 'editor-reason') {
+      setMode('write');
+      if (!selWork() && S.works.length) select(S.works[0].id);
+    } else if (part === 'editor-design') {
+      S.open = Object.assign({}, S.open, { Template: true });
+      select('cover'); setMode('design'); renderDetails();
+      if (narrow()) document.body.classList.add('det-open');
+    } else {
+      S.open = beforeTour.open;
+      select(beforeTour.sel); setMode(beforeTour.mode); renderDetails();
+      if (!part) beforeTour = null;
+    }
+  }
+  function tellWorks() { if (SERVICE) window.parent.postMessage({ type: 'lecta:editor:works', count: S.works.length }, ORIGIN); }
+
   document.addEventListener('click', function (e) {
     var pick = e.target.closest('.pick[data-sel]');
     if (pick) { select(pick.getAttribute('data-sel')); return; }
@@ -1938,6 +1963,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     renderAll();
     var p = seqEl.querySelector('.row.on .pick'); if (p) { p.scrollIntoView({ block: 'nearest' }); }
     var title = $('#write [data-f="title"]'); if (S.mode === 'write' && title && !nw.title) title.focus();
+    tellWorks();
   }
   function addManual() {
     var v = {}; $$('#manual [data-m]').forEach(function (el) { v[el.getAttribute('data-m')] = el.value.trim(); });
@@ -2042,6 +2068,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
           if (ui) { if (ui.sel && (ui.sel === 'cover' || byId(ui.sel))) select(ui.sel); if (ui.mode === 'write' || ui.mode === 'design') setMode(ui.mode); }
         } catch (e) { }
         lockCatalogFields(); document.body.style.visibility = '';
+        tellWorks();
       },
       saved: function (id) {
         if (!SID) { SID = id; saveUi(); }

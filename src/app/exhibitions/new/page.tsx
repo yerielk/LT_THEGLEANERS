@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "New curation" };
 
 export default async function NewExhibitionPage() {
   const actor = await webActor();
-  return <CurationEditor canWrite={!!actor.userId} curator={actor.label} />;
+  return <CurationEditor canWrite={!!actor.userId} curator={actor.label} tourUserId={actor.userId ?? undefined} />;
 }

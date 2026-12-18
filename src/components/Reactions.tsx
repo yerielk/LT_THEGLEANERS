@@ -10,7 +10,7 @@ type State = { liked: boolean; saved: boolean; likes: number; canReact: boolean 
  * `variant="icon"` draws bare icons (heart with its count, bookmark) to sit beside other icon actions such as share;
  * the label shows as a caption on hover.
  */
-export function Reactions({ targetType, targetId, initial, variant = "button" }: { targetType: "WORK" | "CURATION"; targetId: string; initial: State; variant?: "button" | "icon" }) {
+export function Reactions({ targetType, targetId, initial, variant = "button", tourTarget }: { targetType: "WORK" | "CURATION"; targetId: string; initial: State; variant?: "button" | "icon"; tourTarget?: string }) {
   const [state, setState] = useState(initial);
   const [busy, setBusy] = useState<"like" | "save" | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export function Reactions({ targetType, targetId, initial, variant = "button" }:
 
   if (variant === "icon") return (
     <span className="reactions reactions-icon">
-      <button type="button" className="icon-action" aria-pressed={state.liked} disabled={busy === "like"} onClick={() => send("like")} aria-label={state.liked ? "좋아요 취소" : "좋아요"} data-tip={state.liked ? "좋아요 취소" : "좋아요"}>
+      <button type="button" className="icon-action" data-tour={tourTarget} aria-pressed={state.liked} disabled={busy === "like"} onClick={() => send("like")} aria-label={state.liked ? "좋아요 취소" : "좋아요"} data-tip={state.liked ? "좋아요 취소" : "좋아요"}>
         <Heart size={21} strokeWidth={1.55} aria-hidden />{state.likes > 0 && <span className="icon-action-count">{state.likes}</span>}
       </button>
       <SaveControl targetType={targetType} targetId={targetId} initialSaved={state.saved} canSave={state.canReact} className="icon-action" menuWhenSaved onSavedChange={(saved) => setState((s) => ({ ...s, saved }))}

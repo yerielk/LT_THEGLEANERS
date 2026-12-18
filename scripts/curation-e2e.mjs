@@ -1,10 +1,12 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { skipTours } from './e2e-tours.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const sharp = require('sharp');
 const browser = await chromium.launch({headless:true,executablePath:process.env.LECTA_E2E_CHROME||undefined,args:process.env.LECTA_E2E_CHROME?['--no-sandbox']:[]});
 const page = await browser.newPage({viewport:{width:1440,height:1000}});
+await skipTours(page);
 const errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 await page.route('**/api/external/search?**',route=>route.fulfill({json:{works:[],failedSources:[]}}));

@@ -204,14 +204,14 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
     <>
       <div className="wrap">
         <div className="toolbar" role="search">
-          <label className="search">
+          <label className="search" data-tour="search">
             <Search size={17} aria-hidden />
             <span className="sr-only">Search works</span>
             <input value={q} onChange={(e) => { animate.current = false; changeQuery(e.target.value); }}
               onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }} placeholder={mode === "curation" ? "큐레이션 제목, 담긴 작품, 분위기로 검색 / 퇴근길, Aftersun" : "제목, 창작자, 분위기로 검색 / memory, Ishiguro, 그리움"} />
             {q && <button type="button" onClick={() => changeQuery("")} aria-label="Clear search"><X size={16} /></button>}
           </label>
-          {mode === "works" && <div className="toggles" role="group" aria-label="Medium filters">
+          {mode === "works" && <div className="toggles" role="group" aria-label="Medium filters" data-tour="medium">
             {TAB_ORDER.map((m) => (
               <button key={m} type="button" className="toggle" aria-pressed={medium === m} onClick={() => pick(() => changeMedium(m))}>
                 {MEDIUM_PLURAL[m]}
@@ -282,7 +282,7 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
           </div>
         ) : works.length === 0 ? null : (
           <div className="catalog" style={{ opacity: state === "loading" ? 0.6 : 1, transition: "opacity .25s" }}>
-            {works.map((w) => <DiscoverWorkCard key={w.id} work={w} detailHref={detailHref(w.id)} tagLabels={tagLabels} activeTag={tag}
+            {works.map((w, i) => <DiscoverWorkCard key={w.id} work={w} tourTarget={i === 0 ? "work-card" : undefined} detailHref={detailHref(w.id)} tagLabels={tagLabels} activeTag={tag}
               reaction={reactions[w.id] ?? { liked: false, saved: false, likes: 0, canReact: false }}
               onSelect={(work, card) => {
                 if (card) selectionViewportAnchor.current = { card, top: card.getBoundingClientRect().top };

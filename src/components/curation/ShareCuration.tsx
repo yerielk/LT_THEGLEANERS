@@ -33,7 +33,7 @@ export function ShareCuration({ id, title, isDraft, works }: { id: string; title
 
   return (
     <span className="share-menu" ref={wrap}>
-      <button type="button" className={`icon-action${copied !== "idle" ? " show-tip" : ""}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}
+      <button type="button" data-tour="curation-share" className={`icon-action${copied !== "idle" ? " show-tip" : ""}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}
         aria-label={copied === "idle" ? "공유" : undefined} data-tip={copied === "copied" ? (isDraft ? "복사됨 (비공개)" : "링크 복사됨") : copied === "failed" ? "복사 실패" : "공유"}>
         {copied === "copied" ? <Check size={18} strokeWidth={1.7} aria-hidden /> : <Share size={18} strokeWidth={1.7} aria-hidden />}
       </button>

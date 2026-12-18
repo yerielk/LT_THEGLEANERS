@@ -5,6 +5,7 @@
  */
 import fs from "node:fs";
 import { createRequire } from "node:module";
+import { skipTours } from "./e2e-tours.mjs";
 
 // Playwright is optional: install it with `npm i -D playwright && npx playwright install chromium` on your machine.
 const require = createRequire(import.meta.url);
@@ -24,6 +25,7 @@ const browser = await chromium.launch();
 try {
   for (const [label, viewport] of [["desktop", { width: 1440, height: 900 }], ["mobile", { width: 390, height: 844 }]]) {
     const ctx = await browser.newContext({ viewport });
+    await skipTours(ctx);
     const page = await ctx.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
