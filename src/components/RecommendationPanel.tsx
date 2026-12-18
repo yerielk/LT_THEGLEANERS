@@ -19,10 +19,10 @@ const MEDIA = ["ANY", "FILM", "SERIES", "BOOK", "ALBUM"] as const;
 const PARTS: [keyof Recommendation["scoreBreakdown"], string, string][] = [
   ["semantic", "닮음", "전시 작품들과 태그와 소개글이 얼마나 닮았는지"],
   ["why", "취향", "내가 적은 좋아한 이유와 맞는지"],
-  ["reason", "노트", "작품에 달린 노트 문장이 서로 비슷한지"],
+  ["reason", "감상", "다른 사람들이 두 작품에 남긴 감상 글이 비슷한지"],
   ["theme", "주제", "전시 제목과 소개의 주제와 맞는지"],
   ["genre", "장르", "같은 장르인지"],
-  ["lineage", "원작", "원작, 각색, 사운드트랙처럼 이어진 작품인지"],
+  ["lineage", "각색", "원작과 각색, 스핀오프, 사운드트랙처럼 실제로 이어진 작품인지"],
   ["diversity", "다름", "다른 추천과 겹치지 않는지"],
   ["discovery", "확장", "전시에 없는 매체로 넓혀 주는지"],
 ];
