@@ -81,6 +81,7 @@ const RATIOS: { id: SlideRatio; label: string; use: string; icon: ReactNode }[] 
 const LAYOUTS: { id: SlideLayout; label: string; icon: ReactNode }[] = [
   { id: "plate", label: "사진 크게", icon: <Shape w={27} h={34}><rect x="14" y="10" width="16" height="17" rx="1" /><path d="M14 32h10" /></Shape> },
   { id: "note", label: "사진과 글", icon: <Shape w={27} h={34}><rect x="13" y="10" width="8" height="10" rx="1" /><path d="M13 26h18M13 31h12" /></Shape> },
+  { id: "list", label: "목록", icon: <Shape w={27} h={34}><path d="M13 13h4M20 13h11M13 21h4M20 21h11M13 29h4M20 29h11" /></Shape> },
 ];
 const THEMES: { id: SlideTheme; label: string; icon: ReactNode }[] = [
   { id: "light", label: "밝게", icon: <Icon size={24}><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" /></Icon> },
@@ -99,7 +100,16 @@ function Options<T extends string>({ items, value, onPick, sub }: { items: { id:
   );
 }
 
-type Tab = "compose" | "ratio" | "layout" | "theme";
+function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="share-images-row">
+      <span>{label}<small>{hint}</small></span>
+      <button type="button" role="switch" aria-checked={on} aria-label={label} className={`share-toggle${on ? " on" : ""}`} onClick={() => onChange(!on)} />
+    </div>
+  );
+}
+
+type Tab = "compose" | "ratio" | "layout";
 
 function ShareImages({ id, title, canLink, works, onClose, onCopy }: { id: string; title: string; canLink: boolean; works: number; onClose: () => void; onCopy: () => void }) {
   const [o, setO] = useState<SlideOptions>(DEFAULT_SLIDE_OPTIONS);
@@ -166,7 +176,6 @@ function ShareImages({ id, title, canLink, works, onClose, onCopy }: { id: strin
     { id: "compose", label: "구성", body: <Options items={COMPOSE} value={o.compose} onPick={(compose) => set({ compose })} sub={(c) => `${slidePlan(works, { ...o, compose: c }, canLink).length}장`} /> },
     { id: "ratio", label: "크기", body: <Options items={RATIOS} value={o.ratio} onPick={(ratio) => set({ ratio })} sub={(r) => RATIOS.find((x) => x.id === r)?.use} /> },
     ...(o.compose === "works" ? [{ id: "layout" as Tab, label: "작품 장", body: <Options items={LAYOUTS} value={o.layout} onPick={(layout) => set({ layout })} /> }] : []),
-    { id: "theme", label: "배경", body: <Options items={THEMES} value={o.theme} onPick={(theme) => set({ theme })} /> },
   ];
   const strip = (className: string) => (
     <div className={className}>
@@ -203,15 +212,16 @@ function ShareImages({ id, title, canLink, works, onClose, onCopy }: { id: strin
               {g.body}
             </div>
           ))}
-          {canLink && (
+          <div className="share-images-rows">
             <div className="share-images-row">
-              <span>링크 장<small>마지막에 주소 넣기</small></span>
-              <span className="visibility-control">
-                <button type="button" className={o.link ? "on" : ""} onClick={() => set({ link: true })}>넣기</button>
-                <button type="button" className={!o.link ? "on" : ""} onClick={() => set({ link: false })}>빼기</button>
+              <span>배경<small>표지와 같게</small></span>
+              <span className="share-opts share-opts-small" role="radiogroup">
+                {THEMES.map((t) => <button key={t.id} type="button" role="radio" aria-checked={o.theme === t.id} aria-label={t.label} title={t.label} className={o.theme === t.id ? "on" : ""} onClick={() => set({ theme: t.id })}>{t.icon}</button>)}
               </span>
             </div>
-          )}
+            {canLink && <Toggle label="링크 장" hint="마지막에 주소 넣기" on={o.link} onChange={(link) => set({ link })} />}
+            {o.compose === "works" && o.layout !== "list" && <Toggle label="메모" hint="작품별 메모 넣기" on={o.notes} onChange={(notes) => set({ notes })} />}
+          </div>
           <div className="share-images-actions">
             <button type="button" className="btn" disabled={state === "busy"} onClick={save}>
               {state === "busy" ? "준비하는 중" : phone ? `이미지 ${plan.length}장 공유` : `이미지 ${plan.length}장 저장`}
