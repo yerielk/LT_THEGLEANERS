@@ -28,6 +28,9 @@ Latin and Hangul are set differently on purpose. Latin keeps its faces; Hangul i
   a decorative display face reads cheap. Typeset and Index stay gothic. Hangul on a cover is never letter-spaced or
   stretched to fill a line: the cover picks how many lines the title takes, tracking stays within -.02em and leading
   at 1 or more. No work covers on the cover page, no slashes between items, and the curator is a small "curated by".
+- The search and swatch covers (cover styles `search`, `swatch`) set their Hangul title in Hahmlet
+  (Google Fonts, SIL OFL) with Bagnard for Latin runs and DINish labels, on the cover page, the card and the link
+  preview. The card outside a curation with no photo is always one of these two.
 - Italic Latin lines must not fake an italic on Hangul: `font-synthesis-style: none` is set on the root.
 - Myeongjo faces exist only as an author's own choice in the curation editor (L.FACES).
 - Long writing in templates is justified with hyphenation.

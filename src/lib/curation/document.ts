@@ -20,11 +20,17 @@ export const curationItemSchema = z.object({
   })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "contents", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
+export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "contents", "index", "photoindex", "photo", "custom", "search", "swatch", "poster", "field", "vertical"] as const;
 /**
  * The curation's own cover page. With no setting the cover is the typeset cover, or the uploaded photo when there is one.
  * typeset (modern) and collage (louder) fill the page with type in three Material colours and can hold the uploaded photo too.
  * contents sets the title beside a table of contents, with the hovered work's cover between, or the uploaded photo behind.
+ * custom is a finished cover the author made elsewhere (Canva, Figma, a scan): the uploaded image is shown as it is,
+ * with no title or labels laid over it, on the cover page, the curation card and the link preview.
+ * search sets the title as if typed into a search field, a caret blinking in the cover colour; swatch is a colour
+ * reference card, a chip of the cover colour above a band with its code and the title. Both come in white or dark (mode),
+ * in a colour recommended from the works unless the author typed a code (color). Without a photo, the card outside is
+ * always one of these two, whatever the cover page is (see card-cover.ts).
  * "template" keeps the template's opening with no extra page. poster/field/vertical are older styles, shown as type or photo.
  */
 export const coverPageSchema = z.object({
@@ -34,6 +40,15 @@ export const coverPageSchema = z.object({
   /** The editorial cover's Latin face: karrik, syne, din or archivo beside Pretendard gothic, or serif (Montagu Slab, Instrument Serif, Gowun Batang). */
   en: z.enum(["karrik", "syne", "din", "archivo", "serif"]).optional(),
   image: image.nullable().default(null),
+  /** With an uploaded photo: the card and link preview outside show the photo alone, no title or labels over it. The cover page inside keeps its title. */
+  plain: z.boolean().optional(),
+  /** search and swatch: white (default) or dark. */
+  mode: z.enum(["light", "dark"]).optional(),
+  /** search and swatch: the cover colour as #RRGGBB. Unset, the first colour recommended from the works. */
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  /** The card outside (home, search, link preview) when there is no photo: always search or swatch. Unset, the cover
+   *  page's own when it is one of the two, otherwise one picked by the curation's number. */
+  outer: z.enum(["search", "swatch"]).optional(),
   palette: paletteSchema.nullable().default(null),
 });
 /**
