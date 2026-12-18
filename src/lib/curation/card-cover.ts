@@ -8,11 +8,13 @@ export interface CardCover {
   image: string | null;
 }
 
-export type CoverLike = { style?: string | null; image?: { src?: string | null } | null } | null | undefined;
+export type CoverLike = { style?: string | null; plain?: boolean | null; image?: { src?: string | null } | null } | null | undefined;
 
 export function cardCover(cover: CoverLike): CardCover {
   const src = cover?.image?.src || null;
   if (src && cover?.style === "custom") return { style: "custom", image: src };
+  // the author asked for the photo alone outside: shown like a finished cover, nothing over it
+  if (src && cover?.plain && cover.style !== "type" && cover.style !== "index") return { style: "custom", image: src };
   const photo = !!src && cover?.style !== "type" && cover?.style !== "index";
   return photo ? { style: "photo", image: src } : { style: "type", image: null };
 }

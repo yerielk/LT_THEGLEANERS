@@ -35,6 +35,8 @@ export const coverPageSchema = z.object({
   /** The editorial cover's Latin face: karrik, syne, din or archivo beside Pretendard gothic, or serif (Montagu Slab, Instrument Serif, Gowun Batang). */
   en: z.enum(["karrik", "syne", "din", "archivo", "serif"]).optional(),
   image: image.nullable().default(null),
+  /** With an uploaded photo: the card and link preview outside show the photo alone, no title or labels over it. The cover page inside keeps its title. */
+  plain: z.boolean().optional(),
   palette: paletteSchema.nullable().default(null),
 });
 /**

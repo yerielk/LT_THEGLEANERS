@@ -567,7 +567,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
       typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
-      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, palette: S.coverPage.palette || null } : null,
+      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, plain: S.coverPage.image && S.coverPage.plain ? true : undefined, palette: S.coverPage.palette || null } : null,
       card: cardOut(), number: window.LECTA_NUMBER || 0, page: S.page && (S.page.tone || S.page.face) ? { tone: S.page.tone || undefined, face: S.page.face || undefined } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
@@ -836,6 +836,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var im = S.coverPage && S.coverPage.image;
     return '<div class="sc">' + (im ? '<div class="t"><img class="im" src="' + esc(im.src) + '" alt="표지 이미지"><div class="ctl"><button type="button" data-act="cimg-del">삭제</button></div></div>' : '') +
       '<label class="addtile" data-cdrop>' + (im ? '이미지 바꾸기' : (coverStyle() === 'custom' ? '+ 내 표지 올리기' : '+ 표지 이미지')) + '<input type="file" accept="image/*" class="sr" data-coverimg></label></div>' +
+      (im && coverStyle() !== 'custom' ? segRow('겉 카드', 'plain', [['show', '제목 보이기'], ['hide', '사진만']], S.coverPage.plain ? 'hide' : 'show').replace(/data-act="card"/g, 'data-act="cplain"') +
+        '<p class="hint">사진만을 고르면 홈과 큐레이션 탭 카드, 링크 공유 썸네일에는 글자 없이 사진만 보여요. 큐레이션 안 첫 화면의 제목은 그대로예요.</p>' : '') +
       '<p class="hint">' + (coverStyle() === 'custom' ? (im ? '이 이미지가 글자 없이 그대로 표지가 돼요.' : 'JPG나 PNG 한 장이면 돼요. 제목은 이미지 안에 직접 넣어 주세요.') : (im ? '이 사진이 표지예요.' : '사진을 넣으면 그 사진이 표지가 돼요.')) + '</p>';
   }
   /* the typographic covers' three Material colours, as the template chose them, and a button for another set */
@@ -867,7 +869,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     readImage(file, 2400).then(function (r) {
       if (!r) return;
       var cur = coverStyle(), style = cur === 'typeset' || cur === 'collage' || cur === 'photoindex' || cur === 'custom' ? cur : 'photo';
-      S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, palette: null };
+      S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, plain: S.coverPage ? S.coverPage.plain : undefined, palette: null };
       S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
     });
   }
@@ -1390,8 +1392,9 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'trole') { S.typeRole = v; renderDetails(); }
     else if (act === 'tprop') setRole(a.getAttribute('data-k'), v);
     else if (act === 'treset') setRole(null);
-    else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
-    else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
+    else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
+    else if (act === 'cplain') { if (S.coverPage) S.coverPage.plain = v === 'hide'; renderDetails(); push(); autosave(); }
     else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cfont') { var R0 = JSON.parse(JSON.stringify(roles())), o0 = R0.coverTitle || {}; if (v) o0.font = v; else delete o0.font; if (Object.keys(o0).length) R0.coverTitle = o0; else delete R0.coverTitle; S.typo = Object.keys(R0).length ? { roles: R0 } : null; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cen') { S.coverPage = Object.assign({ seed: 0, image: null, palette: null }, S.coverPage || {}, { style: 'editorial', en: v }); S.focusPending = true; renderDetails(); push(); autosave(); }
@@ -1756,7 +1759,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     S.title = d.title || ''; S.subtitle = d.subtitle || ''; S.intro = d.intro || ''; S.curator = d.curator || ''; S.accent = d.accentIndex != null ? d.accentIndex : null;
     var tr = d.typography ? rolesFrom(d.typography) : {};
     S.typo = Object.keys(tr).length ? { roles: tr } : null;
-    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, palette: d.coverPage.palette || null } : null;
+    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, plain: !!d.coverPage.plain, palette: d.coverPage.palette || null } : null;
     S.card = d.card && typeof d.card === 'object' ? JSON.parse(JSON.stringify(d.card)) : null;
     S.page = d.page && typeof d.page === 'object' ? { tone: d.page.tone, face: d.page.face } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;

@@ -100,8 +100,9 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
   const doc = curationView(ex);
   const cover = doc.coverPage;
   const headers = { "cache-control": "public, max-age=600, s-maxage=3600" };
-  // a finished cover the author made: the preview is that image, whole, with nothing drawn over it
-  if (cover?.style === "custom" && cover.image?.src) {
+  // a finished cover the author made, or a photo the author wants shown alone: the preview is that image, whole, nothing drawn over it
+  const plain = cover?.style === "custom" || (!!cover?.plain && cover.style !== "type" && cover.style !== "index");
+  if (plain && cover?.image?.src) {
     const own = await uploadedImage(cover.image.src, ex.id, true);
     if (own) {
       return new ImageResponse(

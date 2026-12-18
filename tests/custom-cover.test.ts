@@ -21,3 +21,16 @@ describe("custom cover (the author's own finished cover image)", () => {
     expect(cardCover({ style: "photo", image: { src } })).toEqual({ style: "photo", image: src });
   });
 });
+
+describe("photo shown alone on the card (plain)", () => {
+  const src = "/api/curation-assets/abc_123";
+  it("shows the photo with no title when the author asks for it", () => {
+    expect(cardCover({ style: "photo", plain: true, image: { src } })).toEqual({ style: "custom", image: src });
+  });
+  it("keeps the typographic card when there is no photo", () => {
+    expect(cardCover({ style: "photo", plain: true, image: null })).toEqual({ style: "type", image: null });
+  });
+  it("is stored on the cover setting", () => {
+    expect(coverPageSchema.parse({ style: "photo", plain: true, image: { src } }).plain).toBe(true);
+  });
+});
