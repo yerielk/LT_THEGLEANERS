@@ -4,6 +4,10 @@
 	handle /mcp* {
 		reverse_proxy mcp:3333
 	}
+	# where MCP clients (Claude) learn how to sign in for /mcp/oauth (RFC 9728); the rest of /.well-known is the web app
+	handle /.well-known/oauth-protected-resource* {
+		reverse_proxy mcp:3333
+	}
 	handle {
 		reverse_proxy web:3000
 	}

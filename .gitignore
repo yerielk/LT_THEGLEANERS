@@ -24,3 +24,4 @@ next-env.d.ts
 *.tfvars
 infra/prod/generated.tf
 infra/prod/.build/
+.caddyfile.sha256

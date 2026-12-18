@@ -11,6 +11,29 @@ export function isLocalDeployment(): boolean {
   }
 }
 
+/**
+ * OAuth sign-in for MCP clients (Claude's custom connectors) is off unless MCP_OAUTH=on. Off, the auth setup is
+ * exactly as before (no OAuth plugins), /mcp/oauth and the OAuth pages answer 404, and /mcp with personal keys
+ * is unaffected. It is a switch so a problem after a deploy can be turned off without reverting code.
+ */
+export function mcpOAuthEnabled(): boolean {
+  return process.env.MCP_OAUTH === "on";
+}
+
+/** The site's public origin, without a trailing slash. */
+export function siteUrl(): string {
+  return (process.env.BETTER_AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
+/**
+ * The MCP endpoint that signs people in with OAuth (Claude's custom connectors). Deployed, Caddy sends /mcp* on
+ * the site to the MCP server; on localhost the MCP server listens on its own port. MCP_PUBLIC_URL overrides both.
+ */
+export function mcpOAuthResource(): string {
+  if (process.env.MCP_PUBLIC_URL) return `${process.env.MCP_PUBLIC_URL.replace(/\/$/, "")}/mcp/oauth`;
+  return isLocalDeployment() ? `http://localhost:${process.env.MCP_PORT || 3333}/mcp/oauth` : `${siteUrl()}/mcp/oauth`;
+}
+
 /** Lecta user ids (users.id) allowed to open the agent lab on a deployment. */
 export function adminUserIds(): string[] {
   return (process.env.LECTA_ADMIN_USER_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);

@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { DEMO_USER } from "../data/catalog";
+import { getDb } from "../db";
+import { user } from "../schema";
 import { resolveApiKey } from "./api-keys";
 import { isLocalDeployment } from "../deployment";
 
@@ -24,4 +27,10 @@ export async function agentActorFromAuthHeader(header: string | null | undefined
   if (!m) return ANONYMOUS;
   const owner = await resolveApiKey(m[1]);
   return owner ? { userId: owner.userId, kind: "agent", label: `agent (${owner.userName})` } : ANONYMOUS;
+}
+
+/** The actor for a person who signed an app in with OAuth: like a personal key, writes still need approval. */
+export async function agentActorForUser(userId: string): Promise<Actor | null> {
+  const [row] = await getDb().select({ id: user.id, name: user.name }).from(user).where(eq(user.id, userId));
+  return row ? { userId: row.id, kind: "agent", label: `agent (${row.name})` } : null;
 }
