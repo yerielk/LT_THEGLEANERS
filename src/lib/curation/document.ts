@@ -17,6 +17,8 @@ export const curationItemSchema = z.object({
   cover: image.nullable().default(null),
   scenes: z.array(image.extend({
     caption: text(120), ar: z.number().positive().max(100).nullable().optional(),
+    /** A photo set between paragraphs: true crops it to the column's 4:3 frame; otherwise it keeps its shape. */
+    crop: z.boolean().optional(),
     /** Placed on the photo page's 12-column grid: c columns wide, r square modules tall, starting at column x (0 = next free). */
     grid: z.object({ c: z.number().int().min(2).max(12), r: z.number().int().min(1).max(12), x: z.number().int().min(0).max(12).default(0) }).nullable().optional(),
   })).max(12).default([]),

@@ -117,8 +117,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wk-t.side{grid-row:1}
 .wk-t .tx{column-count:1;column-width:auto;column-rule:0;max-width:none;font-size:clamp(14px,1.05vw,16px);line-height:1.9}
 .wk-t .pull{text-align:left;margin:32px 0;max-width:none}
-.wk-t .tf{margin:32px 0}
-.wk-t .tf .cvw{display:block}
+.wk-t .tf{display:block;margin:32px 0;aspect-ratio:4/3;cursor:zoom-in;break-inside:avoid}
+.wk-t .tf img{display:block;width:100%;height:100%}
+.wk-t .tf.fit img{object-fit:contain;object-position:left top}
+.wk-t .tf.crop img{object-fit:cover}
 /* once the author adds photos the cover stays, small, above the colophon */
 .wk-cv{display:block;width:96px;cursor:zoom-in}
 .wk-g.solo .wk-p{justify-self:center;width:var(--pw)}
@@ -217,6 +219,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var o = { ch: 'min(80svh,880px)', cw: '100%' };
     return '<a class="cvw" data-lb="' + it.index + ':' + k + '">' + (m.isCover ? L.cover(it, o) : L.figure(m, it.title, o)) + '</a>';
   }
+  /* a photo set between paragraphs fits a 4:3 frame as wide as the column. By default it keeps its own shape
+     and shrinks to fit (a portrait one comes out narrower, aligned left, nothing behind it); a photo the author
+     marked to crop fills the frame. Either way every inline photo takes the same height. */
+  function inlinePic(it, m, k) {
+    var alt = E(m.caption || it.title), lb = ' data-lb="' + it.index + ':' + k + '"';
+    if (m.crop) return '<a class="tf crop"' + lb + '><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + alt + '" decoding="async" loading="lazy"></a>';
+    return '<a class="tf fit"' + lb + '><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + alt + '" decoding="async" loading="lazy"></a>';
+  }
   function head(it, i, n) {
     return '<header class="wk-h" data-r="up"><p class="wk-k"><b>' + pad(i + 1) + ' / ' + pad(n) + '</b>' + (it.creator ? '<span>' + E(it.creator) + '</span>' : '') +
       '<span>' + E(L.metaLine(it)) + '</span></p>' + title(it) + '</header>';
@@ -231,7 +241,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
      Extra scenes and the author's quote are set inside the note's column. */
   function grid(it, kind, o) {
     o = o || {};
-    var paras = textOf(it), figs = L.media(it).slice(1).map(function (_, k) { return '<div class="tf">' + pic(it, k + 1) + '</div>'; });
+    var paras = textOf(it), figs = L.media(it).slice(1).map(function (m, k) { return inlinePic(it, m, k + 1); });
     var q = !o.noQuote && it.quote ? '<p class="pull ' + (L.hk(it.quote) ? '' : 'lat') + '">' + L.rich(it.quote) + '</p>' : '';
     var out = [], qAt = Math.min(it.quoteAt || 0, paras.length), step = figs.length ? Math.max(1, Math.ceil(paras.length / (figs.length + 1))) : 0, f = 0;
     paras.forEach(function (p, k) {

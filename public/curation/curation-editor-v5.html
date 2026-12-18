@@ -522,7 +522,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     if (!s) return null; if (typeof s === 'string') s = { src: s };
     var src = s.src || (s.kind && SM.ART.photo ? SM.svgUri(SM.ART.photo(s.colors)) : null);
     var g = s.grid && +s.grid.c ? { c: Math.max(2, Math.min(12, +s.grid.c | 0)), r: Math.max(1, Math.min(12, +s.grid.r | 0 || 4)), x: Math.max(0, Math.min(12, +s.grid.x | 0)) } : null;
-    return src ? { src: src, caption: String(s.caption || ''), ar: s.ar || null, grid: g } : null;
+    return src ? { src: src, caption: String(s.caption || ''), ar: s.ar || null, grid: g, crop: !!s.crop } : null;
   }
   function newWork(o) {
     var scenes = (o.scenes || []).map(sceneOf).filter(Boolean);
@@ -575,7 +575,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       items: S.works.map(function (w) {
         return { id: w.id, title: w.title, creator: w.creator, year: w.year, medium: w.medium, reason: w.reason, note: w.note, layout: w.layout === 'auto' ? '' : w.layout, featured: w.featured, size: w.size || 0,
           cover: w.cover ? { src: w.cover.src } : null, art: w.art, noCover: !w.cover && !w.art,
-          scenes: w.scenes.map(function (s) { var o = { src: s.src, caption: s.caption }; if (s.ar) o.ar = s.ar; if (s.grid) o.grid = { c: s.grid.c, r: s.grid.r, x: s.grid.x || 0 }; return o; }), palette: w.palette };
+          scenes: w.scenes.map(function (s) { var o = { src: s.src, caption: s.caption }; if (s.ar) o.ar = s.ar; if (s.grid) o.grid = { c: s.grid.c, r: s.grid.r, x: s.grid.x || 0 }; if (s.crop) o.crop = true; return o; }), palette: w.palette };
       })
     };
   }
@@ -989,7 +989,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var scenes = w.scenes.map(function (s, k) {
       return '<div class="t" data-k="' + k + '"><img class="im" src="' + esc(s.src) + '" alt="장면 ' + (k + 1) + '">' +
         '<input class="ul cap-in" data-f="caption" value="' + esc(s.caption) + '" placeholder="장면 설명" maxlength="120" aria-label="장면 ' + (k + 1) + ' 설명">' +
-        '<div class="ctl">' + (k > 0 ? '<button type="button" data-act="sc-left">앞으로</button>' : '') + (k < w.scenes.length - 1 ? '<button type="button" data-act="sc-right">뒤로</button>' : '') + '<button type="button" data-act="sc-grid" aria-pressed="' + !!s.grid + '">' + (s.grid ? '그리드에서 빼기' : '그리드에 놓기') + '</button><button type="button" data-act="sc-del">삭제</button></div></div>';
+        '<div class="ctl">' + (k > 0 ? '<button type="button" data-act="sc-left">앞으로</button>' : '') + (k < w.scenes.length - 1 ? '<button type="button" data-act="sc-right">뒤로</button>' : '') + (k > 0 && !s.grid ? '<button type="button" data-act="sc-crop" aria-pressed="' + !!s.crop + '">' + (s.crop ? '원본 비율로' : '잘라서 맞추기') + '</button>' : '') + '<button type="button" data-act="sc-grid" aria-pressed="' + !!s.grid + '">' + (s.grid ? '그리드에서 빼기' : '그리드에 놓기') + '</button><button type="button" data-act="sc-del">삭제</button></div></div>';
     }).join('');
     var cs = coverSrc(w);
     var ghost = !w.scenes.length && cs ? '<div class="t ghostcover"><img class="im" referrerpolicy="no-referrer" src="' + esc(cs) + '" alt="표지"><p class="ctl">표지가 대신 놓여요</p></div>' : '';
@@ -1376,6 +1376,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'remove' && w) removeWork(w);
     else if (act === 'prev' || act === 'next') { var idx = selIndex() + (act === 'next' ? 1 : -1); if (idx < -1 || idx >= S.works.length) return; select(idx < 0 ? 'cover' : S.works[idx].id); }
     else if (act === 'layout' && w) { w.layout = v; S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
+    else if (act === 'sc-crop' && w) { var kc = +a.closest('.t').getAttribute('data-k'); w.scenes[kc].crop = !w.scenes[kc].crop; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'sc-grid' && w) { var kg = +a.closest('.t').getAttribute('data-k'), sg = w.scenes[kg]; sg.grid = sg.grid ? null : { c: (sg.ar || 1.5) >= 1 ? 8 : 4, r: (sg.ar || 1.5) >= 1 ? Math.max(2, Math.round(8 / (sg.ar || 1.5))) : Math.round(4 / (sg.ar || 0.75)), x: 0 }; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'pg' && w) {
       var kp = +a.getAttribute('data-k'), gp = w.scenes[kp] && w.scenes[kp].grid; if (!gp) return;
