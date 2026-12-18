@@ -3,7 +3,7 @@ import { wallFor } from "@/lib/design";
 import { coverTheme } from "@/lib/curation/cover-theme";
 import { WorkImage } from "./WorkImage";
 import type { CoverWork } from "./WorkCover";
-import { cardCover, type CoverLike } from "@/lib/curation/card-cover";
+import { cardColour, cardCover, type CoverLike } from "@/lib/curation/card-cover";
 import { CoverReceipt } from "./CoverReceipt";
 import { caretColour, colourLabel, recommendColours } from "@/lib/curation/material";
 import { TITLE_STEPS, fitTitle } from "@/lib/curation/title-fit";
@@ -122,7 +122,7 @@ export function CurationCover({ number, title, works, cover, curator, receipt = 
   }
   // no photo: the card is always the search or the swatch cover
   const kind = face.style === "swatch" ? "swatch" : "search";
-  const color = face.color ?? recommendColours([...("chips" in theme ? theme.chips : []), theme.hex])[0].hex;
+  const color = cardColour(face, recommendColours([...("chips" in theme ? theme.chips : []), theme.hex]), number);
   return <TemplateCard kind={kind} mode={face.mode ?? "light"} color={color} title={displayTitle} count={list.length}
     curator={curator} cls={cls} style={style} label={label} slip={slip} />;
 }

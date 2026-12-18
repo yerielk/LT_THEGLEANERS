@@ -5,7 +5,7 @@ import { getDb } from "../db";
 import { curationAssets } from "../schema";
 import { curationView } from "./view";
 import type { ExhibitionView } from "../services/exhibitions";
-import { cardCover } from "./card-cover";
+import { cardColour, cardCover } from "./card-cover";
 import { coverTheme } from "./cover-theme";
 import { caretColour, colourLabel, recommendColours } from "./material";
 import { TITLE_STEPS, fitTitle } from "./title-fit";
@@ -208,7 +208,7 @@ export function fallbackOgImage(): ImageResponse {
 async function templateImage(ex: ExhibitionView, doc: ReturnType<typeof curationView>, face: ReturnType<typeof cardCover>, headers: Record<string, string>) {
   const dark = face.mode === "dark";
   const theme = coverTheme(ex.number, ex.items.slice(0, 3).map((item) => item.work));
-  const color = face.color ?? recommendColours([...theme.chips, theme.hex])[0].hex;
+  const color = cardColour(face, recommendColours([...theme.chips, theme.hex]), ex.number);
   const title = doc.title || "Untitled";
   const n = doc.items.length;
   const bg = dark ? "#121212" : "#ffffff", fg = dark ? "#f2f1ed" : "#111111", wk = dark ? "#8f8d86" : "#8a8882", hair = dark ? "#2b2b2a" : "#e7e4df";
