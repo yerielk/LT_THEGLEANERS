@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Search, X } from "lucide-react";
 import type { CurationHit } from "@/lib/services/curations";
 import { WorkImage } from "@/components/WorkImage";
+import { CurationCover } from "@/components/CurationCover";
 import { wallFor } from "@/lib/design";
 
 const MATCHED_KO: Record<CurationHit["matched"][number], string> = {
@@ -79,8 +80,8 @@ export function CurationsClient({ initial, initialQ }: { initial: CurationHit[];
               const wall = wallFor(ex.number);
               return (
                 <article key={ex.id} className="me-row" style={{ "--room": wall.hex, "--room-ink": wall.ink } as CSSProperties}>
-                  <Link href={`/exhibitions/${ex.id}`} className="me-swatch" style={{ viewTransitionName: `room-${ex.id}` }} aria-label={`${ex.title}, open`}>
-                    {String(ex.number).padStart(2, "0")}
+                  <Link href={`/exhibitions/${ex.id}`} className="me-cover" style={{ viewTransitionName: `room-${ex.id}` }} aria-label={`${ex.title}, open`}>
+                    <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} />
                   </Link>
                   <div>
                     <p className="caption" style={{ margin: 0 }}>

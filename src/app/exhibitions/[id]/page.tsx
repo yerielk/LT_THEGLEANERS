@@ -5,7 +5,6 @@ import { webActor } from "@/lib/services/web-actor";
 import { reactionState } from "@/lib/services/library";
 import { Reactions } from "@/components/Reactions";
 import { LectaError } from "@/lib/services/errors";
-import { ExhibitionRoom } from "@/components/ExhibitionRoom";
 import { wallFor } from "@/lib/design";
 import type { CSSProperties } from "react";
 import { RecommendationPanel } from "@/components/RecommendationPanel";
@@ -66,10 +65,11 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
   return (
     <>
       {saved && ex.isOwner && <div className="wrap"><p className="notice" role="status" style={{ margin: "12px 0" }}>초안을 저장했어요. 새로고침해도 그대로 남아 있어요.</p></div>}
-      {ex.curationData ? <>
+      {/* every curation opens in its template, older ones without a stored document included (curationView fills it from the catalog) */}
+      <>
         <div className="wrap curation-reader-actions">
           {ex.isOwner ? <Link className="btn-ghost" href="/me">My rooms</Link> : <Link className="btn-ghost" href="/curations">All curations</Link>}
-          {ex.isOwner && !ex.isEditorial ? <VisibilityControl id={ex.id} visibility={ex.visibility} /> : <span className="caption">{ex.isOwner ? "Editorial curation" : `Curated by ${ex.curationData.curator || ex.ownerName}`}</span>}
+          {ex.isOwner && !ex.isEditorial ? <VisibilityControl id={ex.id} visibility={ex.visibility} /> : <span className="caption">{ex.isOwner ? "Editorial curation" : `Curated by ${ex.curationData?.curator || ex.ownerName}`}</span>}
           <span className="curation-reader-edit">
             {shared && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} variant="icon" />}
             <ShareCuration id={ex.id} title={ex.title} isDraft={!shared} works={ex.items.length} />
@@ -77,10 +77,7 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
           </span>
         </div>
         <CurationReader document={curationView(ex)} />
-      </> : <>
-        <ExhibitionRoom ex={ex} />
-        {shared && <div className="wrap" style={{ margin: "20px auto 0" }}><Reactions targetType="CURATION" targetId={ex.id} initial={reactions} /></div>}
-      </>}
+      </>
       <div className="wrap" style={{ "--room": wallFor(ex.number).hex } as CSSProperties}>
         <RecommendationPanel exhibitionId={ex.id} canAdd={ex.isOwner} />
         {!ex.isOwner && <p className="muted" style={{ fontSize: 13, margin: "-64px 0 96px" }}>다른 사람의 큐레이션이라 읽기만 할 수 있어요. 추천 작품을 담으려면 내 큐레이션을 만들어 보세요.</p>}
