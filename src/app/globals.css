@@ -265,6 +265,10 @@ img { max-width: 100%; }
 .mega { font-family: var(--display); font-weight: 400; font-size: clamp(56px, 8vw, 136px); line-height: .82; letter-spacing: -0.03em; margin: 0; }
 .entrance-sub { display: grid; gap: 24px; }
 .entrance-sub p { margin: 0; }
+.entry { display: grid; gap: var(--sp-1); }
+.entry-word { font-family: var(--display); font-size: clamp(28px, 2.4vw, 36px); line-height: 1.1; }
+.entry-pos { font-size: 13px; color: var(--grey); }
+.entry .lede { margin-top: var(--sp-1); }
 .hang-row { display: flex; align-items: center; gap: clamp(28px, 4vw, 72px); padding: clamp(24px, 3vw, 48px) var(--edge) 24px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; mask-image: linear-gradient(to right, transparent, #000 var(--edge), #000 calc(100% - 96px), transparent); }
 .hang-row::-webkit-scrollbar { display: none; }
 .hang-row > a { flex: none; scroll-snap-align: center; }

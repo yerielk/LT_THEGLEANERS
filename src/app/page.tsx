@@ -46,10 +46,11 @@ export default async function Home() {
           <div className="entrance-head">
             <h1 className="mega">The things<br />we keep.</h1>
             <div className="entrance-sub">
-              <p className="lede">
-                영화, 시리즈, 책, 앨범. 좋아하는 작품을 고르고 왜 좋았는지 한 줄을 남기면, 그것들은 하나의 방이 됩니다.
-                Lecta는 그 방을 읽고, 벽에 걸릴 다음 작품을 찾아 줍니다.
-              </p>
+              <div className="entry">
+                <p className="entry-word">선집 <span lang="zh-Hant">選集</span></p>
+                <p className="entry-pos">명사 | <span lang="en">anthology; selected works</span></p>
+                <p className="lede">마음에 남은 것들을 골라 엮은 기록에서 시작되는 새로운 취향의 발견.</p>
+              </div>
               <div style={{ display: "flex", gap: 22, alignItems: "center", flexWrap: "wrap" }}>
                 <Link className="btn" href="/discover">Explore the collection</Link>
                 <Link className="btn-ghost" href="/exhibitions/new">Make a curation</Link>
