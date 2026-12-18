@@ -207,7 +207,7 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .cseg .seg,.cseg .segs{flex-wrap:wrap;gap:0 10px}
 .cseg .seg button,.cseg .segs button{font-size:12.5px;padding:6px 0}
 .cseg>.tfaces,.cseg>.tf{grid-column:1 / -1;margin-top:8px}
-.cseg>.faces-more{grid-column:1 / -1;justify-self:start;margin-top:8px;font-size:12px}
+.cseg>.faces-more{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px}
 .seg button:hover{color:var(--ink)}
 .seg button.on{font-weight:600}
 .cobjs{display:grid;gap:8px;margin-top:16px}
@@ -757,6 +757,21 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     { id: 'spacemono', name: 'Space Mono', stack: "'Space Mono','Pretendard Variable','Pretendard',monospace", gf: 'Space+Mono' },
     { id: 'sometype', name: 'Sometype Mono', stack: "'Sometype Mono','Pretendard Variable','Pretendard',monospace", gf: 'Sometype+Mono' },
     { id: 'pretendard', name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',sans-serif" },
+    { id: 'notosans', name: '본고딕', stack: "'Noto Sans KR',sans-serif", gf: 'Noto+Sans+KR' },
+    { id: 'gothica1', name: '고딕 A1', stack: "'Gothic A1',sans-serif", gf: 'Gothic+A1' },
+    { id: 'plexkr', name: 'Plex Sans KR', stack: "'IBM Plex Sans KR',sans-serif", gf: 'IBM+Plex+Sans+KR' },
+    { id: 'nanumgothic', name: '나눔고딕', stack: "'Nanum Gothic',sans-serif", gf: 'Nanum+Gothic' },
+    { id: 'gowundodum', name: '고운돋움', stack: "'Gowun Dodum',sans-serif", gf: 'Gowun+Dodum' },
+    { id: 'dohyeon', name: '도현', stack: "'Do Hyeon',sans-serif", gf: 'Do+Hyeon' },
+    { id: 'blackhan', name: '검은고딕', stack: "'Black Han Sans',sans-serif", gf: 'Black+Han+Sans' },
+    { id: 'jua', name: '주아', stack: "'Jua',sans-serif", gf: 'Jua' },
+    { id: 'orbit', name: '오르빗', stack: "'Orbit',sans-serif", gf: 'Orbit' },
+    { id: 'bagel', name: '베이글', stack: "'Bagel Fat One',sans-serif", gf: 'Bagel+Fat+One' },
+    { id: 'gasoek', name: '가석', stack: "'Gasoek One',sans-serif", gf: 'Gasoek+One' },
+    { id: 'hahmlet', name: '함렛', stack: "'Hahmlet',serif", gf: 'Hahmlet' },
+    { id: 'songmyung', name: '송명', stack: "'Song Myung',serif", gf: 'Song+Myung' },
+    { id: 'diphylleia', name: '디필레이아', stack: "'Diphylleia',serif", gf: 'Diphylleia' },
+    { id: 'nanumpen', name: '나눔손글씨 펜', stack: "'Nanum Pen Script',cursive", gf: 'Nanum+Pen+Script' },
     { id: 'myeongjo', name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif" },
     { id: 'gowun', name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif" },
     { id: 'notoserif', name: '본명조', stack: "'Noto Serif KR',serif" }
@@ -801,14 +816,18 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function roles() { return (S.typo && S.typo.roles) || {}; }
   /* font grids show the first eight faces (and the chosen one) until "모든 글꼴" opens the rest, so the panel stays short */
   var FACE_PEEK = 8;
+  /* Hangul faces: the ones named in Hangul, plus Plex Sans KR */
+  function isKo(id) { var f = FACES.filter(function (x) { return x.id === id; })[0]; return !!f && (/[가-힣]/.test(f.name) || id === 'plexkr'); }
   function someFaces(list, cur, idOf) {
+    if (S.allFaces === 'ko') return list.filter(function (x) { return isKo(idOf(x)); });
     if (S.allFaces || list.length <= FACE_PEEK + 1) return list;
     var head = list.slice(0, FACE_PEEK), picked = list.filter(function (x) { return cur && idOf(x) === cur; })[0];
     return picked && head.indexOf(picked) < 0 ? head.concat([picked]) : head;
   }
-  function moreFaces(n) {
+  function moreFaces(n, ko) {
     if (n <= FACE_PEEK + 1) return '';
-    return '<button class="tx lnk faces-more" type="button" data-act="faces-more" aria-expanded="' + !!S.allFaces + '">' + (S.allFaces ? '글꼴 접기' : '모든 글꼴 ' + n + '개 보기') + '</button>';
+    var b = function (v, label) { return '<button class="tx lnk" type="button" data-act="faces-more" data-v="' + v + '">' + label + '</button>'; };
+    return '<span class="faces-more">' + (S.allFaces ? b('', '글꼴 접기') : b('all', '모든 글꼴 ' + n + '개')) + (S.allFaces !== 'ko' && ko ? b('ko', '한글 글꼴 ' + ko + '개') : '') + '</span>';
   }
   function typeSection() {
     loadEditorFonts();
@@ -829,7 +848,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     }).join('');
     var any = Object.keys(o).length;
     return '<section class="d-sec"><span class="cap" id="lab-ty">Typography</span><div class="troles" role="tablist" aria-labelledby="lab-ty">' + tabs + '</div>' +
-      '<div class="cseg"><span class="cseg-l" id="lab-tf">Font</span><div class="tf" role="radiogroup" aria-labelledby="lab-tf">' + tile(null) + someFaces(FACES, o.font, function (f) { return f.id; }).map(tile).join('') + '</div>' + moreFaces(FACES.length) + '</div>' + segs +
+      '<div class="cseg"><span class="cseg-l" id="lab-tf">Font</span><div class="tf" role="radiogroup" aria-labelledby="lab-tf">' + tile(null) + someFaces(FACES, o.font, function (f) { return f.id; }).map(tile).join('') + '</div>' + moreFaces(FACES.length, FACES.filter(function (f) { return isKo(f.id); }).length) + '</div>' + segs +
       '<p class="hint">' + (any ? '<button class="tx lnk" type="button" data-act="treset">' + esc(ROLES.filter(function (r) { return r.id === cur; })[0].name) + ' 기본값으로</button> ' : '') +
       '모두 상업적으로 무료인 오픈 폰트예요. 세 템플릿에 똑같이 적용돼요.</p></section>';
   }
@@ -868,7 +887,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   /* the typographic covers' three Material colours, as the template chose them, and a button for another set */
   /* the cover title's face, from the usemodify.com selection; the same setting as Typography > 표지 제목 */
-  var COVER_FACES = ['karrik', 'avara', 'herbiflora', 'dinish', 'syne', 'archivo', 'montagu', 'instrument', 'youngserif', 'cormorant', 'playfair', 'ebgaramond', 'jost', 'barlow', 'chivo', 'spacemono', 'sometype'];
+  var COVER_FACES = ['karrik', 'avara', 'herbiflora', 'dinish', 'syne', 'archivo', 'montagu', 'instrument', 'youngserif', 'cormorant', 'playfair', 'ebgaramond', 'jost', 'barlow', 'chivo', 'spacemono', 'sometype', 'blackhan', 'dohyeon', 'gasoek', 'bagel', 'orbit', 'hahmlet', 'songmyung', 'diphylleia', 'nanumpen'];
   function coverFontRow() {
     loadEditorFonts();
     var R = roles(), cur = (R.coverTitle && R.coverTitle.font) || '';
@@ -877,7 +896,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       var on = cur === id;
       return '<button type="button" role="radio" aria-checked="' + on + '" data-act="cfont" data-v="' + id + '" class="' + (on ? 'on' : '') + '"><b style="font-family:' + esc(f ? f.stack : "'Archivo','Pretendard Variable',sans-serif") + (f && f.stretch ? ';font-stretch:' + f.stretch : (f ? '' : ';font-stretch:66%;font-weight:800')) + '">Aa 가</b><span>' + (f ? f.name : '기본') + '</span></button>';
     };
-    return '<div class="cseg"><span class="cseg-l">제목 글꼴</span><div class="tfaces" role="radiogroup" aria-label="표지 제목 글꼴">' + [''].concat(someFaces(COVER_FACES, cur, function (id) { return id; })).map(tile).join('') + '</div>' + moreFaces(COVER_FACES.length) + '</div>' +
+    return '<div class="cseg"><span class="cseg-l">제목 글꼴</span><div class="tfaces" role="radiogroup" aria-label="표지 제목 글꼴">' + [''].concat(someFaces(COVER_FACES, cur, function (id) { return id; })).map(tile).join('') + '</div>' + moreFaces(COVER_FACES.length, COVER_FACES.filter(isKo).length) + '</div>' +
       '<p class="hint">usemodify.com에서 고른 무료 폰트예요. 한글은 프리텐다드로 이어져요.</p>';
   }
   function coverEnRow() {
@@ -1436,7 +1455,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'fold') { S.open = S.open || {}; S.open[v] = !S.open[v]; renderDetails(); }
-    else if (act === 'faces-more') { S.allFaces = !S.allFaces; renderDetails(); }
+    else if (act === 'faces-more') { S.allFaces = v || false; renderDetails(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
     else if (act === 'trole') { S.typeRole = v; renderDetails(); }
     else if (act === 'tprop') setRole(a.getAttribute('data-k'), v);

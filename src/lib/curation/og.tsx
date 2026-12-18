@@ -37,6 +37,21 @@ const FACES: Record<string, (typeof FONTS)[string]> = {
   myeongjo: { latin: "Nanum Myeongjo", latinWeight: 700, hangul: "Nanum Myeongjo", hangulWeight: 700 },
   gowun: { latin: "Gowun Batang", latinWeight: 700, hangul: "Gowun Batang", hangulWeight: 700 },
   notoserif: { latin: "Noto Serif KR", latinWeight: 600, hangul: "Noto Serif KR", hangulWeight: 600 },
+  notosans: { latin: "Noto Sans KR", latinWeight: 700, hangul: "Noto Sans KR", hangulWeight: 700 },
+  gothica1: { latin: "Gothic A1", latinWeight: 700, hangul: "Gothic A1", hangulWeight: 700 },
+  plexkr: { latin: "IBM Plex Sans KR", latinWeight: 600, hangul: "IBM Plex Sans KR", hangulWeight: 600 },
+  nanumgothic: { latin: "Nanum Gothic", latinWeight: 700, hangul: "Nanum Gothic", hangulWeight: 700 },
+  gowundodum: { latin: "Gowun Dodum", latinWeight: 400, hangul: "Gowun Dodum", hangulWeight: 400 },
+  dohyeon: { latin: "Do Hyeon", latinWeight: 400, hangul: "Do Hyeon", hangulWeight: 400 },
+  blackhan: { latin: "Black Han Sans", latinWeight: 400, hangul: "Black Han Sans", hangulWeight: 400 },
+  jua: { latin: "Jua", latinWeight: 400, hangul: "Jua", hangulWeight: 400 },
+  orbit: { latin: "Orbit", latinWeight: 400, hangul: "Orbit", hangulWeight: 400 },
+  bagel: { latin: "Bagel Fat One", latinWeight: 400, hangul: "Bagel Fat One", hangulWeight: 400 },
+  gasoek: { latin: "Gasoek One", latinWeight: 400, hangul: "Gasoek One", hangulWeight: 400 },
+  hahmlet: { latin: "Hahmlet", latinWeight: 700, hangul: "Hahmlet", hangulWeight: 700 },
+  songmyung: { latin: "Song Myung", latinWeight: 400, hangul: "Song Myung", hangulWeight: 400 },
+  diphylleia: { latin: "Diphylleia", latinWeight: 400, hangul: "Diphylleia", hangulWeight: 400 },
+  nanumpen: { latin: "Nanum Pen Script", latinWeight: 400, hangul: "Nanum Pen Script", hangulWeight: 400 },
 };
 
 type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700; style: "normal" };
