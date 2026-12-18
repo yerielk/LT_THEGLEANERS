@@ -1,19 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, FolderPlus, Pencil, Slash, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ChevronDown, Folder, FolderPlus, MoreHorizontal, Search, Star } from "lucide-react";
 import { CurationCover, curationDisplayTitle } from "@/components/CurationCover";
 import { WorkImage } from "@/components/WorkImage";
 import type { LibraryView } from "@/lib/services/library";
 
 const LIBRARY_SCROLL_KEY = "lecta.library.return-scroll.v1";
+const TAB_FOLDERS = 3;
 
 type Destination = "curations" | "liked" | "saved" | `folder:${string}`;
 type Shelf = LibraryView["shelves"][number];
 
 function unique<T extends { id: string }>(items: T[]) {
   return [...new Map(items.map((item) => [item.id, item])).values()];
+}
+
+/** Starred folders first (oldest star first), then the folders something was saved to most recently. */
+function tabFolders(shelves: Shelf[]): Shelf[] {
+  const starred = shelves.filter((s) => s.pinnedAt).sort((a, b) => a.pinnedAt!.localeCompare(b.pinnedAt!));
+  const recent = shelves.filter((s) => !s.pinnedAt).sort((a, b) => b.lastAddedAt.localeCompare(a.lastAddedAt));
+  return [...starred, ...recent].slice(0, TAB_FOLDERS);
 }
 
 export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsContent, draftCount, curationCount }: { initialLibrary: LibraryView; canManage: boolean; curationsContent: ReactNode; draftsContent: ReactNode; draftCount: number; curationCount: number }) {
@@ -24,70 +32,31 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
   const [newName, setNewName] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const sidebarRef = useRef<HTMLElement | null>(null);
-  const foldersRef = useRef<HTMLDivElement | null>(null);
-  const [foldersOverflow, setFoldersOverflow] = useState(false);
-  const [foldersAtTop, setFoldersAtTop] = useState(true);
-  const [foldersAtBottom, setFoldersAtBottom] = useState(false);
+  const barRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setShowingDrafts(new URLSearchParams(window.location.search).get("drafts") === "1");
   }, []);
 
+  // one click outside closes whichever menu is open
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let previousY = window.scrollY;
-    let frame = 0;
-    let offset = 0;
-    let target = 0;
-    const animate = () => {
-      offset += (target - offset) * 0.22;
-      target *= 0.84;
-      sidebarRef.current?.style.setProperty("--scroll-follow", `${offset.toFixed(2)}px`);
-      if (Math.abs(offset) > 0.06 || Math.abs(target) > 0.06) {
-        frame = window.requestAnimationFrame(animate);
-      } else {
-        offset = 0;
-        target = 0;
-        sidebarRef.current?.style.setProperty("--scroll-follow", "0px");
-        frame = 0;
-      }
+    if (!menuFor && !moreOpen && !creating) return;
+    const close = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest(".lib-menu, .lib-more-pop, .lib-tab-more, .lib-more-btn, .lib-create-form, .lib-new-btn")) return;
+      setMenuFor(null); setMoreOpen(false);
+      if (creating) { setCreating(false); setNewName(""); }
     };
-    const onScroll = () => {
-      const currentY = window.scrollY;
-      const delta = currentY - previousY;
-      previousY = currentY;
-      if (Math.abs(delta) < 0.5) return;
-      target = delta > 0 ? 8 : -8;
-      if (!frame) frame = window.requestAnimationFrame(animate);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, []);
-
-  useEffect(() => {
-    const folders = foldersRef.current;
-    if (!folders) return;
-    const updateOverflow = () => {
-      const overflow = folders.scrollHeight > folders.clientHeight + 2;
-      setFoldersOverflow(overflow);
-      setFoldersAtTop(!overflow || folders.scrollTop <= 2);
-      setFoldersAtBottom(!overflow || folders.scrollTop + folders.clientHeight >= folders.scrollHeight - 2);
-    };
-    updateOverflow();
-    folders.addEventListener("scroll", updateOverflow, { passive: true });
-    const observer = new ResizeObserver(updateOverflow);
-    observer.observe(folders);
-    return () => {
-      folders.removeEventListener("scroll", updateOverflow);
-      observer.disconnect();
-    };
-  }, [library.shelves.length, editing, creating]);
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenuFor(null); setMoreOpen(false); setCreating(false); } };
+    document.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", onKey); };
+  }, [menuFor, moreOpen, creating]);
 
   useEffect(() => {
     const restore = () => {
@@ -127,15 +96,29 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
       : activeShelf ?? { works: [], curations: [] };
   const itemCount = (shelf: Shelf) => shelf.works.length + shelf.curations.length;
 
+  const inTabs = useMemo(() => tabFolders(library.shelves), [library.shelves]);
+  // a folder opened from the list stays visible in the row while it is open
+  const shownFolders = activeShelf && !inTabs.some((s) => s.id === activeShelf.id) ? [...inTabs, activeShelf] : inTabs;
+  const hiddenCount = library.shelves.length - inTabs.length;
+  const starred = library.shelves.filter((s) => s.pinnedAt).sort((a, b) => a.pinnedAt!.localeCompare(b.pinnedAt!));
+  const q = query.trim().toLocaleLowerCase();
+  const matches = (s: Shelf) => !q || s.name.toLocaleLowerCase().includes(q);
+  const others = library.shelves.filter((s) => !s.pinnedAt).sort((a, b) => b.lastAddedAt.localeCompare(a.lastAddedAt));
+
+  async function api(input: string, init: RequestInit, fallback: string) {
+    const response = await fetch(input, init);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body?.error?.message ?? fallback);
+    return body;
+  }
+
   async function createFolder(event: FormEvent) {
     event.preventDefault();
     if (!newName.trim()) return;
     setBusy(true); setStatus("");
     try {
-      const response = await fetch("/api/me/collections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: newName }) });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error?.message ?? "폴더를 만들지 못했어요.");
-      const shelf: Shelf = { ...body, works: [], curations: [] };
+      const body = await api("/api/me/collections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: newName }) }, "폴더를 만들지 못했어요.");
+      const shelf: Shelf = { ...body, pinnedAt: null, lastAddedAt: new Date().toISOString(), works: [], curations: [] };
       setLibrary((state) => ({ ...state, shelves: [...state.shelves, shelf] }));
       setActive(`folder:${shelf.id}`); setNewName(""); setCreating(false);
     } catch (error) { setStatus(error instanceof Error ? error.message : "폴더를 만들지 못했어요."); }
@@ -147,9 +130,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
     if (!name) { setEditing(null); return; }
     setBusy(true); setStatus("");
     try {
-      const response = await fetch(`/api/me/collections/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error?.message ?? "폴더 이름을 바꾸지 못했어요.");
+      const body = await api(`/api/me/collections/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }, "폴더 이름을 바꾸지 못했어요.");
       setLibrary((state) => ({ ...state, shelves: state.shelves.map((shelf) => shelf.id === id ? { ...shelf, name: body.name } : shelf) }));
       setEditing(null);
     } catch (error) { setStatus(error instanceof Error ? error.message : "폴더 이름을 바꾸지 못했어요."); }
@@ -157,11 +138,9 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
   }
 
   async function deleteFolder(shelf: Shelf) {
-    setBusy(true); setStatus("");
+    setMenuFor(null); setBusy(true); setStatus("");
     try {
-      const response = await fetch(`/api/me/collections/${shelf.id}`, { method: "DELETE" });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error?.message ?? "폴더를 삭제하지 못했어요.");
+      const body = await api(`/api/me/collections/${shelf.id}`, { method: "DELETE" }, "폴더를 삭제하지 못했어요.");
       setLibrary((state) => ({ ...state, shelves: state.shelves.filter((item) => item.id !== shelf.id).map((item) => item.id === body.movedTo ? {
         ...item, works: unique([...item.works, ...shelf.works]), curations: unique([...item.curations, ...shelf.curations]),
       } : item) }));
@@ -170,84 +149,117 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
     finally { setBusy(false); }
   }
 
-  function startRename(shelf: Shelf) { setEditing(shelf.id); setEditName(shelf.name); setStatus(""); }
-  function scrollFolders(direction: "up" | "down") {
-    const folders = foldersRef.current;
-    if (folders) folders.scrollBy({ top: (direction === "down" ? 1 : -1) * Math.max(120, folders.clientHeight * 0.75), behavior: "smooth" });
+  async function toggleStar(shelf: Shelf) {
+    const pinned = !shelf.pinnedAt;
+    setBusy(true); setStatus("");
+    try {
+      const body = await api(`/api/me/collections/${shelf.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ pinned }) }, "즐겨찾기를 바꾸지 못했어요.") as { starred: string[] };
+      // keep the server's order of stars: spread them a millisecond apart so the oldest stays first
+      const base = Date.now() - body.starred.length;
+      const order = new Map(body.starred.map((id, i) => [id, new Date(base + i).toISOString()]));
+      setLibrary((state) => ({ ...state, shelves: state.shelves.map((s) => ({ ...s, pinnedAt: order.get(s.id) ?? null })) }));
+    } catch (error) { setStatus(error instanceof Error ? error.message : "즐겨찾기를 바꾸지 못했어요."); }
+    finally { setBusy(false); }
   }
 
+  function startRename(shelf: Shelf) { setMenuFor(null); setEditing(shelf.id); setEditName(shelf.name); setStatus(""); }
+  function open(destination: Destination) { setActive(destination); setMenuFor(null); setMoreOpen(false); }
+
+  const folderRow = (shelf: Shelf) => (
+    <li key={shelf.id}>
+      <button type="button" className="lib-more-item" aria-current={active === `folder:${shelf.id}` ? "page" : undefined} onClick={() => open(`folder:${shelf.id}`)}>
+        <Folder size={15} strokeWidth={1.6} aria-hidden /><span className="lib-more-name">{shelf.name}<sup>{itemCount(shelf)}</sup></span>
+      </button>
+      {canManage && (
+        <button type="button" className={`lib-star${shelf.pinnedAt ? " on" : ""}`} disabled={busy} aria-pressed={!!shelf.pinnedAt}
+          aria-label={shelf.pinnedAt ? `${shelf.name} 즐겨찾기 해제` : `${shelf.name} 즐겨찾기`} title={shelf.pinnedAt ? "즐겨찾기 해제" : "즐겨찾기"} onClick={() => void toggleStar(shelf)}>
+          <Star size={15} strokeWidth={1.5} fill={shelf.pinnedAt ? "currentColor" : "none"} aria-hidden />
+        </button>
+      )}
+    </li>
+  );
+
   return (
-    <section className={`my-library${isCurations ? " is-curations-view" : ""}`} aria-label="My Room sections">
-      <aside ref={sidebarRef} className="my-library-sidebar" onClick={(event) => {
-        if (creating && !(event.target as HTMLElement).closest(".library-create-form")) {
-          setCreating(false);
-          setNewName("");
-        }
-      }}>
-        <h2 className="h3">Library</h2>
-        <nav className="my-library-nav" aria-label="My Room sections">
-          <button type="button" className="library-nav-item" aria-current={active === "curations" ? "page" : undefined} onClick={() => setActive("curations")}>
-            <span>Curations</span><span className="library-nav-count">{curationCount}</span>
-          </button>
-          <button type="button" className="library-nav-item" aria-current={active === "liked" ? "page" : undefined} onClick={() => setActive("liked")}>
-            <span>Liked</span><span className="library-nav-count">{library.liked.works.length + library.liked.curations.length}</span>
-          </button>
-          <button type="button" className="library-nav-item" aria-current={active === "saved" ? "page" : undefined} onClick={() => setActive("saved")}>
-            <span>Saved</span><span className="library-nav-count">{savedWorks.length + savedCurations.length}</span>
-          </button>
-          <div className="library-folder-scroll-region">
-            <div ref={foldersRef} className="my-library-folders" aria-label="Saved folders">
-              {library.shelves.map((shelf) => (
-                <div key={shelf.id} className="library-folder-row">
-                  {editing === shelf.id ? (
-                    <form className="library-folder-edit" onSubmit={(event) => { event.preventDefault(); void renameFolder(shelf.id); }}>
-                      <input value={editName} maxLength={40} aria-label="Folder name" autoFocus onChange={(event) => setEditName(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setEditing(null); }} />
-                      <button type="submit" disabled={busy}>Save</button>
-                    </form>
-                  ) : (
-                    <>
-                      <button type="button" className="library-folder-select" aria-current={active === `folder:${shelf.id}` ? "page" : undefined} onClick={() => setActive(`folder:${shelf.id}`)}>
-                        <span>{shelf.name}</span><span className="library-nav-count">{itemCount(shelf)}</span>
-                      </button>
-                      {canManage && <span className="library-folder-actions">
-                        <button type="button" aria-label={`Rename ${shelf.name}`} title="Rename folder" onClick={() => startRename(shelf)}><Pencil size={14} /></button>
-                        <button type="button" className={shelf.isDefault ? "library-folder-delete is-unavailable" : "library-folder-delete"} aria-label={shelf.isDefault ? "The default folder cannot be deleted" : `Delete ${shelf.name}`} title={shelf.isDefault ? "The default folder cannot be deleted" : "Delete folder"} disabled={busy || shelf.isDefault} onClick={() => void deleteFolder(shelf)}>
-                          <span className="library-folder-delete-icon"><Trash2 size={14} />{shelf.isDefault && <Slash size={17} aria-hidden />}</span>
-                        </button>
-                      </span>}
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-            {foldersOverflow && !foldersAtTop && <button type="button" className="library-folder-scroll-arrow is-up" aria-label="Scroll saved folders up" title="Scroll saved folders up" onClick={() => scrollFolders("up")}><ChevronUp size={15} aria-hidden /></button>}
-            {foldersOverflow && !foldersAtBottom && <button type="button" className="library-folder-scroll-arrow is-down" aria-label="Scroll saved folders down" title="Scroll saved folders down" onClick={() => scrollFolders("down")}><ChevronDown size={15} aria-hidden /></button>}
-          </div>
-          {canManage && (creating ? (
-            <form className="library-create-form" onSubmit={createFolder}>
-              <input value={newName} maxLength={40} placeholder="Folder name" aria-label="New folder name" autoFocus onChange={(event) => setNewName(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setCreating(false); }} />
-              <button type="submit" disabled={busy || !newName.trim()}>Create</button>
+    <section className="my-library" aria-label="My Room sections">
+      <nav ref={barRef} className="lib-bar" aria-label="My Room sections">
+        <div className="lib-tabs">
+          <button type="button" className="lib-tab" aria-current={active === "curations" ? "page" : undefined} onClick={() => open("curations")}>Curations<sup>{curationCount}</sup></button>
+          <button type="button" className="lib-tab" aria-current={active === "liked" ? "page" : undefined} onClick={() => open("liked")}>Liked<sup>{library.liked.works.length + library.liked.curations.length}</sup></button>
+          <button type="button" className="lib-tab" aria-current={active === "saved" ? "page" : undefined} onClick={() => open("saved")}>Saved<sup>{savedWorks.length + savedCurations.length}</sup></button>
+          {shownFolders.length > 0 && <span className="lib-gap" aria-hidden />}
+          {shownFolders.map((shelf) => editing === shelf.id ? (
+            <form key={shelf.id} className="lib-edit-form" onSubmit={(event) => { event.preventDefault(); void renameFolder(shelf.id); }}>
+              <input value={editName} maxLength={40} aria-label="Folder name" autoFocus onChange={(event) => setEditName(event.target.value)} onBlur={() => void renameFolder(shelf.id)} onKeyDown={(event) => { if (event.key === "Escape") setEditing(null); }} />
             </form>
-          ) : <button type="button" className="library-add-folder" onClick={() => { setCreating(true); setStatus(""); }}><FolderPlus size={16} /> New folder</button>)}
-        </nav>
-        {status && <p className="library-status" role="status">{status}</p>}
-        <Link className="btn btn-sm library-create-curation" href="/exhibitions/new">Create a curation</Link>
-      </aside>
+          ) : (
+            <span key={shelf.id} className="lib-folder">
+              <button type="button" className="lib-tab" aria-current={active === `folder:${shelf.id}` ? "page" : undefined} onClick={() => open(`folder:${shelf.id}`)}>
+                {shelf.pinnedAt
+                  ? <Star size={13} strokeWidth={1.5} fill="currentColor" className="lib-mark" aria-label="즐겨찾기 폴더" />
+                  : <Folder size={14} strokeWidth={1.6} className="lib-mark" aria-hidden />}
+                <span className="lib-tab-name">{shelf.name}</span><sup>{itemCount(shelf)}</sup>
+              </button>
+              {canManage && active === `folder:${shelf.id}` && (
+                <button type="button" className="lib-tab-more" aria-label={`${shelf.name} 폴더 메뉴`} aria-expanded={menuFor === shelf.id} onClick={() => setMenuFor(menuFor === shelf.id ? null : shelf.id)}>
+                  <MoreHorizontal size={16} strokeWidth={1.6} aria-hidden />
+                </button>
+              )}
+              {menuFor === shelf.id && (
+                <span className="lib-menu" role="menu">
+                  <button type="button" role="menuitem" onClick={() => { setMenuFor(null); void toggleStar(shelf); }}>{shelf.pinnedAt ? "즐겨찾기 해제" : "즐겨찾기"}</button>
+                  <button type="button" role="menuitem" onClick={() => startRename(shelf)}>이름 바꾸기</button>
+                  <button type="button" role="menuitem" disabled={shelf.isDefault || busy} onClick={() => void deleteFolder(shelf)}>
+                    삭제{shelf.isDefault && <small>기본 폴더는 지울 수 없어요</small>}
+                  </button>
+                </span>
+              )}
+            </span>
+          ))}
+          {hiddenCount > 0 && (
+            <span className="lib-more">
+              <button type="button" className="lib-more-btn" aria-expanded={moreOpen} onClick={() => { setMoreOpen((v) => !v); setMenuFor(null); }}>
+                폴더 {hiddenCount}개 더 <ChevronDown size={14} strokeWidth={1.6} aria-hidden />
+              </button>
+              {moreOpen && (
+                <div className="lib-more-pop">
+                  <label className="lib-search"><Search size={15} strokeWidth={1.6} aria-hidden /><input value={query} placeholder="폴더 찾기" aria-label="폴더 찾기" autoFocus onChange={(event) => setQuery(event.target.value)} /></label>
+                  {starred.some(matches) && <><p className="lib-more-group"><span>즐겨찾기 {starred.length} / {TAB_FOLDERS}</span></p><ul>{starred.filter(matches).map(folderRow)}</ul></>}
+                  {others.some(matches) && <><p className="lib-more-group"><span>{starred.length ? "나머지" : "모든 폴더"} {others.length}개</span><span>최근 담은 순</span></p><ul>{others.filter(matches).map(folderRow)}</ul></>}
+                  {!starred.some(matches) && !others.some(matches) && <p className="lib-more-empty">맞는 폴더가 없어요</p>}
+                  {canManage && starred.length >= TAB_FOLDERS && <p className="lib-more-note">하나 더 즐겨찾기하면 &quot;{starred[0].name}&quot; 대신 들어가요</p>}
+                </div>
+              )}
+            </span>
+          )}
+          {canManage && (creating ? (
+            <form className="lib-create-form" onSubmit={createFolder}>
+              <input value={newName} maxLength={40} placeholder="새 폴더 이름" aria-label="New folder name" autoFocus onChange={(event) => setNewName(event.target.value)} />
+              <button type="submit" disabled={busy || !newName.trim()}>만들기</button>
+            </form>
+          ) : (
+            <button type="button" className="lib-new-btn" aria-label="New folder" title="New folder" onClick={() => { setCreating(true); setStatus(""); setMoreOpen(false); }}>
+              <FolderPlus size={18} strokeWidth={1.6} aria-hidden />
+            </button>
+          ))}
+        </div>
+        <Link className="btn btn-sm lib-create-curation" href="/exhibitions/new">Create a curation</Link>
+      </nav>
+      {status && <p className="library-status" role="status">{status}</p>}
 
       <div className="my-library-content" aria-live="polite">
         {isCurations ? (showingDrafts ? <>
           <header className="library-content-head">
-            <h2 className="h2">임시저장</h2>
+            <h2 className="h3">임시저장</h2>
             <span className="caption">{draftCount}개</span>
-            <button type="button" className="btn btn-sm" style={{ marginLeft: "auto" }} onClick={() => setShowingDrafts(false)}>Back to curation list</button>
+            <button type="button" className="btn-ghost" style={{ marginLeft: "auto" }} onClick={() => setShowingDrafts(false)}>큐레이션 목록으로</button>
           </header>
           {draftCount ? draftsContent : <div className="library-empty"><p className="h3">임시저장한 큐레이션이 없어요</p></div>}
         </> : <>
-          {draftCount > 0 && <button type="button" className="library-drafts-notice" onClick={() => setShowingDrafts(true)}>임시저장 항목이 {draftCount}개 있습니다</button>}
+          {draftCount > 0 && <p className="library-drafts-line">임시저장한 큐레이션이 {draftCount}개 있어요. <button type="button" className="btn-ghost" onClick={() => setShowingDrafts(true)}>이어서 쓰기</button></p>}
           {curationsContent}
         </>) : <>
         <header className="library-content-head">
-          <h2 className="h2">{active === "liked" ? "Liked" : active === "saved" ? "Saved" : activeShelf?.name ?? "Saved"}</h2>
+          <h2 className="h3">{activeShelf && (activeShelf.pinnedAt ? <Star size={22} strokeWidth={1.4} fill="currentColor" className="lib-head-mark" aria-hidden /> : <Folder size={24} strokeWidth={1.4} className="lib-head-mark" aria-hidden />)}{active === "liked" ? "Liked" : active === "saved" ? "Saved" : activeShelf?.name ?? "Saved"}</h2>
           <span className="caption">{content.works.length + content.curations.length} items</span>
         </header>
         {content.works.length + content.curations.length ? (
@@ -262,10 +274,9 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
           </div>
         ) : (
           <div className="library-empty">
-            <p className="h3">{active === "liked" ? "No liked works yet" : active === "saved" ? "No saved works yet" : "This folder is empty"}</p>
-            <p className="muted">{canManage ? "Browse works and save or like something to find it here." : "Sign in to save works and keep your library."}</p>
-            <Link className="btn btn-sm" href="/discover">Browse works</Link>
-            {canManage && active === "saved" && <button type="button" className="btn-ghost" onClick={() => setCreating(true)}>Create a folder</button>}
+            <p className="h3">{active === "liked" ? "아직 좋아요한 작품이 없어요" : active === "saved" ? "아직 담은 작품이 없어요" : "비어 있는 폴더예요"}</p>
+            <p className="muted">{canManage ? "작품을 둘러보고 좋아요나 저장을 누르면 여기에 모여요." : "로그인하면 작품을 저장하고 보관함을 만들 수 있어요."}</p>
+            <Link className="btn btn-sm" href="/discover">작품 둘러보기</Link>
           </div>
         )}
         </>}

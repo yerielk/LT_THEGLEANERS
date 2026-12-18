@@ -11,10 +11,22 @@ import { TAGS } from "@/lib/recommendation/tags";
 import { wallFor } from "@/lib/design";
 import { coverTheme } from "@/lib/curation/cover-theme";
 import { CurationCover } from "@/components/CurationCover";
+import { MoodIndex } from "@/components/home/MoodIndex";
+import { ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-const MOODS = ["longing", "memory", "solitude", "lingering_emotion", "restrained_expression", "dreamy", "grief", "belonging"];
+/** Mood contents for the home page. Colours are deep, saturated spines picked to read as one shelf. */
+const MOODS: { key: string; en: string; color: string }[] = [
+  { key: "longing", en: "longing", color: "#C8303B" },
+  { key: "memory", en: "memory", color: "#B97A12" },
+  { key: "solitude", en: "solitude", color: "#1B4DBF" },
+  { key: "lingering_emotion", en: "lingering", color: "#0E7CC0" },
+  { key: "restrained_expression", en: "restrained", color: "#5F5B54" },
+  { key: "dreamy", en: "dreamy", color: "#5236A8" },
+  { key: "grief", en: "grief", color: "#141414" },
+  { key: "belonging", en: "belonging", color: "#17573A" },
+];
 const HANG = ["w_film_mood_for_love", "w_album_blue", "w_book_never_let_me_go", "w_film_past_lives", "w_album_pink_moon", "w_book_human_acts", "w_film_aftersun", "w_album_carrie_lowell", "w_book_kitchen", "w_film_perfect_days"];
 const HANG_H: Record<string, number> = { FILM: 340, BOOK: 290, ALBUM: 220, SERIES: 180 };
 
@@ -23,7 +35,6 @@ export default async function Home() {
   const [{ pick, popular, works: recommendedWorks, personalised }, works] = await Promise.all([homePicks(actor), allWorks()]);
   const byId = new Map(works.map((w) => [w.id, w]));
   const counts = (["FILM", "SERIES", "BOOK", "ALBUM"] as const).map((m) => ({ m, n: works.filter((w) => w.medium === m).length }));
-  const moodCount = (k: string) => works.filter((w) => w.tagKeys.includes(k)).length;
 
   return (
     <>
@@ -93,7 +104,7 @@ export default async function Home() {
               const wall = coverTheme(ex.number, ex.items.map((i) => i.work));
               return (
                 <Link key={ex.id} href={`/exhibitions/${ex.id}`} className="popular-card" style={{ "--room": wall.hex, "--room-ink": wall.ink } as CSSProperties}>
-                  <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} />
+                  <CurationCover number={ex.number} title={ex.title} works={ex.items} cover={ex.curationData?.coverPage} curator={ex.curationData?.curator || ex.ownerName} receipt />
                   <span className="popular-title">{ex.title}</span>
                   <span className="caption">Curated by {ex.curationData?.curator || ex.ownerName} / {ex.items.length} works</span>
                 </Link>
@@ -108,33 +119,66 @@ export default async function Home() {
           <h2 className="h2">Browse by mood</h2>
           <div className="media-index">{counts.map(({ m, n }) => <Link key={m} href={`/discover?medium=${m}`}>{MEDIUM_PLURAL[m]}<sup>{n}</sup></Link>)}</div>
         </div>
-        <p className="mood-words">
-          {MOODS.map((k) => {
-            const t = TAGS.find((x) => x.key === k)!;
-            return <Link key={k} href={`/discover?q=${encodeURIComponent(t.ko)}`}>{t.ko}<sup>{moodCount(k)}</sup></Link>;
-          })}
-        </p>
+        <MoodIndex moods={MOODS.map(({ key, en, color }) => {
+          const t = TAGS.find((x) => x.key === key)!;
+          const tagged = works.filter((w) => w.tagKeys.includes(key));
+          const picks = [...tagged.filter((w) => w.artwork), ...tagged.filter((w) => !w.artwork)].slice(0, 3);
+          return {
+            key, en, color, ko: t.ko, count: tagged.length,
+            href: `/discover?q=${encodeURIComponent(t.ko)}`,
+            works: picks.map((w, i) => (
+              <Link key={w.id} href={`/works/${w.id}`} aria-label={`${w.title}, details`} style={{ height: [150, 124, 100][i] }}>
+                <span style={{ display: "block", height: "100%", aspectRatio: w.artwork ? `${w.artwork.width} / ${w.artwork.height}` : "2 / 3" }}><WorkImage work={w} /></span>
+              </Link>
+            )),
+          };
+        })} />
       </section>
 
-      <section className="wrap agents" id="agents">
-        <div className="agents-copy">
-          <h2 className="h2">Your taste, readable by the AI you choose.</h2>
-          <p className="lede">
-            Lecta는 이 사이트 옆에서 MCP 서버를 함께 돌려요. AI 에이전트는 카탈로그를 검색하고, 전시를 읽고, 여기서 보는 것과 같은 추천 엔진에 묻고,
-            당신이 승인할 때만 비공개 초안을 저장합니다.
-          </p>
-          {canUseAgentLab(actor) && <Link className="btn-ghost" href="/agent-lab">Open the agent lab</Link>}
+      <section className="wrap agents" id="agents" aria-labelledby="agents-title">
+        <div className="agents-head">
+          <h2 id="agents-title" className="h2">Your taste, readable by the AI you choose.</h2>
+          <div className="agents-copy">
+            <p>Lecta와 AI는 양쪽으로 이어져요. AI는 내 취향을 읽어 가고, 대화에서 고른 작품은 내가 승인하면 다시 Lecta에 담겨요.</p>
+            <div className="agents-links">
+              <Link href="/me/account">MCP 키 만들기</Link>
+              {canUseAgentLab(actor) && <Link href="/agent-lab">Agent lab</Link>}
+            </div>
+          </div>
         </div>
-        <ol className="agent-steps">
-          <li><span><code>search_works</code> 실제 작품을 찾아 ID를 돌려줘요.</span></li>
-          <li><span><code>find_related_works</code> 작품이나 전시를 근거로 다른 매체의 작품을 추천해요.</span></li>
-          <li><span><code>get_exhibition</code> 공개 전시, 또는 키가 있으면 내 초안을 읽어요.</span></li>
-          <li><span><code>create_exhibition_draft</code> 승인 후 비공개 초안을 저장하고 다시 읽어 확인해요.</span></li>
-          <li><span><code>search_external_works</code> 카탈로그에 없는 작품을 바깥 데이터베이스에서 찾아와요.</span></li>
-          <li><span><code>save_to_library</code> 대화하다 마음에 든 작품을, 승인 후 내 보관함에 담아요.</span></li>
-          <li><span><code>add_to_exhibition</code> 대화하며 고른 작품과 이유 한 줄을, 승인 후 내 큐레이션에 더해요.</span></li>
-          <li><span><code>recommend_for_me</code> 내 좋아요와 고른 작품을 읽고, 내 취향에 맞는 작품과 큐레이션을 골라요.</span></li>
-        </ol>
+        <div className="agents-map">
+          <div className="agents-side">
+            <p className="agents-kicker">Lecta</p>
+            <p className="agents-name">My Rooms</p>
+            <div className="agents-shelf">
+              {HANG.slice(0, 4).map((id) => byId.get(id)).filter((w) => !!w).map((w, i) => (
+                <span key={w!.id} style={{ height: [132, 132, 112, 112][i], aspectRatio: w!.artwork ? `${w!.artwork.width} / ${w!.artwork.height}` : "2 / 3" }}><WorkImage work={w!} /></span>
+              ))}
+            </div>
+          </div>
+          <div className="agents-flows">
+            <div className="agents-flow to-ai">
+              <p className="agents-flow-title">취향을 읽어 가요</p>
+              <span className="agents-arrow" aria-hidden />
+              <p>좋아요, 고른 작품, 큐레이션을 읽고 다른 매체의 작품을 찾아요.</p>
+              <code>recommend_for_me / find_related_works / search_works</code>
+            </div>
+            <div className="agents-flow to-lecta">
+              <p className="agents-flow-title">Lecta에 담아 와요</p>
+              <span className="agents-arrow" aria-hidden />
+              <p>대화하다 고른 작품을 보관함이나 큐레이션에 저장해요.</p>
+              <p className="agents-approve"><ShieldCheck size={15} strokeWidth={1.6} aria-hidden />매번 내가 승인해요</p>
+              <code>save_to_library / add_to_exhibition / create_exhibition_draft</code>
+            </div>
+          </div>
+          <div className="agents-side agents-chat">
+            <p className="agents-kicker">Claude</p>
+            <p className="agents-name">AI</p>
+            <div className="agents-line you"><span>You</span><p>&ldquo;애프터썬 같은 여운의 책 있을까?&rdquo;</p></div>
+            <div className="agents-line ai"><span>Claude</span><p>My Rooms에 있는 애프터썬, 화양연화를 보니 조용한 상실을 좋아하시네요. 《스토너》를 추천해요.</p></div>
+            <div className="agents-line you"><span>You</span><p>&ldquo;좋아, 보관함에 담아 줘.&rdquo;</p></div>
+          </div>
+        </div>
       </section>
     </>
   );

@@ -5,6 +5,7 @@ import type { Db } from "../src/lib/db";
 import { recommendationEvents } from "../src/lib/schema";
 import { recommend } from "../src/lib/recommendation/engine";
 import { createExhibition } from "../src/lib/services/exhibitions";
+import { BASELINE_VERSION } from "../src/lib/recommendation/weights";
 import { getWorksByIds } from "../src/lib/services/works";
 
 let db: Db;
@@ -22,7 +23,7 @@ describe("coldstart-v1 recommendation", () => {
     const b = await recommend({ exhibitionId: EX, limit: 5 }, anon, db, { log: false });
     expect(a.recommendations.map((r) => r.workId)).toEqual(b.recommendations.map((r) => r.workId));
     expect(a.recommendations.map((r) => r.score)).toEqual(b.recommendations.map((r) => r.score));
-    expect(a.algorithmVersion).toBe("coldstart-v1");
+    expect(a.algorithmVersion).toBe(BASELINE_VERSION);
   });
 
   it("never returns seed works or explicitly excluded works", async () => {
@@ -37,6 +38,33 @@ describe("coldstart-v1 recommendation", () => {
   it("drops adaptations of a seed (same title in another medium)", async () => {
     const r = await recommend({ seedWorkIds: ["w_book_pachinko", "w_film_past_lives"], limit: 10 }, anon, db, { log: false });
     expect(r.recommendations.map((x) => x.workId)).not.toContain("w_series_pachinko");
+  });
+
+  it("writes reasons as whole phrases: modifier tags get a noun, repeated words are not echoed", async () => {
+    const r = await recommend({ exhibitionId: EX, limit: 8, likedReasons: ["여운", "아련한"] }, anon, db, { log: false });
+    for (const rec of r.recommendations) for (const reason of rec.reasons) {
+      // a label such as 아련한 or 색감이 좋은 never ends the sentence on its own (오래 남는 여운 is a noun)
+      expect(reason.text).not.toMatch(/(?<!여)(한|운|적인|좋은|있는|보는)$/);
+    }
+    const whyMatch = r.recommendations.flatMap((x) => x.reasons.filter((rr) => rr.type === "why_match"));
+    expect(whyMatch.length).toBeGreaterThan(0);
+    for (const rr of whyMatch) {
+      if (rr.evidenceText === "여운") expect(rr.text).toBe('좋아한 이유 "여운" 그대로');
+      if (rr.evidenceText === "아련한") expect(rr.text).toBe('좋아한 이유 "아련한" 그대로');
+    }
+  });
+
+  it("leaves out candidates that share nothing with the seeds instead of padding to the limit", async () => {
+    const r = await recommend({ seedWorkIds: ["w_book_pachinko"], targetMedium: "SERIES", limit: 10 }, anon, db, { log: false });
+    expect(r.recommendations.length).toBeGreaterThan(0);
+    expect(r.fallbackUsed).toBe(false);
+    for (const rec of r.recommendations) {
+      const grounded = rec.reasons.filter((x) => x.type !== "cross_medium");
+      expect(grounded.length).toBeGreaterThan(0);
+      expect(rec.scoreBreakdown.semantic).toBeGreaterThanOrEqual(0.05);
+    }
+    // seeds only, no exhibition: the cross-medium line does not speak of a curation
+    expect(r.recommendations.flatMap((x) => x.reasons).filter((x) => x.type === "cross_medium").every((x) => x.text.startsWith("고른 작품들에"))).toBe(true);
   });
 
   it("respects targetMedium", async () => {

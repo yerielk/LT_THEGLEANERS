@@ -20,10 +20,11 @@ export const curationItemSchema = z.object({
   })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
+export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "contents", "index", "photoindex", "photo", "poster", "field", "vertical"] as const;
 /**
  * The curation's own cover page. With no setting the cover is the typeset cover, or the uploaded photo when there is one.
  * typeset (modern) and collage (louder) fill the page with type in three Material colours and can hold the uploaded photo too.
+ * contents sets the title beside a table of contents, with the hovered work's cover between, or the uploaded photo behind.
  * "template" keeps the template's opening with no extra page. poster/field/vertical are older styles, shown as type or photo.
  */
 export const coverPageSchema = z.object({

@@ -4,6 +4,7 @@ import { coverTheme } from "@/lib/curation/cover-theme";
 import { WorkImage } from "./WorkImage";
 import type { CoverWork } from "./WorkCover";
 import { cardCover, type CoverLike } from "@/lib/curation/card-cover";
+import { CoverReceipt } from "./CoverReceipt";
 
 export function curationDisplayTitle(title: string | null | undefined) {
   return typeof title === "string" && title.trim() && title.trim().toLowerCase() !== "undefined"
@@ -40,8 +41,10 @@ type HungWork = { workId: string; work: CoverWork & { id?: string } };
  * first work's picture in the lower right) or, when the author uploaded a photo for a photo cover, that photo with
  * the title over it. Pass the curation's coverPage; without one the card is typographic.
  */
-export function CurationCover({ number, title, works, cover, curator, className = "" }: {
-  number: number; title: string; works?: HungWork[]; cover?: CoverLike; curator?: string | null; className?: string;
+export function CurationCover({ number, title, works, cover, curator, receipt = false, className = "" }: {
+  number: number; title: string; works?: HungWork[]; cover?: CoverLike; curator?: string | null;
+  /** Show the works as a receipt over the blurred cover on hover (1:1 cards on the home page). */
+  receipt?: boolean; className?: string;
 }) {
   const displayTitle = curationDisplayTitle(title);
   const list = works ?? [];
@@ -54,18 +57,24 @@ export function CurationCover({ number, title, works, cover, curator, className 
   const hero = list.find((item) => item.work.artwork)?.work.artwork ?? null;
   const hk = /[ㄱ-힣]/.test(displayTitle) ? " hk" : "";
   const tags = <span className="cc-tags" aria-hidden><span>Lecta</span><span>{list.length} works</span></span>;
+  const slip = receipt && list.length > 0
+    ? <CoverReceipt number={number} title={displayTitle} curator={curator} works={list.map((item) => item.work)} />
+    : null;
+  const cls = slip ? `${className} has-receipt`.trim() : className;
   if (face.style === "photo" && face.image) {
-    return <div className={`curation-cover curation-mag cc-photo ${className}`} style={style} role="img" aria-label={label}>
+    return <div className={`curation-cover curation-mag cc-photo ${cls}`} style={style} role="img" aria-label={label}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="cc-bg" src={face.image} alt="" loading="lazy" decoding="async" />
       {tags}
       <span className={`cc-title${hk}`} data-size={size}>{displayTitle}</span>
+      {slip}
     </div>;
   }
-  return <div className={`curation-cover curation-mag cc-type ${className}`} style={style} role="img" aria-label={label}>
+  return <div className={`curation-cover curation-mag cc-type ${cls}`} style={style} role="img" aria-label={label}>
     {tags}
     <span className={`cc-title${hk}`} data-size={size}>{displayTitle}</span>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {hero && <img className="cc-hero" src={hero.url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" style={{ aspectRatio: `${hero.width} / ${hero.height}` }} />}
+    {slip}
   </div>;
 }

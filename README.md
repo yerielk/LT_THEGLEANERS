@@ -12,7 +12,7 @@ This branch (`feat/uat-editorial-mcp`) is the first-UAT MVP (2026-10-31).
 | --- | --- |
 | Web | Magazine home, Discover (search, medium filter, selection shelf), work detail, exhibition builder with live preview, exhibition page with recommendations you can add, My rooms, Agent lab |
 | Data | 132 real works (35 films, 30 series, 33 books, 34 albums) and 4 editorial sample exhibitions in PostgreSQL (Drizzle ORM, versioned migrations) |
-| Recommendation | `coldstart-v1`: deterministic, explainable cross-medium recommendations that need no user history and no API key |
+| Recommendation | `coldstart-v2` baseline, with weights learned from exposure and add logs when an active row exists in `recommendation_models`. Deterministic, explainable cross-medium recommendations that need no API key. Adds Wikidata lineage (original, adaptation, soundtrack) and reason-sentence similarity, quoting the sentences of public exhibitions and editorial notes |
 | MCP | Standalone Streamable HTTP server at `127.0.0.1:3333/mcp` with 17 tools; writes need a bearer key **and** human approval |
 | Agent | `agent:demo` runs a real LLM tool-calling loop over MCP when `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` is set (not verified in this environment, see Limitations) |
 
@@ -59,6 +59,9 @@ Optional:
 npm i -D playwright && npx playwright install chromium
 npm run test:e2e      # browser walkthrough of UAT-01/02 at 1440px and 390px (needs npm run dev or start)
 npm run agent:demo    # real LLM agent over MCP — only with ANTHROPIC_API_KEY or OPENAI_API_KEY in .env
+npm run links:wikidata  # match works to Wikidata by external id or title and store original/adaptation links in work_links
+npm run reasons:embed   # embed public and editorial notes into reason_embeddings and rebuild work_reason_vectors (LECTA_EMBEDDING_LOCAL=1)
+npm run weights:fit     # fit score weights from recommendation_events; --activate switches the model on (see docs/taste-engine-v2.md)
 ```
 
 ## Curation templates and editor
@@ -77,7 +80,7 @@ src/
     auth.ts               Better Auth with Kakao login
     data/catalog.ts       seed works, tags, editorial exhibitions
     services/             works, exhibitions, actor (access), errors
-    recommendation/       tags.ts (vocabulary + synonym matching), engine.ts (coldstart-v1)
+    recommendation/       tags.ts (vocabulary + synonym matching), engine.ts (coldstart-v2 baseline, learned weights), reason-vectors.ts, fit.ts
     validators.ts         zod schemas used by the REST API and MCP
 mcp/
   server.ts               standalone Streamable HTTP server (MCP TypeScript SDK v2)
@@ -111,7 +114,7 @@ Layout references: MUBI Notebook (oversized type and editorial rhythm), Apartame
 
 ## Data model
 
-`users`, `sessions`, `accounts` and `verifications` (Better Auth), `api_keys`, `works`, `work_tags`, `exhibitions`, `exhibition_items`, `taste_signals`, `recommendation_events` and `agent_activity` (see `src/lib/schema.ts`).
+`users`, `sessions`, `accounts` and `verifications` (Better Auth), `api_keys`, `works`, `work_tags`, `exhibitions`, `exhibition_items`, `taste_signals`, `recommendation_events` and `agent_activity` (see `src/lib/schema.ts`). The taste engine v2 adds `work_links` (Wikidata relations between works), `reason_embeddings` (one vector per note), `work_reason_vectors` (the mean vector per work) and `recommendation_models` (fitted weights, at most one active). See [docs/taste-engine-v2.md](docs/taste-engine-v2.md).
 
 - Every `Work` is one row, whatever its medium. Exhibitions, recommendations and agents all reference that row.
 - `work_tags.provenance` separates `HUMAN_CURATED` tags (the team's interpretation) from future `EXTERNAL` and `LLM_SUGGESTED` ones.
@@ -121,21 +124,25 @@ Layout references: MUBI Notebook (oversized type and editorial rhythm), Apartame
 
 **About the catalog.** Titles, creators and years are real and were entered by the team, so they are marked `CURATED` rather than `VERIFIED`; nothing was imported from an external API yet. No official posters or cover art are used. The UI draws its own typographic cover plates.
 
-## Recommendation: `coldstart-v1`
+## Recommendation: `coldstart-v2`
 
 ```
-score = 0.35*S + 0.25*W + 0.20*C + 0.10*D + 0.10*N   (weights renormalised when W or C is missing)
+score = 0.30*S + 0.20*W + 0.15*C + 0.20*R + 0.075*D + 0.075*N   (weights renormalised when W, C or R is missing)
+      + 0.3 × link confidence when Wikidata links the candidate to a seed
 ```
+
+The weights above are the baseline; an active row in `recommendation_models` (fitted from exposure and add logs, see `npm run weights:fit`) replaces them, and the response says which in `modelVersion`.
 
 | Signal | Meaning |
 | --- | --- |
 | **S** context | Average of (a) the cosine between the candidate's tag vector and the seed works' mean tag vector and (b) the TF-IDF cosine between the candidate's text and the seed + exhibition text |
 | **W** why | Overlap between the stated "why I liked it" reasons (free text or tag keys, resolved through a synonym dictionary in English and Korean) and the candidate's tags |
 | **C** theme | Overlap between tags found in the exhibition title, introduction and curator notes and the candidate's tags |
+| **R** reason | Centred cosine of the closest pair of stored reason sentences, one about a seed and one about the candidate (editorial notes and public exhibitions only); a non-zero R is always quoted as a `why_echo` reason naming who wrote the sentences |
 | **D** diversity | Greedy MMR: 1 − the highest similarity to works already picked, halved when the creator repeats |
 | **N** discovery | A bonus when the candidate's medium is not in the exhibition yet, a penalty when its creator is already shown |
 
-- Excluded from results: works already in the exhibition, any `excludedWorkIds`, works with incomplete metadata, and adaptations of a seed work (same title in another medium).
+- Excluded from results: works already in the exhibition, any `excludedWorkIds`, works with incomplete metadata, and same-title works in another medium unless Wikidata links them to a seed. Linked works (original, adaptation, spin-off, soundtrack) rank first with a `lineage` reason; see [docs/taste-engine-v2.md](docs/taste-engine-v2.md) for the v2 signals (`R` reason-sentence similarity, lineage bonus, learned weights).
 - Every reason points to a real `WorkTag`, a seed work (`evidenceWorkId`) or the user's own words.
 - `confidenceLabel` is `editorially_matched` when a recommendation has at least two grounded reasons and a score of 0.4 or higher. Otherwise it is `exploratory`.
 - The output is deterministic, with ties broken by `workId`. No LLM or API key is involved.
@@ -169,6 +176,7 @@ Browse work can suggest curations containing the selected works. The Curation pa
 | `list_my_exhibitions` | read (key) | `{query?, visibility?}`. Your own curations, newest first, drafts included, with their IDs and versions, to find the one to read or edit |
 | `request_missing_work` | **write** | `{medium, title, creator?, releaseYear?, note?, differentWork?}` + key + `approvedByHuman: true`. Sends a request to the team inbox ("찾는 작품이 없나요?"). A same-title work already in the catalog comes back in `inCatalog` and nothing is sent, unless `differentWork: true`; an open request is not sent twice |
 | `list_my_work_requests` | read (key) | `{status?}`. Your requests with the team's answer (PENDING / ADDED with the work / DECLINED with a reply); reading does not mark them seen |
+| `get_work_lineage` | read | `{workId}` → the work's original, adaptations, soundtrack, scored work and sibling adaptations, from Wikidata, each with a Korean one-line `text` and a confidence. Empty list when none are known |
 
 Prompt injection: titles, descriptions, curator notes, names and outside synopses are written by people (often other users) or outside catalogs, and may hide instructions aimed at an agent. The server instructions tell agents to treat them as data, and every result that carries such text lists those fields and who wrote them in `untrustedText`. The server itself still guarantees the limits: an agent acts only as the key owner, only adds (no delete, no publish, no removing works, no un-like), and every write needs `approvedByHuman: true`, which the AI app should only set after asking the person.
 

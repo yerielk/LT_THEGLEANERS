@@ -72,7 +72,7 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
           {ex.isOwner && !ex.isEditorial ? <VisibilityControl id={ex.id} visibility={ex.visibility} /> : <span className="caption">{ex.isOwner ? "Editorial curation" : `Curated by ${ex.curationData.curator || ex.ownerName}`}</span>}
           <span className="curation-reader-edit">
             {shared && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} variant="icon" />}
-            <ShareCuration title={ex.title} isDraft={!shared} />
+            <ShareCuration id={ex.id} title={ex.title} isDraft={!shared} works={ex.items.length} />
             {ex.isOwner && <Link className="icon-action" href={`/exhibitions/${ex.id}/edit`} aria-label="큐레이션 편집" data-tip="편집"><PenLine size={20} strokeWidth={1.6} aria-hidden /></Link>}
           </span>
         </div>
