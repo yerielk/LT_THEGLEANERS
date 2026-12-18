@@ -17,6 +17,11 @@ for name in web mcp; do
   docker tag "$registry/lecta-$name:$sha" "$registry/lecta-$name:deployed"
 done
 dc up -d </dev/null
+# Caddyfile 은 파일로 마운트돼서 내용만 바뀌면 up -d 가 caddy 를 다시 띄우지 않는다. 바뀐 경우에만 새로 띄운다 (1초 안팎 끊김)
+caddy_sum=$(sha256sum deploy/Caddyfile | cut -d' ' -f1)
+if [ "$(cat .caddyfile.sha256 2>/dev/null)" != "$caddy_sum" ]; then
+  dc up -d --force-recreate caddy </dev/null && echo "$caddy_sum" > .caddyfile.sha256
+fi
 task db:setup                           # 여러 번 실행해도 안전
 # 추천에 쓰는 보조 데이터 (30초 안팎). 실패해도 배포는 계속한다 (다음 배포에서 이어서 채움)
 # 표지 색 추출은 이미지 호스트를 기다리느라 오래 걸려서 배포가 아니라 매일 refresh 에서 돈다 (remote-refresh.sh)
