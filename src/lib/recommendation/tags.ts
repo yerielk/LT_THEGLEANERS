@@ -37,7 +37,7 @@ export const TAGS: TagDef[] = [
   { key: "growing_up", category: "THEME", ko: "성장", en: "growing up", synonyms: ["growing up", "coming of age", "youth", "childhood", "adolescence", "성장", "청춘", "어린 시절", "유년"] },
   { key: "alienation", category: "THEME", ko: "소외", en: "alienation", synonyms: ["alienation", "estranged", "disconnection", "소외", "이방인"] },
   { key: "family", category: "THEME", ko: "가족", en: "family", synonyms: ["family", "father", "mother", "parent", "daughter", "son", "가족", "아버지", "어머니", "부모"] },
-  { key: "friendship", category: "THEME", ko: "우정", en: "friendship", synonyms: ["friendship", "friends", "neighbors", "우정", "친구", "이웃"] },
+  { key: "friendship", category: "THEME", ko: "우정", en: "friendship", synonyms: ["friendship", "friends", "neighbors", "우정", "친구", "이웃", "동네"] },
   { key: "time", category: "THEME", ko: "시간", en: "time", synonyms: ["time", "last scene", "시간", "세월", "지나간"] },
   { key: "desire", category: "THEME", ko: "욕망", en: "desire", synonyms: ["desire", "passion", "욕망", "열정"] },
   { key: "everyday", category: "THEME", ko: "일상", en: "everyday life", synonyms: ["everyday", "daily", "ordinary", "routine", "일상", "평범한", "하루"] },
@@ -89,7 +89,7 @@ export const TAGS: TagDef[] = [
   { key: "colorful", category: "AESTHETIC", ko: "색감이 좋은", en: "colourful", synonyms: ["colorful", "colourful", "vivid", "pastel", "neon", "색감", "알록달록", "파스텔", "네온"] },
   { key: "stylish", category: "AESTHETIC", ko: "세련된", en: "stylish", synonyms: ["stylish", "chic", "sleek", "elegant", "세련", "시크", "우아", "감각적"] },
   // NARRATIVE (the "why I liked it" layer)
-  { key: "restrained_expression", category: "NARRATIVE", ko: "절제된 표현", en: "restrained expression", synonyms: ["restrained", "understated", "unsaid", "subtle", "quiet emotion", "절제", "말하지 않은", "담담", "대사가 적은"] },
+  { key: "restrained_expression", category: "NARRATIVE", ko: "절제된 표현", en: "restrained expression", synonyms: ["restrained", "understated", "unsaid", "subtle", "quiet emotion", "절제", "말하지 않은", "담담", "대사가 적은", "침묵"] },
   { key: "lingering_emotion", category: "NARRATIVE", ko: "오래 남는 여운", en: "lingering emotion", synonyms: ["lingering", "lingers", "haunting", "afterglow", "여운", "오래 남는", "잔상"] },
   { key: "nuanced_characters", category: "NARRATIVE", ko: "입체적인 인물", en: "nuanced characters", synonyms: ["nuanced characters", "complex characters", "입체적", "인물", "캐릭터"] },
   { key: "atmosphere", category: "NARRATIVE", ko: "분위기", en: "atmosphere", synonyms: ["atmosphere", "atmospheric", "mood", "분위기", "공기감"] },

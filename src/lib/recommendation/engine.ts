@@ -34,8 +34,9 @@ import { josa } from "../korean";
  *   A candidate that Wikidata links to a seed (its original, adaptation, spin-off, soundtrack or the work it scores)
  *   gets LINEAGE_BONUS × link confidence on top, and the link as its first reason.
  *
- *   Candidates with no relevance signal at all (S, W, C, R all 0 or missing and no link) are left out while at least
- *   `limit` others have one; otherwise everything competes and `fallbackUsed` says so.
+ *   Candidates with no relevance signal (S below RELEVANCE_MIN_S, W, C, R all 0 or missing, no link) are left out
+ *   whenever any candidate has one, so a result can be shorter than `limit`; when none has, everything competes and
+ *   `fallbackUsed` says so.
  *
  * Deterministic: no randomness, ties broken by workId.
  */
@@ -86,8 +87,24 @@ type Vec = Map<string, number>;
 const round = (x: number) => Math.round(x * 1000) / 1000;
 /** Added to the score of a candidate Wikidata links to a seed, times the link's confidence. */
 const LINEAGE_BONUS = 0.3;
+/** Below this S (tag cosine and TF-IDF cosine averaged) a candidate shares nothing worth naming with the seeds. */
+const RELEVANCE_MIN_S = 0.05;
 const WHO: Record<ReasonSentence["source"], string> = { EDITORIAL_REASON: "편집팀이", EXHIBITION_NOTE: "다른 큐레이터가" };
-const clipText = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+/** Cuts at the last space before `n` so no word is split; the ellipsis says it goes on. */
+const clipText = (t: string, n: number) => {
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${space > n / 2 ? cut.slice(0, space) : cut}…`;
+};
+/** Tag labels that are modifiers (아련한, 색감이 좋은) rather than nouns (가족, 오래 남는 여운) need a noun after them. */
+const isModifier = (label: string) => /(한|운|인|은|는)$/.test(label) && !/여운$/.test(label);
+const asNoun = (label: string) => (isModifier(label) ? `${label} 작품` : label);
+/** The user's phrase already is the label (여운 / 오래 남는 여운): repeating it would say nothing. */
+const sameWords = (phrase: string, label: string) => {
+  const a = normalize(phrase), b = normalize(label);
+  return a === b || a.includes(b) || b.includes(a);
+};
 
 function tagVec(w: WorkView): Vec {
   return new Map(w.tags.map((t) => [t.key, t.weight]));
@@ -203,9 +220,9 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   });
 
   // ── 4. greedy MMR selection with renormalised weights ────────────────────
-  const limit = Math.min(req.limit ?? 3, cands.length);
-  const related = cands.filter((c) => c.S > 0 || (c.W ?? 0) > 0 || (c.C ?? 0) > 0 || (c.R?.score ?? 0) > 0 || c.L);
-  const remaining = related.length >= limit ? related : [...cands];
+  const related = cands.filter((c) => c.S >= RELEVANCE_MIN_S || (c.W ?? 0) > 0 || (c.C ?? 0) > 0 || (c.R?.score ?? 0) > 0 || c.L);
+  const remaining = related.length ? related : [...cands];
+  const limit = Math.min(req.limit ?? 3, remaining.length);
   const picked: { c: Cand; D: number; score: number }[] = [];
   while (picked.length < limit) {
     let best: { c: Cand; D: number; score: number } | null = null;
@@ -238,7 +255,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
     const pair = c.R?.pair;
     if (pair) {
       const seedTitle = byId.get(pair.seed.workId)?.title ?? "";
-      const mine = `"${clipText(pair.candidate.text, 50)}"`, theirs = `"${clipText(pair.seed.text, 50)}"`;
+      const mine = `"${clipText(pair.candidate.text, 60)}"`, theirs = `"${clipText(pair.seed.text, 60)}"`;
       const seedSide = WHO[pair.seed.source] === WHO[pair.candidate.source] ? "" : `${WHO[pair.seed.source]} `;
       reasons.push({
         type: "why_echo", evidenceWorkId: pair.seed.workId, evidenceWorkTitle: seedTitle, evidenceText: pair.candidate.text,
@@ -253,26 +270,26 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       const ev = tagEvidence.get(s.key)!;
       reasons.push({
         type: "shared_theme", tag: s.key, tagLabel: tagLabel(s.key), evidenceWorkId: ev.work.id, evidenceWorkTitle: ev.work.title,
-        text: `「${ev.work.title}」에서 이어지는 ${tagLabel(s.key)}`,
+        text: isModifier(tagLabel(s.key)) ? `「${ev.work.title}」처럼 ${tagLabel(s.key)} 작품` : `「${ev.work.title}」에서 이어지는 ${tagLabel(s.key)}`,
       });
     }
     for (const t of whyTags) {
       if (c.vec.has(t.key) && reasons.filter((r) => r.type === "why_match").length < 1) {
         const label = tagLabel(t.key);
-        const text = normalize(t.phrase) === normalize(label) ? `좋아한 이유 "${t.phrase}" 그대로` : `좋아한 이유 "${t.phrase}"${josa(t.phrase, "와/과")} 닮은 ${label}`;
+        const text = sameWords(t.phrase, label) ? `좋아한 이유 "${t.phrase}" 그대로` : `좋아한 이유 "${t.phrase}"${josa(t.phrase, "와/과")} 닮은 ${asNoun(label)}`;
         reasons.push({ type: "why_match", tag: t.key, tagLabel: label, evidenceText: t.phrase, text });
       }
     }
     for (const t of collectionTags) {
       if (c.vec.has(t.key) && !reasons.some((r) => r.tag === t.key)) {
         const label = tagLabel(t.key);
-        const text = normalize(t.phrase) === normalize(label) ? `큐레이션 문구 "${t.phrase}"에 닿는 작품` : `큐레이션 문구 "${t.phrase}"${josa(t.phrase, "와/과")} 닿는 ${label}`;
+        const text = sameWords(t.phrase, label) ? `큐레이션 문구 "${t.phrase}"에 닿는 작품` : `큐레이션 문구 "${t.phrase}"${josa(t.phrase, "와/과")} 닿는 ${asNoun(label)}`;
         reasons.push({ type: "curation_context", tag: t.key, tagLabel: label, evidenceText: t.phrase, text });
         break;
       }
     }
     if (!seedMedia.has(c.w.medium)) {
-      reasons.push({ type: "cross_medium", text: `이 큐레이션에 아직 없는 ${MEDIUM_KO[c.w.medium]}` });
+      reasons.push({ type: "cross_medium", text: req.exhibitionId ? `이 큐레이션에 아직 없는 ${MEDIUM_KO[c.w.medium]}` : `고른 작품들에 없던 ${MEDIUM_KO[c.w.medium]}` });
     }
     const groundedReasons = reasons.filter((r) => r.type !== "cross_medium").length;
     recs.push({

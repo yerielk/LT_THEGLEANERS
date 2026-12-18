@@ -141,6 +141,8 @@ export async function myTaste(actor: Actor, db: Db = getDb()): Promise<MyTaste> 
 
 export interface ForMe {
   personalised: boolean;
+  /** Weight model behind `works`; null when nothing is on record. Pass it as modelVersion when adding one of them. */
+  modelVersion: string | null;
   basedOn: string[];
   works: RecommendationResult["recommendations"];
   curations: { curation: ExhibitionView; match: number }[];
@@ -150,7 +152,7 @@ export interface ForMe {
 export async function recommendForMe(actor: Actor, opts: { medium?: Medium; limit?: number } = {}, db: Db = getDb()): Promise<ForMe> {
   if (!actor.userId) throw new LectaError("UNAUTHORIZED", "Sign in for recommendations for you.");
   const seeds = await tasteSeeds(actor, db);
-  if (!seeds.length) return { personalised: false, basedOn: [], works: [], curations: [] };
+  if (!seeds.length) return { personalised: false, modelVersion: null, basedOn: [], works: [], curations: [] };
   const limit = opts.limit ?? 5;
   const result = await recommend({ seedWorkIds: seeds.map((w) => w.id), targetMedium: opts.medium, limit }, actor, db, { log: false });
   const taste = tasteVector(seeds);
@@ -160,7 +162,7 @@ export async function recommendForMe(actor: Actor, opts: { medium?: Medium; limi
     .filter((x) => x.match > 0)
     .sort((a, b) => b.match - a.match)
     .slice(0, Math.min(limit, 5));
-  return { personalised: true, basedOn: seeds.map((w) => w.id), works: result.recommendations, curations };
+  return { personalised: true, modelVersion: result.modelVersion, basedOn: seeds.map((w) => w.id), works: result.recommendations, curations };
 }
 
 export interface MissingWorkInput {

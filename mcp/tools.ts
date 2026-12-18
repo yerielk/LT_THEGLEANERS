@@ -197,7 +197,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     {
       title: "Get work lineage",
       description:
-        "Read how one work connects to others across media. Each item has kind: original (the book behind a series), adaptation (in another medium), derivative (same medium: spin-off, prequel, remake), soundtrack, scored_work (the film an album scores) or sibling_adaptation (another adaptation of the same original), " +
+        "Read how one work connects to others across media. Each item has kind: original (what it is based on: the book behind a series, or the series a spin-off came from), adaptation (in another medium), derivative (same medium: spin-off, prequel, remake), soundtrack, scored_work (the film an album scores) or sibling_adaptation (another adaptation of the same original), " +
         "with a Korean one-line text, the work it connects through (via_work_id) and a confidence from how the works were matched to Wikidata (1 by external id, less by title and year). Links come from Wikidata; Korean works often have none. Returns an empty list when none are known.",
       inputSchema: z.object({ workId: z.string().min(3).max(64).describe("Work ID from search_works") }),
       outputSchema: loose({ work_id: z.string(), lineage: z.array(loose({ work_id: z.string() })) }).or(loose({ error: loose({}) })),
@@ -561,7 +561,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
       title: "Recommend for me",
       description:
         "Recommends catalog works, and other people's curations, for the key owner's taste: the same likes and first-run picks the home page uses, and the same engine as recommend_for_exhibition, without the score breakdown. " +
-        "Each work comes with grounded reasons; works they already chose are left out. If personalised=false there is no taste on record yet. " +
+        "Each work comes with grounded reasons; works they already chose are left out. modelVersion names the weight model, pass it to add_to_exhibition. If personalised=false there is no taste on record yet. " +
         "Requires `Authorization: Bearer <personal MCP key>`.",
       inputSchema: z.object({
         medium: z.enum(MEDIA).optional().describe("Only works in this medium"),
@@ -576,6 +576,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         const r = await recommendForMe(actor, { medium, limit });
         const data = {
           personalised: r.personalised,
+          modelVersion: r.modelVersion,
           basedOnWorkIds: r.basedOn,
           works: r.works.map((x) => ({
             workId: x.workId, title: x.title, creator: x.creator, medium: x.medium, releaseYear: x.releaseYear, score: x.score, confidence: x.confidenceLabel,
