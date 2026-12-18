@@ -231,7 +231,7 @@ export function MyLibrary({ initialLibrary, canManage, curationsContent, draftsC
           ) : <button type="button" className="library-add-folder" onClick={() => { setCreating(true); setStatus(""); }}><FolderPlus size={16} /> New folder</button>)}
         </nav>
         {status && <p className="library-status" role="status">{status}</p>}
-        <Link className="btn library-create-curation" href="/exhibitions/new">Create a curation</Link>
+        <Link className="btn btn-sm library-create-curation" href="/exhibitions/new">Create a curation</Link>
       </aside>
 
       <div className="my-library-content" aria-live="polite">

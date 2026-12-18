@@ -165,6 +165,9 @@ ol,ul{list-style:none}
 .pill{position:fixed;left:20px;bottom:20px;z-index:40;padding:8px 14px;border-radius:99px;background:rgba(246,247,249,.94);font:500 12px/1 var(--sans);color:#14171C;font-variant-numeric:tabular-nums;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s;box-shadow:0 8px 20px -10px rgba(0,0,0,.3);pointer-events:none}
 .pill.on{opacity:1;transform:none}
 
+.sp .meta{margin-top:28px}
+.sp-bleed .meta{color:rgba(255,255,255,.86)}.sp-bleed .meta dt{color:rgba(255,255,255,.64)}
+.sp-quote .meta{color:color-mix(in srgb,var(--on-field) 86%,transparent)}.sp-quote .meta dt{color:color-mix(in srgb,var(--on-field) 64%,transparent)}
 @media (max-width:860px){
   .cover{grid-template-columns:1fr}.cover-l{min-height:auto;padding-bottom:56px}.cover-r{min-height:92svh}
   .cover-lines{columns:1}
@@ -176,14 +179,14 @@ ol,ul{list-style:none}
   .idx a{grid-template-columns:2.4rem 1fr}.idx .c,.idx .m{grid-column:2}.idx .m{text-align:left}
 }
 </style>
-<link href="shared/curation.css?v=2026121802" rel="stylesheet">
+<link href="shared/curation.css?v=2026121803" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
 <script src="shared/lecta-palette.js?v=2026121102"></script>
 <script src="shared/lecta-samples.js?v=2026121102"></script>
 <script src="shared/lecta-card.js?v=2026121201"></script>
-<script src="shared/lecta-core.js?v=2026121102"></script>
+<script src="shared/lecta-core.js?v=2026121803"></script>
 <script>
 (function () {
   'use strict';
@@ -231,13 +234,13 @@ ol,ul{list-style:none}
       return head(it, i, pl, flip ? ' flip' : '') +
         '<div class="field">' + eb(it, i) + R('<div class="par" data-par="0.04">' + L.visual(it, { ch: 'min(64svh,620px)', cw: '72%', cls: 'sh-field' }) + '</div>', 'scale') + '</div>' +
         '<div class="text"><div class="tx">' + R('<span class="med">' + E(L.metaLine(it)) + '</span>', 'up') +
-        R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it), 'up', 160) : '') + '</div></div></section>';
+        R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it), 'up', 160) : '') + R(L.workMeta(it), 'up', 200) + '</div></div></section>';
     },
     float: function (it, i, pl) {
       var v = pl.variant % 3;
       return head(it, i, pl, ' v' + v) + eb(it, i) +
         '<div class="fg" data-r="up"><div class="par" data-par="0.06">' + L.visual(it, { ch: 'min(60svh,560px)', cls: 'sh' }) + '</div>' +
-        '<div class="cap">' + title(it) + credit(it) + '<p class="mt">' + E(L.metaLine(it)) + '</p></div></div>' +
+        '<div class="cap">' + title(it) + credit(it) + '<p class="mt">' + E(L.metaLine(it)) + '</p>' + L.workMeta(it) + '</div></div>' +
         (hasBody(it) ? '<div class="ft" data-r="up" data-d="160ms">' + body(it) + '</div>' : '') + '</section>';
     },
     bleed: function (it, i, pl) {
@@ -245,14 +248,14 @@ ol,ul{list-style:none}
         ? '<img referrerpolicy="no-referrer" src="' + E(it.photo.src) + '" alt="" aria-hidden="true">'
         : '';
       return head(it, i, pl) + '<div class="bg">' + bg + '</div><div class="bl">' + eb(it, i) +
-        '<div class="bt">' + R('<span class="med">' + E(L.metaLine(it)) + '</span>', 'up') + R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it), 'up', 160) : '') + '</div>' +
+        '<div class="bt">' + R('<span class="med">' + E(L.metaLine(it)) + '</span>', 'up') + R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it), 'up', 160) : '') + R(L.workMeta(it), 'up', 200) + '</div>' +
         '<div class="bc" data-r="up" data-d="200ms">' + L.cover(it, { ch: 'min(44svh,420px)', cw: '100%', cls: 'sh-field' }) + '</div></div></section>';
     },
     column: function (it, i, pl) {
       var flip = pl.variant % 2 === 1;
       var dc = /^[A-Za-z]/.test(it.paras[0] || '') ? ' dc' : '';
       return head(it, i, pl, flip ? ' flip' : '') + R(eb(it, i), 'up') +
-        '<div class="ch"><div class="ct">' + R('<span class="med">' + E(L.metaLine(it)) + '</span>', 'up') + R(title(it) + credit(it), 'up', 80) + '</div>' +
+        '<div class="ch"><div class="ct">' + R('<span class="med">' + E(L.metaLine(it)) + '</span>', 'up') + R(title(it) + credit(it) + L.workMeta(it), 'up', 80) + '</div>' +
         '<div class="cc" data-r="up" data-d="160ms">' + L.visual(it, { ch: 'min(40svh,380px)', cw: '100%', cls: 'sh' }) + '</div></div>' +
         '<div class="cbw"><div class="cb' + dc + '" data-r="up">' + L.bodyHTML(it) + '</div></div></section>';
     },
@@ -262,7 +265,7 @@ ol,ul{list-style:none}
       var kr = /[ᄀ-ᇿ㄰-㆏가-힯]/.test(q) ? ' kr' : '';
       return head(it, i, pl, ' v' + (pl.variant % 2)) + eb(it, i) +
         '<blockquote class="qt ' + qc + kr + '" data-r="up">' + L.rich(q) + '</blockquote>' +
-        '<div class="qf"><div class="qcap" data-r="up">' + title(it) + credit(it) + '<p class="mt">' + E(L.metaLine(it)) + '</p></div>' +
+        '<div class="qf"><div class="qcap" data-r="up">' + title(it) + credit(it) + '<p class="mt">' + E(L.metaLine(it)) + '</p>' + L.workMeta(it) + '</div>' +
         (it.paras.length ? '<div class="qbody" data-r="up" data-d="100ms">' + it.paras.map(function (p) { return '<p>' + L.rich(p) + '</p>'; }).join('') + '</div>' : '') +
         '<div class="qc" data-r="up" data-d="160ms">' + L.visual(it, { ch: 'min(26svh,240px)', cw: '100%', cls: 'sh-field' }) + '</div></div></section>';
     }

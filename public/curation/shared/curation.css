@@ -279,3 +279,10 @@ html{font-synthesis-style:none}
 .lc-edspec .ed-idx2{grid-column:7 / span 6;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;font-family:'Bagnard','Pretendard Variable',Pretendard,serif;font-size:17px;line-height:1.35}
 @media (max-width:760px){.lc-ed{padding-inline:20px}.lc-editorial{grid-template-columns:44px minmax(0,1fr);column-gap:16px}.lc-ed .ed-top{grid-template-columns:1fr 1fr;row-gap:4px}.lc-ed .ed-bot{grid-template-columns:1fr;row-gap:16px}.lc-ed .ed-intro,.lc-ed .ed-meta,.lc-ed .ed-idx,.lc-edspec .ed-idx2{grid-column:auto}.lc-edspec .ed-spsub{display:none}}
 .lc-ed .ed-idx b{font-weight:400}
+
+/* shared work metadata and listen links across all templates */
+.meta{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;font:400 12.5px/1.5 var(--sans,var(--font-curation-sans));color:var(--mute,currentColor)}
+.meta dt{color:var(--faint,currentColor);opacity:.78}
+.meta dd{margin:0}
+.meta a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.meta a:hover{text-decoration-thickness:2px}

@@ -124,6 +124,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-full .ft .by{grid-column:9/13;justify-self:end;text-align:right;font:500 13px/1.5 var(--sans);color:var(--mute);padding-bottom:.6em}
 .k-full .ft .tx{grid-column:4/12;margin-top:clamp(28px,5svh,56px)}
 .k-full .ft .lede{grid-column:1/5;margin-top:clamp(28px,5svh,56px)}
+.k-full .ft .k-meta{grid-column:1/13;margin-top:clamp(28px,4svh,44px)}
 
 /* plate: one visual off centre, the type on its own side */
 .k-plate{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:stretch}
@@ -133,6 +134,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-plate .pl-v .cvw{width:100%;display:flex;justify-content:center}
 .k-plate .im.pl{width:100%;height:auto;aspect-ratio:var(--a)}
 .k-plate .pl-t .ti{--tb:clamp(52px,6vw,100px)}
+.k-plate .pl-note .meta{margin-top:28px}
 .k-plate .pl-f{grid-column:1/13;margin-top:clamp(56px,10svh,120px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
 .k-plate .pl-f .tx{grid-column:1/10}.k-plate .pl-f .tx.one{grid-column:1/7}.k-plate .pl-f .meta{grid-column:10/13}
 .k-plate.over .pl-t{min-height:0}
@@ -160,6 +162,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .k-quote .qc b.hk{font-family:var(--kr);font-weight:300}
 .k-quote .qm{grid-column:10/12;justify-self:end;align-self:end;margin-top:28px}
 .k-quote .qtx{grid-column:2/12;margin-top:clamp(40px,8svh,96px);color:var(--on-field);column-rule-color:color-mix(in srgb,var(--on-field) 28%,transparent)}
+.k-quote .qmeta{grid-column:2/12;margin-top:clamp(24px,4svh,40px)}
+.k-quote .qmeta .meta{color:color-mix(in srgb,var(--on-field) 86%,transparent)}
+.k-quote .qmeta .meta dt{color:color-mix(in srgb,var(--on-field) 64%,transparent)}
 .meta a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .k-full .cvw{display:flex;justify-content:center;background:var(--tint);padding:clamp(28px,5svh,56px) 0;cursor:zoom-in}
 .k-full .cvw .cv{--ch:min(52svh,560px);--cw:60%}
@@ -193,24 +198,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .o-pv{display:none}.o-ct{width:100%}
   .k-page .l,.k-page .r{grid-column:1/13}.k-page .bodyrow{display:block}.k-page .r{margin-top:36px}
   .k-inset .pages{display:block}.k-inset .pgR{margin-top:36px}
-  .k-full .ft .ti,.k-full .ft .by,.k-full .ft .tx,.k-full .ft .lede{grid-column:1/13}.k-full .ft .by{justify-self:start;text-align:left}
+  .k-full .ft .ti,.k-full .ft .by,.k-full .ft .tx,.k-full .ft .lede,.k-full .ft .k-meta{grid-column:1/13}.k-full .ft .by{justify-self:start;text-align:left}
   .k-plate{display:flex;flex-direction:column;gap:30px}.k-plate .pl-t{min-height:0}
   .k-plate .pl-f{display:block;margin-top:12px}.k-plate .pl-f .meta{margin-top:28px}
   .k-plate .pl-f.art .meta{margin-top:0}.k-plate .pl-f.art .pl-m{margin-bottom:28px}
-  .k-quote blockquote,.k-quote .qc,.k-quote .qtx{grid-column:1/13}.k-quote .qm{grid-column:1/13;justify-self:start}
+  .k-quote blockquote,.k-quote .qc,.k-quote .qtx,.k-quote .qmeta{grid-column:1/13}.k-quote .qm{grid-column:1/13;justify-self:start}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
 }
 @media (prefers-reduced-motion:reduce){.im img,.cvw .cv,.arow .cv,.ct a,.lb{transition:none!important}}
 </style>
-<link href="shared/curation.css?v=2026121802" rel="stylesheet">
+<link href="shared/curation.css?v=2026121803" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
 <script src="shared/lecta-palette.js?v=2026121102"></script>
 <script src="shared/lecta-samples.js?v=2026121102"></script>
 <script src="shared/lecta-card.js?v=2026121201"></script>
-<script src="shared/lecta-core.js?v=2026121102"></script>
+<script src="shared/lecta-core.js?v=2026121803"></script>
 <script>
 (function () {
   'use strict';
@@ -230,20 +235,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function title(it, extra) { return '<h2 class="ti ' + L.tcls(it.title) + ' ' + L.hk(it.title) + (extra ? ' ' + extra : '') + '">' + E(it.title) + '</h2>'; }
   function oval(it) { return '<span class="oval">' + E(L.mediumLabel(it)) + (it.year ? '<br>' + E(it.year) : '') + '</span>'; }
   function by(it) { return it.creator ? E(it.creator) : ''; }
-  function meta(it) {
-    var r = [];
-    if (it.creator) r.push(['Creator', it.creator]);
-    r.push(['Medium', L.mediumLabel(it)]);
-    if (it.year) r.push(['Year', it.year]);
-    r.push(['Color', it.theme.name]);
-    var listen = '';
-    if (it.medium === 'album' || it.medium === 'track') {
-      var q = encodeURIComponent(it.title + ' ' + it.creator);
-      listen = '<dt>Listen</dt><dd>' + [['Spotify', 'https://open.spotify.com/search/' + q], ['Apple Music', 'https://music.apple.com/search?term=' + q], ['YouTube Music', 'https://music.youtube.com/search?q=' + q]]
-        .map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noreferrer noopener">' + x[0] + '</a>'; }).join(', ') + '</dd>';
-    }
-    return '<dl class="meta">' + r.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + E(x[1]) + '</dd>'; }).join('') + listen + '</dl>';
-  }
+  function meta(it) { return L.workMeta(it); }
   /* lede is the quote if there is one, else the first paragraph. rest is the remaining text. */
   function parts(it) {
     var lede = it.quote || it.paras[0] || '';
@@ -296,7 +288,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         R(mfig(it, 0), 'scale') +
         '<div class="ft"><div style="grid-column:1/9" data-r="up" data-d="100ms">' + title(it) + '</div><p class="by" data-r="up" data-d="160ms">' + by(it) + (it.year ? '<br>' + E(it.year) : '') + '</p>' +
         (p.lede ? '<div class="lede ' + (big ? 'big' : '') + '" data-r="up" data-d="200ms">' + L.rich(p.lede) + '</div>' : '') +
-        (p.rest.length ? '<div class="tx" data-r="up" data-d="240ms">' + ptag(p.rest) + '</div>' : '') + '</div>');
+        (p.rest.length ? '<div class="tx" data-r="up" data-d="240ms">' + ptag(p.rest) + '</div>' : '') +
+        '<div class="k-meta" data-r="up" data-d="280ms">' + meta(it) + '</div></div>');
     },
     plate: function (it, i, pl, ex) {
       /* a plate holds a line or two; longer writing keeps the plate and continues below it in columns */
@@ -308,9 +301,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
       var m = L.media(it)[0], vis = m.isCover ? '<a class="cvw" data-lb="' + i + ':0">' + L.cover(it, {}) + '</a>' :
         '<a class="im pl" style="--a:' + (m.ar < 0.95 ? m.ar : Math.min(2.2, Math.max(1.2, m.ar))).toFixed(3) + '" data-lb="' + i + ':0"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async"></a>';
+      var foot = art && p.lede ? '<span></span>' : p.lede && p.rest.length ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : p.lede ? '<div class="pl-note"><div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' + meta(it) + '</div>' : meta(it);
       return frame(it, i, pl, ex, 'k-plate',
         '<div class="pl-t" data-r="right">' + '<div>' + oval(it) + '<div style="height:28px"></div>' + title(it) + (it.creator ? '<p style="margin-top:16px;font:400 15px/1.45 var(--sans);color:var(--mute)">' + E(it.creator) + '</p>' : '') + '</div>' +
-        (art ? '<span></span>' : p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : meta(it)) + '</div>' +
+        foot + '</div>' +
         '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>' + flow);
     },
     quote: function (it, i, pl, ex) {
@@ -320,7 +314,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         '<div class="qc" data-r="up" data-d="120ms"><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b>' + (it.creator ? E(it.creator) + ', ' : '') + E(L.metaLine(it)) + '</div>' +
         '<div class="qm" data-r="up" data-d="200ms"><a class="cvw" data-lb="' + i + ':0">' + (L.media(it)[0].isCover ? L.cover(it, {}) : L.figure(L.media(it)[0], it.title, {})) + '</a></div>' +
         /* a chosen quote page keeps the writing: it continues under the quote instead of disappearing */
-        (it.paras.length && it.paras.join('').length > 60 ? '<div class="tx qtx" data-r="up" data-d="240ms">' + ptag(it.paras) + '</div>' : '') + '</div>');
+        (it.paras.length && it.paras.join('').length > 60 ? '<div class="tx qtx" data-r="up" data-d="240ms">' + ptag(it.paras) + '</div>' : '') +
+        '<div class="qmeta" data-r="up" data-d="260ms">' + meta(it) + '</div></div>');
     }
   };
 
