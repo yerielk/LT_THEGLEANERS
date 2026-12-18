@@ -6,10 +6,9 @@
 <title>Lecta, AFTERIMAGE</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=DM+Serif+Display&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="shared/tokens.css?v=2026121102" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Instrument+Sans:wght@400;500;600&family=DM+Serif+Display&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" rel="stylesheet">
+<link href="shared/tokens.css?v=2026121801" rel="stylesheet">
 <style>
 :root{
   /* short names used below, mapped onto the design tokens (shared/tokens.css). AFTERIMAGE is the dark set */
@@ -138,6 +137,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .reader .rnav button{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px;opacity:.9}
 .reader .rx{position:absolute;top:24px;right:var(--pad);font:500 12px/1 var(--sans);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 
+.sc .meta,.reader .meta{margin-top:24px;color:var(--tx2)}.sc .meta dt,.reader .meta dt{color:var(--tx3)}
+.sc-type .meta,.sc-portal .pcap.solo .meta{justify-content:center;text-align:left}
 @media (max-width:860px){
   .open{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:40px;padding-top:100px}
     .o-cv{align-self:flex-end;order:-1}.o-cv .cv{--ch:min(34svh,300px);--cw:60vw}
@@ -149,14 +150,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 @media (prefers-reduced-motion:reduce){.sc .cv,.arow .cv,.reader,.reader .rl .cv{transition:none!important}}
 </style>
-<link href="shared/curation.css?v=2026121102" rel="stylesheet">
+<link href="shared/curation.css?v=2026121803" rel="stylesheet">
 </head>
 <body>
 <div id="app"></div>
 <script src="shared/lecta-palette.js?v=2026121102"></script>
 <script src="shared/lecta-samples.js?v=2026121102"></script>
 <script src="shared/lecta-card.js?v=2026121201"></script>
-<script src="shared/lecta-core.js?v=2026121102"></script>
+<script src="shared/lecta-core.js?v=2026121803"></script>
 <script>
 (function () {
   'use strict';
@@ -174,11 +175,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function credit(it) { return (it.creator ? '<p class="cr">' + E(it.creator) + '</p>' : '') + '<p class="mt">' + E(L.metaLine(it)) + '</p>'; }
   function eb(it, i) { return '<span class="eb">' + pad(i + 1) + ' / ' + E(it.theme.name) + '</span>'; }
   function hasBody(it) { return it.paras.length > 0 || !!it.quote; }
-  /* long text stays in a fixed box, the whole text opens in the reader */
-  function body(it, i) {
+  /* render the full note inline so readers never have to click Read to see paragraphs after the opening line */
+  function body(it) {
     if (!hasBody(it)) return '';
-    var clamp = it.noteLen > 300 || it.paras.length > 2;
-    return '<div class="bd ' + it.bucket + (clamp ? ' clamp' : '') + '">' + L.bodyHTML(it) + '</div>' + (clamp ? '<button class="rd" type="button" data-read="' + i + '">Read</button>' : '');
+    return '<div class="bd ' + it.bucket + '">' + L.bodyHTML(it) + '</div>';
   }
   function sec(it, i, pl, cls) {
     return '<section class="sc sc-' + pl.type + (cls || '') + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">';
@@ -191,19 +191,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       var b = hasBody(it);
       return sec(it, i, pl) + wash(it) +
         '<div class="pcv" data-r="scale"><div class="par" data-par="0.05">' + cv(it, i) + '</div></div>' +
-        '<div class="pcap' + (b ? '' : ' solo') + '"><div data-r="up" data-d="100ms">' + eb(it, i) + '<div style="height:20px"></div>' + title(it) + credit(it) + '</div>' +
+        '<div class="pcap' + (b ? '' : ' solo') + '"><div data-r="up" data-d="100ms">' + eb(it, i) + '<div style="height:20px"></div>' + title(it) + credit(it) + L.workMeta(it) + '</div>' +
         (b ? '<div data-r="up" data-d="200ms">' + body(it, i) + '</div>' : '') + '</div></section>';
     },
     side: function (it, i, pl) {
       var r = pl.variant % 2 === 1;
       return sec(it, i, pl, r ? ' r' : '') + wash(it) +
         '<div class="sd-cv" data-r="' + (r ? 'right' : 'left') + '"><div class="par" data-par="0.04">' + cv(it, i) + '</div></div>' +
-        '<div class="sd-tx" data-r="' + (r ? 'left' : 'right') + '" data-d="120ms">' + eb(it, i) + title(it) + credit(it) + body(it, i) + '</div></section>';
+        '<div class="sd-tx" data-r="' + (r ? 'left' : 'right') + '" data-d="120ms">' + eb(it, i) + title(it) + credit(it) + body(it, i) + L.workMeta(it) + '</div></section>';
     },
     immerse: function (it, i, pl) {
       var bg = it.photo ? '<img referrerpolicy="no-referrer" src="' + E(it.photo.src) + '" alt="" aria-hidden="true">' : '';
       return sec(it, i, pl) + '<div class="ph-bg">' + bg + '</div>' +
-        '<div class="im-tx">' + R(eb(it, i), 'up') + R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it, i), 'up', 160) : '') + '</div>' +
+        '<div class="im-tx">' + R(eb(it, i), 'up') + R(title(it) + credit(it), 'up', 80) + (hasBody(it) ? R(body(it, i), 'up', 160) : '') + R(L.workMeta(it), 'up', 200) + '</div>' +
         '<div class="im-cv" data-r="up" data-d="200ms"><div class="par" data-par="0.07"><div data-open="' + i + '">' + L.cover(it, {}) + '</div></div></div></section>';
     },
     type: function (it, i, pl) {
@@ -211,7 +211,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       return sec(it, i, pl) + wash(it) +
         '<div class="tcv" data-r="scale"><div class="par" data-par="0.04">' + cv(it, i) + '</div></div>' +
         '<blockquote class="qt ' + qc + kr + '" data-r="up" data-d="100ms">' + L.rich(q) + '</blockquote>' +
-        '<div class="tcap" data-r="up" data-d="180ms">' + title(it) + credit(it) + '</div>' +
+        '<div class="tcap" data-r="up" data-d="180ms">' + title(it) + credit(it) + L.workMeta(it) + '</div>' +
         (it.paras.length ? '<div class="tbody" data-r="up" data-d="240ms">' + it.paras.map(function (p) { return '<p>' + L.rich(p) + '</p>'; }).join('') + '</div>' : '') + '</section>';
     }
   };
@@ -291,7 +291,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         var it = items[i];
         reader.setAttribute('style', L.themeStyle(it));
         reader.innerHTML = '<div class="rl">' + L.cover(it, {}) + '</div><div class="rr">' + eb(it, i) + '<div style="height:24px"></div>' + title(it) + credit(it) +
-          (hasBody(it) ? '<div class="bd ' + it.bucket + '">' + L.bodyHTML(it) + '</div>' : '') +
+          (hasBody(it) ? '<div class="bd ' + it.bucket + '">' + L.bodyHTML(it) + '</div>' : '') + L.workMeta(it) +
           '<div class="rnav"><button type="button" data-prev>Previous</button><button type="button" data-next>Next</button></div></div><button class="rx" type="button" data-close>Close</button>';
         reader.classList.add('on'); reader.setAttribute('aria-hidden', 'false');
         document.documentElement.style.overflow = 'hidden';

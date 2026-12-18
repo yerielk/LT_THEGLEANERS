@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Search, X } from "lucide-react";
 import type { WorkView } from "@/lib/services/works";
@@ -11,6 +11,8 @@ import { DiscoverWorkCard } from "@/components/DiscoverWorkCard";
 
 const ORDER = ["FILM", "SERIES", "BOOK", "ALBUM", "TRACK", "PERFORMANCE", "EXHIBITION"];
 const DISCOVER_SCROLL_KEY = "lecta.discover.return-scroll.v1";
+// the last list this tab showed, so coming back from a work paints it at once instead of refetching from the top
+const DISCOVER_LIST_KEY = "lecta.discover.list.v1";
 import { CurationRecommendations } from "./CurationRecommendations";
 import { CurationDiscovery } from "./CurationDiscovery";
 import { CurationSearchResults } from "./CurationSearchResults";
@@ -27,20 +29,50 @@ function rehang(update: () => void) {
   else update();
 }
 
-function restoreDiscoverScroll() {
+type Reaction = { liked: boolean; saved: boolean; likes: number; canReact: boolean };
+type ReturnScroll = { href: string; top: number; at: number; workId?: string; offset?: number };
+type ListSnapshot = { href: string; works: WorkView[]; total: number; reactions: Record<string, Reaction> };
+
+function readReturnScroll(): ReturnScroll | null {
   try {
     const raw = sessionStorage.getItem(DISCOVER_SCROLL_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw) as { href?: string; top?: number; at?: number };
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Partial<ReturnScroll>;
     if (saved.href !== `${location.pathname}${location.search}` || typeof saved.top !== "number" || Date.now() - (saved.at ?? 0) > 15 * 60_000) {
       sessionStorage.removeItem(DISCOVER_SCROLL_KEY);
-      return;
+      return null;
     }
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      window.scrollTo(0, saved.top!);
-      sessionStorage.removeItem(DISCOVER_SCROLL_KEY);
-    }));
-  } catch { /* ignore unavailable or malformed session storage */ }
+    return saved as ReturnScroll;
+  } catch { return null; /* ignore unavailable or malformed session storage */ }
+}
+
+/** Put the opened card back where it sat in the viewport; fall back to the raw offset. */
+function scrollToReturn(saved: ReturnScroll): HTMLElement | null {
+  const card = saved.workId ? document.querySelector<HTMLElement>(`[data-work-id="${CSS.escape(saved.workId)}"]`) : null;
+  if (card && typeof saved.offset === "number") window.scrollTo(0, window.scrollY + card.getBoundingClientRect().top - saved.offset);
+  else window.scrollTo(0, saved.top);
+  try { sessionStorage.removeItem(DISCOVER_SCROLL_KEY); } catch { /* ignore */ }
+  return card;
+}
+
+function restoreDiscoverScroll() {
+  const saved = readReturnScroll();
+  if (saved) requestAnimationFrame(() => requestAnimationFrame(() => scrollToReturn(saved)));
+}
+
+function readListSnapshot(href: string): ListSnapshot | null {
+  try {
+    const snap = JSON.parse(sessionStorage.getItem(DISCOVER_LIST_KEY) ?? "null") as ListSnapshot | null;
+    return snap && snap.href === href && Array.isArray(snap.works) && snap.works.length > 0 ? snap : null;
+  } catch { return null; }
+}
+
+async function fetchReactions(list: WorkView[], signal: AbortSignal): Promise<Record<string, Reaction> | null> {
+  if (!list.length) return {};
+  const reactionUrl = new URLSearchParams();
+  list.forEach((work) => reactionUrl.append("id", work.id));
+  const reactionResponse = await fetch(`/api/works/reactions?${reactionUrl}`, { signal });
+  return reactionResponse.ok ? (await reactionResponse.json()).reactions ?? {} : null;
 }
 
 export function DiscoverClient({ initial, initialMedium, initialQ = "", initialTag = "", tagLabels, tagGroups = [], mode = "works" }: { initial: WorkView[]; initialMedium: Filter; initialQ?: string; initialTag?: string; tagLabels: Record<string, string>; tagGroups?: TagGroup[]; mode?: "works" | "curation" }) {
@@ -64,17 +96,58 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
   const changeMedium = (next: Filter) => { selectionViewportAnchor.current = null; recommendationSelection.changeContext(q, next); setState("loading"); setMedium(next); };
   const changeTag = (next: string) => { if (next === tag) return; selectionViewportAnchor.current = null; setState("loading"); setTag(next); };
 
+  const pendingReturn = useRef<ReturnScroll | null>(null);
+  const snapshotWorks = useRef<WorkView[] | null>(null);
+
   useEffect(() => {
     const onPopState = () => window.setTimeout(restoreDiscoverScroll, 0);
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
+  // Coming back from a work: paint the list this tab last showed before the first frame, so the page never flashes at the top.
+  useLayoutEffect(() => {
+    if (mode !== "works" || initialMedium === "CURATION") return;
+    const saved = readReturnScroll();
+    const snap = saved && readListSnapshot(saved.href);
+    if (!saved || !snap) return;
+    pendingReturn.current = saved;
+    snapshotWorks.current = snap.works;
+    setWorks(snap.works);
+    setTotal(snap.total);
+    setReactions(snap.reactions ?? {});
+    setState("idle");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- mount only
+
+  useLayoutEffect(() => {
+    const saved = pendingReturn.current;
+    if (!saved || works.length === 0) return;
+    pendingReturn.current = null;
+    const card = scrollToReturn(saved);
+    // a recommendation band that appears late keeps this card in place through the same anchor a selection uses
+    if (card) selectionViewportAnchor.current = { card, top: card.getBoundingClientRect().top };
+  }, [works]);
+
+  useEffect(() => {
+    if (mode !== "works" || medium === "CURATION" || state !== "idle" || works.length === 0) return;
+    try {
+      const snap: ListSnapshot = { href: `${location.pathname}${location.search}`, works, total, reactions };
+      sessionStorage.setItem(DISCOVER_LIST_KEY, JSON.stringify(snap));
+    } catch { /* browser storage may be unavailable or full */ }
+  }, [mode, medium, state, works, total, reactions]);
+
   useEffect(() => {
     const isInitialLoad = first.current;
     if (isInitialLoad) {
       first.current = false;
       if (medium === "CURATION") return;
+      const restored = snapshotWorks.current;
+      if (restored) {
+        // the list came from the snapshot; only likes may have changed on the work page
+        const ctl = new AbortController();
+        fetchReactions(restored, ctl.signal).then((next) => { if (next) setReactions(next); }).catch(() => { /* keep the snapshot's likes */ });
+        return () => ctl.abort();
+      }
     }
     const url = new URL(window.location.href);
     url.searchParams.set("medium", medium);
@@ -90,7 +163,7 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
     }
     const ctl = new AbortController();
     // wait longer while a Hangul syllable is still being composed
-    const delay = composing.current ? 700 : 400;
+    const delay = isInitialLoad ? 0 : composing.current ? 700 : 400;
     const t = setTimeout(async () => {
       setState("loading");
       const sp = new URLSearchParams({ limit: "60" });
@@ -105,12 +178,8 @@ export function DiscoverClient({ initial, initialMedium, initialQ = "", initialT
         // re-hang only for filter clicks; typing swaps results in place
         if (animate.current) rehang(apply); else apply();
         animate.current = false;
-        if (body.works.length) {
-          const reactionUrl = new URLSearchParams();
-          body.works.forEach((work: WorkView) => reactionUrl.append("id", work.id));
-          const reactionResponse = await fetch(`/api/works/reactions?${reactionUrl}`, { signal: ctl.signal });
-          if (reactionResponse.ok) setReactions((await reactionResponse.json()).reactions ?? {});
-        } else setReactions({});
+        const nextReactions = await fetchReactions(body.works, ctl.signal);
+        if (nextReactions) setReactions(nextReactions);
       } catch (e) {
         if ((e as Error).name !== "AbortError") setState("error");
       }

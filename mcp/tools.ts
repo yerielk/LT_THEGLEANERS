@@ -17,6 +17,7 @@ import { addWorkToExhibition, editExhibition, myTaste, recommendForMe, requestMi
 import { listMyWorkRequests, maxRequestYear, MIN_REQUEST_YEAR } from "../src/lib/services/work-requests";
 import { getLineage, type LineageItem } from "../src/lib/services/lineage";
 import { hit } from "../src/lib/rate-limit";
+import { siteUrl } from "../src/lib/deployment";
 
 export const TOOL_NAMES = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
@@ -25,7 +26,8 @@ export const TOOL_NAMES = [
   "request_missing_work", "list_my_work_requests", "get_work_lineage",
 ] as const;
 
-const appUrl = () => (process.env.LECTA_APP_URL || "http://localhost:3000").replace(/\/$/, "");
+// links in answers point at the site: LECTA_APP_URL if set, else the public origin every deployment sets for login
+const appUrl = () => (process.env.LECTA_APP_URL || siteUrl()).replace(/\/$/, "");
 
 async function logActivity(actor: Actor, tool: string, status: string, ms: number, extra: { requestId?: string; targetType?: string; targetId?: string; summary?: unknown } = {}) {
   try {

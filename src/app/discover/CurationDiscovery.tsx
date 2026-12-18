@@ -7,6 +7,11 @@ import { CurationWorkShelf } from "@/components/CurationWorkShelf";
 import type { CoverWork } from "@/components/WorkCover";
 import type { CoverLike } from "@/lib/curation/card-cover";
 import { CurationWorkPreviews } from "./CurationSearchResults";
+import { readCache, readCurationReturn, rememberCurationReturn, restoreCurationReturn, writeCache, type CurationReturn } from "./curation-return";
+
+// the last discovery payload and "전체보기" state, so a return from a curation paints the same page at once
+const DISCOVERY_CACHE_KEY = "lecta.curations.discovery.v1";
+type DiscoveryCache = { payload: Payload; expanded: boolean };
 
 type IncludedWork = { workId: string; work: CoverWork & { id: string } };
 type PopularCuration = { id: string; number: number; title: string; description: string | null; ownerName: string; updatedAt: string; items: IncludedWork[]; cover?: CoverLike };
@@ -58,6 +63,7 @@ function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onTog
 
   return <article
     ref={cardRef}
+    data-curation-id={item.id}
     className={`curation-popular-item${expanded ? " is-expanded" : ""}${listLayout ? " curation-search-card is-row-layout" : ""}`}
     onMouseEnter={hoverSupported && item.items.length ? onEnter : undefined}
     onMouseLeave={hoverSupported && item.items.length ? onLeave : undefined}
@@ -75,6 +81,11 @@ function PopularCurationCard({ item, expanded, hoverSupported, listLayout, onTog
   </article>;
 }
 
+function columnsForViewport() {
+  if (typeof window === "undefined") return 4;
+  return window.matchMedia("(max-width: 480px)").matches ? 2 : window.matchMedia("(max-width: 760px)").matches ? 3 : 4;
+}
+
 function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSupported = false, listLayout = false }: {
   title: string;
   items: PopularCuration[];
@@ -84,7 +95,8 @@ function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSuppo
   listLayout?: boolean;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [columns, setColumns] = useState(4);
+  // rows render only in the browser, so the first render can already use the viewport's column count
+  const [columns, setColumns] = useState(columnsForViewport);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const worksRef = useRef<HTMLDivElement | null>(null);
@@ -105,7 +117,7 @@ function CurationRow({ title, items, onMore, moreLabel = "더보기", hoverSuppo
     if (closeTimer.current) clearTimeout(closeTimer.current);
   }, []);
   useLayoutEffect(() => {
-    const updateColumns = () => setColumns(window.matchMedia("(max-width: 480px)").matches ? 2 : window.matchMedia("(max-width: 760px)").matches ? 3 : 4);
+    const updateColumns = () => setColumns(columnsForViewport());
     updateColumns();
     window.addEventListener("resize", updateColumns);
     return () => window.removeEventListener("resize", updateColumns);
@@ -216,6 +228,31 @@ export function CurationDiscovery({ active }: { active: boolean }) {
   const [payload, setPayload] = useState<Payload | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [hoverSupported, setHoverSupported] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const pendingReturn = useRef<CurationReturn | null>(null);
+
+  // Coming back from a curation: paint the cached page before the first frame instead of refetching from the top.
+  useLayoutEffect(() => {
+    if (!active) return;
+    const saved = readCurationReturn();
+    const cache = saved && readCache<DiscoveryCache>(DISCOVERY_CACHE_KEY);
+    if (!saved || !cache || !isPayload(cache.payload)) return;
+    requested.current = true;
+    pendingReturn.current = saved;
+    setPayload(cache.payload);
+    setExpanded(!!cache.expanded);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- mount only
+
+  useLayoutEffect(() => {
+    const saved = pendingReturn.current;
+    if (!saved || !payload || !rootRef.current) return;
+    pendingReturn.current = null;
+    restoreCurationReturn(rootRef.current, saved);
+  }, [payload, expanded]);
+
+  useEffect(() => {
+    if (payload) writeCache(DISCOVERY_CACHE_KEY, { payload, expanded } satisfies DiscoveryCache);
+  }, [payload, expanded]);
 
   useEffect(() => {
     const media = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -228,7 +265,7 @@ export function CurationDiscovery({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active || requested.current) return;
     requested.current = true;
-    void fetch("/api/curation-discovery")
+    void fetch("/api/curation-discovery", { cache: "no-store" })
       .then(async (response) => {
         const body: unknown = await response.json();
         if (!response.ok || !isPayload(body)) throw new Error("Unable to load curation discovery");
@@ -241,9 +278,9 @@ export function CurationDiscovery({ active }: { active: boolean }) {
   const curationById = new Map(payload.curations.map((item) => [item.id, item]));
   const popularItems = payload.popularIds.map((id) => curationById.get(id)).filter((item): item is PopularCuration => !!item);
   const suggestedItems = payload.suggestedIds.map((id) => curationById.get(id)).filter((item): item is PopularCuration => !!item);
-  return <div className="wrap curation-discovery">
+  return <div className="wrap curation-discovery" ref={rootRef} onClickCapture={rememberCurationReturn}>
     <CurationRow title="지금 많이 보는 큐레이션" items={expanded ? popularItems : popularItems.slice(0, 4)} onMore={() => setExpanded((value) => !value)}
-      moreLabel={expanded ? "접기" : "더보기"} hoverSupported={hoverSupported} listLayout={expanded} />
+      moreLabel={expanded ? "접기" : "전체보기"} hoverSupported={hoverSupported} listLayout={expanded} />
     <CurationRow title="취향에 맞을 만한 큐레이션" items={suggestedItems.slice(0, 12)} hoverSupported={hoverSupported} />
   </div>;
 }

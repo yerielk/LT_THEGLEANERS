@@ -15,7 +15,7 @@
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
 
   L.reduced = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var MEDIA = { film: 'Film', series: 'Series', book: 'Book', album: 'Album' };
+  var MEDIA = { film: 'Film', series: 'Series', book: 'Book', album: 'Album', track: 'Track', performance: 'Performance', exhibition: 'Exhibition' };
   L.mediumLabel = function (it) { return MEDIA[it.medium] || 'Film'; };
   L.pad = function (n) { return (n < 10 ? '0' : '') + n; };
 
@@ -63,6 +63,23 @@
   L.hk = function (s) { return /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/.test(s) ? 'hk' : ''; };
   L.metaLine = function (it) { return [L.mediumLabel(it), it.year].filter(Boolean).join(', '); };
   L.credit = function (it) { return [it.creator, it.year].filter(Boolean).join(', '); };
+  L.workMeta = function (it) {
+    var E = L.esc, r = [];
+    if (it.creator) r.push(['Creator', it.creator]);
+    r.push(['Medium', L.mediumLabel(it)]);
+    if (it.year) r.push(['Year', it.year]);
+    if (it.theme && it.theme.name) r.push(['Color', it.theme.name]);
+    var listen = '';
+    if (it.medium === 'album' || it.medium === 'track') {
+      var q = encodeURIComponent((it.title + ' ' + it.creator).trim());
+      listen = '<dt>Listen</dt><dd>' + [
+        ['Spotify', 'https://open.spotify.com/search/' + q],
+        ['Apple Music', 'https://music.apple.com/search?term=' + q],
+        ['YouTube Music', 'https://music.youtube.com/search?q=' + q]
+      ].map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noreferrer noopener">' + x[0] + '</a>'; }).join(', ') + '</dd>';
+    }
+    return '<dl class="meta">' + r.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + E(x[1]) + '</dd>'; }).join('') + listen + '</dl>';
+  };
 
   /* paragraphs and the explicit quote, in the author's order */
   L.bodyHTML = function (it, o) {

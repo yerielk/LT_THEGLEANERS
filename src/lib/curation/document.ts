@@ -3,7 +3,7 @@ import { z } from "zod";
 export const TEMPLATES = ["the-spread", "the-edit", "afterimage"] as const;
 export const paletteSchema = z.array(z.object({ hex: z.string().regex(/^#[0-9a-f]{6}$/i), weight: z.number().min(0).max(1) })).max(6);
 // Never persist executable/data URLs from the prototype. Uploads get an authenticated asset URL.
-const imageUrl = z.string().max(2048).refine((s) => /^\/api\/curation-assets\/[a-zA-Z0-9_-]+$/.test(s) || /^https:\/\//i.test(s), "Use an uploaded image or HTTPS image URL");
+const imageUrl = z.string().max(2048).refine((s) => /^\/api\/curation-assets\/[a-zA-Z0-9_-]+$/.test(s) || /^\/curation\/scenes\/[a-zA-Z0-9_-]+\.(?:webp|jpe?g|png)$/.test(s) || /^https:\/\//i.test(s), "Use an uploaded image or HTTPS image URL");
 const image = z.object({ src: imageUrl });
 const text = (max: number) => z.string().max(max).default("");
 export const curationItemSchema = z.object({

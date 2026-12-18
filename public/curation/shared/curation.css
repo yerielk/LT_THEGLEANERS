@@ -61,7 +61,7 @@
 .lc-type .lc-body{position:relative;z-index:2;min-height:100svh;display:flex;flex-direction:column;gap:clamp(18px,3svh,32px);padding:clamp(76px,10.5svh,104px) calc(var(--wall) + clamp(16px,2vw,32px)) clamp(28px,5svh,56px)}
 .lc-type .lc-body{pointer-events:none}.lc-type .lc-body>*{pointer-events:auto}
 .lc-type .lc-t{margin-top:clamp(8px,3svh,40px)}
-.lc-type .lc-rebus{margin:auto 0 0;max-width:min(64rem,calc(100% - clamp(150px,17vw,280px)));font:500 clamp(21px,2.3vw,40px)/1.2 "Archivo","Pretendard Variable","Pretendard",sans-serif;letter-spacing:-.02em}
+.lc-type .lc-rebus{margin:auto 0 0;max-width:min(64rem,calc(100% - clamp(150px,17vw,280px)));font:500 clamp(21px,2.3vw,40px)/1.2 "Archivo","MaruBuri","Gowun Batang",serif;letter-spacing:-.02em}
 .lc-type .lc-ri{color:inherit;text-decoration:none;transition:color .35s ease;white-space:nowrap}
 .lc-type .lc-rt{white-space:normal}.lc-type .lc-rt.hk{letter-spacing:-.04em}
 .lc-type .lc-ri sup{font:500 .32em/1 "IBM Plex Mono",ui-monospace,monospace;vertical-align:1.6em;margin-left:.15em;letter-spacing:0}
@@ -94,7 +94,7 @@
 /* index: the works' titles fill the page */
 .lc-index,.lc-photoindex{--wall:0px;height:100svh;min-height:520px;display:flex;flex-direction:column;gap:clamp(12px,2svh,22px);padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(24px,4svh,44px)}
 .lc-ih{display:flex;align-items:flex-end;justify-content:space-between;gap:24px 48px;flex-wrap:wrap;padding-bottom:clamp(12px,2svh,20px);box-shadow:0 1px 0 currentColor}
-.lc-iht{margin:0;font:800 clamp(40px,10svh,132px)/.86 "Archivo","Pretendard Variable","Pretendard",sans-serif;font-stretch:64%;letter-spacing:-.025em;max-width:100%;overflow-wrap:anywhere}
+.lc-iht{margin:0;font:800 clamp(40px,10svh,132px)/.86 "Archivo","MaruBuri","Gowun Batang",serif;font-stretch:64%;letter-spacing:-.025em;max-width:100%;overflow-wrap:anywhere}
 .lc-iht.hk{font-family:"Pretendard Variable","Pretendard",sans-serif;letter-spacing:-.05em}
 .lc-ih .lc-sub{flex:0 1 26rem;text-align:right;padding-bottom:.3em}
 .lc-fill{flex:1;min-height:0;overflow:hidden}
@@ -188,7 +188,7 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 #lc-cover~#top{display:none}
 
 /* the pages after the cover speak the cover's language: small labels in mono, no pills or dots */
-#app :is(.meta,.oval,.pl-k,.lbl,.lbl2,.eb,.med,.en-k,.en-meta,.chip,.pill,.colors,.wm){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.02em}
+#app :is(.meta,.oval,.pl-k,.lbl,.lbl2,.eb,.med,.en-k,.en-meta,.chip,.pill,.colors,.wm){font-family:"IBM Plex Mono","MaruBuri","Gowun Batang",ui-monospace,monospace;letter-spacing:.02em}
 #app .oval{border:0;border-radius:0;padding:0;text-align:left;justify-content:flex-start;text-transform:uppercase;font-size:11px}
 #app .chip i{border-radius:0;box-shadow:none}
 
@@ -201,11 +201,11 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 #app section.mg.sp-split .field .cv{--ch:min(60svh,560px)}
 #app section.mg.sp-split .field .eb{top:clamp(124px,16svh,156px)}
 #app section.mg.sp-split .text{padding-top:clamp(124px,16svh,156px)}
-#app .mg .lede{font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:500;letter-spacing:-.02em}
+#app .mg .lede{font-family:"Archivo","MaruBuri","Gowun Batang",serif;font-weight:500;letter-spacing:-.02em}
 #app .mg>.rl,#app .mg>.rr,#app .mg>.pn,#app .mg>.wm,#lc-cover~.pill{display:none}
-.mg-run{position:absolute;z-index:20;left:var(--pad,48px);right:var(--pad,48px);top:clamp(74px,9.5svh,92px);display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.3 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding-bottom:8px;box-shadow:0 1px 0 currentColor;pointer-events:none}
+.mg-run{position:absolute;z-index:20;left:var(--pad,48px);right:var(--pad,48px);top:clamp(74px,9.5svh,92px);display:flex;justify-content:space-between;gap:24px;font:500 10.5px/1.3 "IBM Plex Mono","MaruBuri","Gowun Batang",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;padding-bottom:8px;box-shadow:0 1px 0 currentColor;pointer-events:none}
 .mg-run span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mg-run span:nth-child(2){flex:1;text-align:center}
-.mg-folio{position:absolute;z-index:6;left:var(--pad,48px);bottom:clamp(16px,2.6svh,26px);display:flex;align-items:baseline;gap:12px;font:500 10.5px/1 "IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;pointer-events:none}
+.mg-folio{position:absolute;z-index:6;left:var(--pad,48px);bottom:clamp(16px,2.6svh,26px);display:flex;align-items:baseline;gap:12px;font:500 10.5px/1 "IBM Plex Mono","MaruBuri","Gowun Batang",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;pointer-events:none}
 .mg-folio b{font:800 clamp(28px,3vw,44px)/1 "Archivo",sans-serif;font-stretch:70%;letter-spacing:-.02em}
 .mg:nth-of-type(even) .mg-folio{left:auto;right:var(--pad,48px);flex-direction:row-reverse}
 #app .mg .tx p{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
@@ -213,9 +213,9 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 @media (max-width:760px){.mg-run span:nth-child(2){display:none}.mg-folio{display:none}}
 
 /* work titles in the cover's grotesk; a face chosen in the editor still wins (its rules are !important) */
-#lc-cover~* :is(h2.ti,.at,.qc b){font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:700;font-stretch:70%;font-style:normal;letter-spacing:-.03em;line-height:.92}
-#lc-cover~* :is(h2.ti,.at,.qc b).hk{font-family:"Pretendard Variable","Pretendard",sans-serif;font-weight:800;letter-spacing:-.05em}
-#lc-cover~* :is(.pn,.rl,.rr,.wm,.meta dt,.meta dd){font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",ui-monospace,monospace}
+#lc-cover~* :is(h2.ti,.at,.qc b){font-family:"Archivo","MaruBuri","Gowun Batang",serif;font-weight:700;font-stretch:70%;font-style:normal;letter-spacing:-.03em;line-height:.92}
+#lc-cover~* :is(h2.ti,.at,.qc b).hk{font-family:"MaruBuri","Gowun Batang",serif;font-weight:700;letter-spacing:-.03em}
+#lc-cover~* :is(.pn,.rl,.rr,.wm,.meta dt,.meta dd){font-family:"IBM Plex Mono","MaruBuri","Gowun Batang",ui-monospace,monospace}
 body .pill{border-radius:0;box-shadow:none}
 
 /* covers and pictures answer the pointer: they lift a little, the way the cover's titles do */
@@ -279,3 +279,10 @@ html{font-synthesis-style:none}
 .lc-edspec .ed-idx2{grid-column:7 / span 6;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;font-family:'Bagnard','Pretendard Variable',Pretendard,serif;font-size:17px;line-height:1.35}
 @media (max-width:760px){.lc-ed{padding-inline:20px}.lc-editorial{grid-template-columns:44px minmax(0,1fr);column-gap:16px}.lc-ed .ed-top{grid-template-columns:1fr 1fr;row-gap:4px}.lc-ed .ed-bot{grid-template-columns:1fr;row-gap:16px}.lc-ed .ed-intro,.lc-ed .ed-meta,.lc-ed .ed-idx,.lc-edspec .ed-idx2{grid-column:auto}.lc-edspec .ed-spsub{display:none}}
 .lc-ed .ed-idx b{font-weight:400}
+
+/* shared work metadata and listen links across all templates */
+.meta{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;font:400 12.5px/1.5 var(--sans,var(--font-curation-sans));color:var(--mute,currentColor)}
+.meta dt{color:var(--faint,currentColor);opacity:.78}
+.meta dd{margin:0}
+.meta a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.meta a:hover{text-decoration-thickness:2px}

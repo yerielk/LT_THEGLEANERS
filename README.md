@@ -187,7 +187,21 @@ Errors come back as `isError: true` with `{error: {code, message, retryable}}`. 
 ### Connecting other MCP clients
 
 - **MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose transport "Streamable HTTP" and URL `http://127.0.0.1:3333/mcp`. For writes, add the header `Authorization: Bearer <key>`. CORS allows `http://localhost:6274` by default (`MCP_ALLOWED_ORIGIN`).
-- **Hosted assistants (ChatGPT, Claude, …):** these cannot reach `127.0.0.1`. You would need a deployment or a secure tunnel plus proper authentication. That has not been tested, so this README does not claim it works.
+- **Claude (custom connector), with a personal key:** URL `https://<site>/mcp`, authentication "API key", type Bearer, and the key from My rooms.
+- **Claude (custom connector), with sign-in:** URL `https://<site>/mcp/oauth`, no key. Claude registers itself, opens Lecta's sign-in (Kakao) and a consent page (`/oauth/consent`), and gets a token for that person. The token acts like a personal key: writes still need `approvedByHuman`. People can deny on the consent page.
+
+### OAuth sign-in for MCP clients
+
+Off unless `MCP_OAUTH=on`. Off, the auth setup is exactly as before (no OAuth plugins) and `/mcp/oauth`, the metadata and the OAuth pages answer 404; `/mcp` and personal keys work either way. On a deployment it is the Parameter Store value `/lecta/prod/MCP_OAUTH`: set it to `on` and redeploy, or delete it and redeploy to turn it off. On localhost the sign-in page also offers the seeded demo user (Kakao is usually not set up locally); deployed, that route answers 404.
+
+`/mcp` stays as it was (anonymous reads, personal key for the rest). `/mcp/oauth` needs a token and answers without one with a 401 whose `WWW-Authenticate` points to `/.well-known/oauth-protected-resource/mcp/oauth` (served by the MCP server; Caddy sends that path to it). Better Auth is the authorization server, with the `jwt`, `mcp` (`@better-auth/mcp`) and `cimd` plugins in `src/lib/auth.ts`:
+
+- issuer `https://<site>/api/auth`, metadata at `/.well-known/oauth-authorization-server/api/auth` (and the root path)
+- dynamic client registration (open, as MCP clients expect) and Client ID Metadata Documents
+- authorization code with PKCE, refresh tokens; access tokens are JWTs bound to the `/mcp/oauth` resource
+- sign-in page `/oauth/login`, consent page `/oauth/consent`; tables `jwks` and `oauth_*` (migration `0012_mcp_oauth`)
+
+The resource URL comes from `BETTER_AUTH_URL` (`<site>/mcp/oauth`; on localhost `http://localhost:3333/mcp/oauth`), or `MCP_PUBLIC_URL` if set. `npx tsx scripts/mcp-oauth-e2e.ts` runs the whole flow against the local web app and MCP server, with a throwaway user in place of Kakao.
 
 ## REST API
 

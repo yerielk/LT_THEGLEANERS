@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { freshDb, anon, demo } from "./helpers";
 import type { Db } from "../src/lib/db";
 import { searchCurations } from "../src/lib/services/curations";
+import { getCurationDiscovery } from "../src/lib/services/curation-discovery";
+import { setCurationVisibility } from "../src/lib/services/curation-editor";
 import { createExhibition, listFeatured } from "../src/lib/services/exhibitions";
 
 let db: Db;
@@ -35,5 +37,25 @@ describe("curation search", () => {
     await createExhibition({ title: "Secret Quiet Room", workIds: ["w_film_aftersun", "w_book_stoner"] }, demo, {}, db);
     expect((await searchCurations({ q: "Secret Quiet Room" }, demo, db)).total).toBe(0);
     expect((await searchCurations({ q: "Secret Quiet Room" }, anon, db)).total).toBe(0);
+  });
+
+  it("surfaces a personal curation in all-curations discovery when published and hides it when unlisted or draft", async () => {
+    const { exhibition } = await createExhibition({
+      title: "내 방 전체보기 확인",
+      description: "개인이 공개한 큐레이션 노출 검증",
+      workIds: ["w_film_aftersun", "w_book_stoner"],
+    }, demo, {}, db);
+
+    await setCurationVisibility(exhibition.id, { visibility: "PUBLIC" }, demo, db);
+    const discovery = await getCurationDiscovery(anon, db);
+    expect(discovery.curations.map((c) => c.id)).toContain(exhibition.id);
+    expect(discovery.popularIds).toContain(exhibition.id);
+    expect((await searchCurations({ q: "내 방 전체보기 확인" }, anon, db)).curations.map((h) => h.curation.id)).toContain(exhibition.id);
+
+    await setCurationVisibility(exhibition.id, { visibility: "UNLISTED" }, demo, db);
+    expect((await getCurationDiscovery(anon, db)).popularIds).not.toContain(exhibition.id);
+
+    await setCurationVisibility(exhibition.id, { visibility: "DRAFT" }, demo, db);
+    expect((await getCurationDiscovery(anon, db)).popularIds).not.toContain(exhibition.id);
   });
 });

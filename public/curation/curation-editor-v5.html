@@ -6,10 +6,9 @@
 <title>Lecta, Edit curation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Serif+Display&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="shared/tokens.css?v=2026121102" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=DM+Serif+Display&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css" rel="stylesheet">
+<link href="shared/tokens.css?v=2026121801" rel="stylesheet">
 <style>
 /* ==========================================================================
    Curation Editor v5. An editorial writing desk, not a dashboard.
@@ -24,6 +23,7 @@
   --kr:var(--font-curation-kserif);
   --sans:var(--font-curation-sans);
   --brand:var(--font-brand);
+  --btn-radius:999px;
   --bar:56px;--wbar:48px;
   --rail:240px;--det:0px;
 }
@@ -46,12 +46,12 @@ a{color:inherit;text-decoration:none}
 .tx.on{color:var(--ink)}
 .box.line{background:transparent;color:var(--ink)}
 .box.line:hover{background:var(--ink);color:#fff}
-.box{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 18px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;border:1px solid var(--ink)}
+.box{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 18px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:500;border:1px solid var(--ink);border-radius:var(--btn-radius)}
 .box:hover{background:#2A2F37}
 .box.line{background:#fff;color:var(--ink)}
 .box.line:hover{background:var(--tone)}
 .lnk{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
-.exit-dialog{width:min(420px,calc(100vw - 32px));margin:auto;padding:28px;border:1px solid var(--line2);background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(20,23,28,.18)}
+.exit-dialog{width:min(420px,calc(100vw - 32px));margin:auto;padding:28px;border:1px solid var(--line2);border-radius:0;background:#fff;color:var(--ink);box-shadow:0 24px 70px rgba(20,23,28,.18)}
 .exit-dialog::backdrop{background:rgba(20,23,28,.36);backdrop-filter:blur(1px)}
 .exit-dialog .cap{display:block;margin-bottom:12px}
 .exit-dialog h2{font:400 28px/1.1 var(--serif);letter-spacing:-.01em}
@@ -134,7 +134,7 @@ body.dragging-seq,body.dragging-seq *{cursor:grabbing!important;user-select:none
 .tabs button[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
 .counts{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pn{display:flex;align-items:center;gap:2px;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink)}
-.pn button{width:30px;height:32px;display:grid;place-items:center;color:var(--mute)}
+.pn button{width:30px;height:32px;display:grid;place-items:center;color:var(--mute);border-radius:var(--btn-radius)}
 .pn button:hover{color:var(--ink)}
 .pn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.6}
 .pn span{min-width:5.6em;text-align:center}
@@ -158,7 +158,7 @@ body.dragging-seq,body.dragging-seq *{cursor:grabbing!important;user-select:none
 .w-in.small{font:400 16px/1.6 var(--kr)}
 .fmt{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:4px;margin-top:40px;padding:10px 0 8px;background:#fff;border-bottom:1px solid var(--line)}
 .fmt .w-lab{margin:0 auto 0 0}
-.fmt button{min-width:34px;height:30px;padding:0 8px;font-size:13px;color:var(--mute)}
+.fmt button{min-width:34px;height:30px;padding:0 8px;font-size:13px;color:var(--mute);border-radius:var(--btn-radius)}
 .fmt button:hover{color:var(--ink);background:var(--tone)}
 .fmt .q{font-size:12.5px}
 .fmt .keys{font-size:11px;color:var(--ghost);margin-left:8px}
@@ -245,7 +245,7 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .pgx-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px;font-size:12px;color:var(--mute)}
 .pgx-row button{min-width:24px;padding:2px 6px;color:var(--ink)}
 .pgx-row button:hover{text-decoration:underline;text-underline-offset:3px}
-.addtile{display:flex;align-items:center;justify-content:center;min-height:88px;border:1px dashed var(--line2);font-size:12.5px;color:var(--mute);cursor:pointer;text-align:center;padding:10px}
+.addtile{display:flex;align-items:center;justify-content:center;min-height:88px;border:1px dashed var(--line2);border-radius:0;font-size:12.5px;color:var(--mute);cursor:pointer;text-align:center;padding:10px}
 .addtile:hover,.addtile.drag{border-color:var(--ink);color:var(--ink)}
 .addtile:focus-within{outline:2px solid var(--ink)}
 .ul{display:block;width:100%;border:0;border-bottom:1px solid var(--line2);background:transparent;padding:6px 0 8px;font:400 14px/1.4 var(--sans);outline:none;min-height:36px}
@@ -284,13 +284,13 @@ select.ul{appearance:none;-webkit-appearance:none;background:transparent url("da
 .chip-s{font-size:12px;color:var(--faint);line-height:1.6}
 
 /* ---------- menu, dialog, toast, drawers ---------- */
-.menu{position:fixed;z-index:90;min-width:200px;background:#fff;border:1px solid var(--ink);padding:6px 0}
-.menu button{display:flex;justify-content:space-between;gap:20px;width:100%;text-align:left;padding:9px 16px;font-size:13px;color:var(--ink)}
+.menu{position:fixed;z-index:90;min-width:200px;background:#fff;border:1px solid var(--ink);border-radius:0;padding:6px 0}
+.menu button{display:flex;justify-content:space-between;gap:20px;width:100%;text-align:left;padding:9px 16px;font-size:13px;color:var(--ink);border-radius:0}
 .menu button:hover,.menu button:focus-visible{background:var(--tone2);outline:0}
 .menu button:disabled{color:var(--ghost);background:none}
 .menu button kbd{font:inherit;font-size:11px;color:var(--faint)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
-dialog.add{margin:auto;width:min(720px,calc(100vw - 32px));max-height:min(86svh,820px);border:1px solid var(--ink);padding:0;background:#fff;color:var(--ink)}
+dialog.add{margin:auto;width:min(720px,calc(100vw - 32px));max-height:min(86svh,820px);border:1px solid var(--ink);border-radius:0;padding:0;background:#fff;color:var(--ink)}
 dialog.add::backdrop{background:rgba(20,23,28,.38)}
 dialog.add[open]{display:flex;flex-direction:column}
 .add-h{display:flex;align-items:baseline;justify-content:space-between;padding:28px 32px 0}
@@ -452,7 +452,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       <label class="full"><span>제목</span><input class="ul kr" data-m="title"></label>
       <label><span>만든 사람</span><input class="ul kr" data-m="creator"></label>
       <label><span>연도</span><input class="ul" data-m="year" inputmode="numeric"></label>
-      <label><span>매체</span><select class="ul" data-m="medium"><option value="film">영화</option><option value="series">시리즈</option><option value="book">책</option><option value="album">앨범</option></select></label>
+      <label><span>매체</span><select class="ul" data-m="medium"><option value="film">영화</option><option value="series">시리즈</option><option value="book">책</option><option value="album">앨범</option><option value="track">곡</option></select></label>
       <label class="addtile" style="min-height:44px">표지 이미지 올리기<input type="file" accept="image/*" data-m-file class="sr"></label>
       <span class="full chip-s" id="m-file-name"></span>
     </div>
@@ -481,7 +481,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   var hk = function (s) { return /[ᄀ-ᇿ㄰-㆏가-힯]/.test(s || '') ? 'hk' : ''; };
   var pad = function (n) { return String(n).padStart(2, '0'); };
   var cap1 = function (k) { return k ? k.charAt(0).toUpperCase() + k.slice(1) : ''; };
-  var MEDIUM = { film: '영화', series: '시리즈', book: '책', album: '앨범' };
+  var MEDIUM = { film: '영화', series: '시리즈', book: '책', album: '앨범', track: '곡', performance: '공연', exhibition: '전시' };
   var TEMPLATES = [
     { id: 'the-spread', name: 'The Spread', desc: '잡지 내지처럼. 단 나눈 글 사이에 장면이 놓여요', svg: '<svg viewBox="0 0 84 44"><rect class="f" x="3" y="3" width="20" height="4"/><path d="M3 14h34M3 19h34M3 24h22M46 3h35v17H46z"/><path d="M46 27h35M46 32h28M46 37h32"/></svg>' },
     { id: 'the-edit', name: 'The Edit', desc: '큰 활자의 에세이. 한 작품이 한 장을 써요', svg: '<svg viewBox="0 0 84 44"><rect class="f" x="3" y="4" width="42" height="9"/><path d="M3 22h30M3 27h22M3 32h28M58 3h24v38H58z"/></svg>' },
