@@ -226,6 +226,8 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .lay button.on{color:var(--ink);font-weight:600}
 .lay button.on span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .lay button.off{color:var(--line2)}
+/* with Auto chosen, the layout Auto picked for this work is marked with a dotted underline */
+.lay button.now span{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1px}
 /* font specimens: three to a row, one-line names, the sample clipped to its column */
 .tf,.tfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;row-gap:8px}
 .tf button,.tfaces button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:4px 0;color:var(--faint);text-align:left;font-size:11.5px}
@@ -1038,7 +1040,10 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var plan = planOf(w), kinds = S.kinds, i = selIndex();
     var lay = LAYOUTS.map(function (l) {
       var off = l.id !== 'auto' && kinds && kinds.indexOf(l.id) < 0, on = w.layout === l.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="layout" data-v="' + l.id + '" class="' + (on ? 'on' : '') + (off ? ' off' : '') + '"' + (off ? ' title="이 템플릿에는 없어서 Auto로 놓여요"' : '') + '>' + l.svg + '<span>' + l.name + '</span></button>';
+      /* a layout this template does not have is not offered (it would only fall back to Auto); one already chosen stays visible */
+      if (off && !on) return '';
+      var shown = (!w.layout || w.layout === 'auto') && plan && plan.kind === l.id;
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="layout" data-v="' + l.id + '" class="' + (on ? 'on' : '') + (off ? ' off' : '') + (shown ? ' now' : '') + '"' + (off ? ' title="이 템플릿에는 없어서 Auto로 놓여요"' : '') + '>' + l.svg + '<span>' + l.name + '</span></button>';
     }).join('');
     var now = plan && plan.kind ? plan.kind : '';
     var layHint = w.layout === 'auto' ? 'Auto는 글의 길이와 장면에 맞춰 정해요' + (now ? '. 지금은 ' + cap1(now) : '') + '.' :
