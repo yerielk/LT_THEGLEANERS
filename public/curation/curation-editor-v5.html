@@ -186,13 +186,32 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .d-h{padding:26px 0 0}
 .d-title{margin-top:10px;font:400 26px/1.1 var(--serif);letter-spacing:-.01em;overflow-wrap:anywhere}
 .d-title.hk{font:300 21px/1.35 var(--kr);letter-spacing:-.03em}
-.d-sec{margin-top:36px}
-.d-sec>.cap{display:block;margin-bottom:14px}
+.d-h{padding-bottom:16px}
+.d-sec{border-top:1px solid var(--line)}
+.d-sec:last-of-type{border-bottom:1px solid var(--line)}
+.d-sec>.cap{display:block;margin-bottom:16px}
+/* folded sections: one row each, name on the left, the current choice and a chevron on the right */
+.d-fold{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0;text-align:left;color:var(--ink)}
+.d-fold .cap{flex:none;color:var(--ink)}
+.d-fold .d-now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font-size:12.5px;color:var(--faint)}
+.d-fold svg{flex:none;width:12px;height:12px;fill:none;stroke:var(--faint);stroke-width:1.2;transition:transform .2s}
+.d-fold:hover svg{stroke:var(--ink)}
+.d-fold:hover .d-now{color:var(--ink)}
+.d-fold[aria-expanded="true"] svg{transform:rotate(180deg)}
+.d-body{padding:8px 0 24px}
 .cardprev{position:relative;width:100%;max-width:320px;aspect-ratio:1;margin:4px 0 12px;overflow:hidden;background:var(--line)}
 .cardprev img{width:100%;height:100%;object-fit:cover;display:block}
-.cseg{display:grid;gap:4px;margin-top:12px}
-.cseg-l{font-size:11.5px;color:var(--faint)}
-.cseg .seg{flex-wrap:wrap;row-gap:4px}
+/* one row per setting: label on the left, choices on the right, the same in every section */
+.cseg{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:8px;align-items:baseline;margin-top:8px}
+.cseg-l{font-size:12px;color:var(--faint)}
+.cseg .seg,.cseg .segs{flex-wrap:wrap;gap:0 10px}
+.cseg .seg button,.cseg .segs button{font-size:12.5px;padding:6px 0}
+.cseg>.tfaces,.cseg>.tf{grid-column:1 / -1;margin-top:8px}
+.cseg:has(>.csw){display:block}
+.cseg:has(>.csw)>.cseg-l{display:block;margin-bottom:8px}
+.cseg>.faces-more{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px}
+.seg button:hover{color:var(--ink)}
+.seg button.on{font-weight:600}
 .cobjs{display:grid;gap:8px;margin-top:16px}
 .cobj{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) 64px auto;gap:8px;align-items:center;font-size:12.5px}
 .cobj-sw{width:24px;height:24px;color:var(--ink)}.cobj-sw svg{width:24px;height:24px;display:block}
@@ -207,10 +226,13 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .lay button.on{color:var(--ink);font-weight:600}
 .lay button.on span{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .lay button.off{color:var(--line2)}
-.tf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;row-gap:10px}
-.tfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4px;row-gap:10px}
-.tf button,.tfaces button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:6px 6px 6px 0;color:var(--faint);text-align:left;font-size:12px}
-.tf button b,.tfaces button b{font-size:24px;line-height:1.1;color:var(--faint);font-style:normal;transition:color .2s}
+/* with Auto chosen, the layout Auto picked for this work is marked with a dotted underline */
+.lay button.now span{text-decoration:underline dotted;text-underline-offset:4px;text-decoration-thickness:1px}
+/* font specimens: three to a row, one-line names, the sample clipped to its column */
+.tf,.tfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;row-gap:8px}
+.tf button,.tfaces button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:4px 0;color:var(--faint);text-align:left;font-size:11.5px}
+.tf button span,.tfaces button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf button b,.tfaces button b{max-width:100%;overflow:hidden;font-size:20px;white-space:nowrap;line-height:1.1;color:var(--faint);font-style:normal;transition:color .2s}
 .tf button:hover b,.tf button.on b,.tfaces button:hover b,.tfaces button.on b{color:var(--ink)}
 .tf button.on,.tfaces button.on{color:var(--ink);font-weight:600}
 .tf button.on span,.tfaces button.on span,.segs button.on{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
@@ -218,19 +240,20 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .troles button{position:relative;padding:4px 0;font-size:13px;color:var(--faint)}
 .troles button:hover{color:var(--ink)}
 .troles button.on{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.troles button i{position:absolute;top:2px;right:-7px;width:4px;height:4px;border-radius:50%;background:currentColor}
+/* a role whose font was changed reads in ink (no dot); the open role is also underlined */
+.troles button.set{color:var(--ink)}
 .segs{display:flex;flex-wrap:wrap;gap:6px 14px}
 .segs button{padding:4px 0;font-size:13px;color:var(--faint)}
 .segs button:hover{color:var(--ink)}
 .segs button.on{color:var(--ink);font-weight:600}
-.hint{margin-top:10px;font-size:12px;line-height:1.6;color:var(--mute)}
+.hint{margin-top:8px;font-size:12px;line-height:1.6;color:var(--mute)}
 .hint.warn{color:var(--warn)}
 .wr-sum{font:400 14.5px/1.75 var(--kr);color:var(--mute);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .wr-sum.empty{font:400 13px/1.6 var(--sans);color:var(--faint)}
 .sc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;align-items:end}
 .sc .t{min-width:0}
 .sc .im{display:block;width:100%;height:auto;max-height:180px;object-fit:contain;object-position:left bottom}
-.sc .ctl{display:flex;gap:10px;margin-top:6px;font-size:11.5px;color:var(--faint);min-height:20px}
+.sc .ctl{display:flex;flex-wrap:wrap;gap:0 10px;white-space:nowrap;margin-top:6px;font-size:11.5px;color:var(--faint);min-height:20px}
 .sc .ctl button{color:var(--faint);padding:2px 0}
 .sc .ctl button:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .sc .ghostcover{opacity:.5}
@@ -265,14 +288,14 @@ select.ul{appearance:none;-webkit-appearance:none;background:transparent url("da
 .rm button{font-size:12.5px;color:var(--faint)}
 .rm button:hover{color:var(--warn)}
 .tpl{display:flex;flex-direction:column}
-.tpl button{display:grid;grid-template-columns:56px minmax(0,1fr) 16px;column-gap:14px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);color:var(--faint)}
+.tpl button{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:16px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);color:var(--faint)}
 .tpl button:first-child{border-top:1px solid var(--line)}
 .tpl button:hover{color:var(--ink)}
 .tpl button.on{color:var(--ink)}
 .tpl svg{width:56px;height:30px;stroke:currentColor;fill:none;stroke-width:1.1}.tpl svg .f{fill:currentColor;stroke:none}
 .tpl b{display:block;font:400 19px/1.1 var(--serif);color:inherit}
 .tpl small{display:block;margin-top:3px;font-size:11.5px;line-height:1.45;color:var(--faint)}
-.tpl .ck{font-size:13px;color:var(--ink)}
+.tpl button.on b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 .chips{display:flex;flex-wrap:wrap;gap:4px 16px}
 .csw{display:flex;gap:8px;margin-top:4px}
 .csw button{width:40px;height:40px;border:0;padding:0;background:var(--c);outline:1px solid rgba(20,23,28,.12);outline-offset:-1px;cursor:pointer}
@@ -738,7 +761,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function tplRows() {
     return TEMPLATES.map(function (t) {
       var on = S.template === t.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tpl" data-v="' + t.id + '" class="' + (on ? 'on' : '') + '">' + t.svg + '<span><b>' + t.name + '</b><small>' + t.desc + '</small></span><span class="ck" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tpl" data-v="' + t.id + '" class="' + (on ? 'on' : '') + '">' + t.svg + '<span><b>' + t.name + '</b><small>' + t.desc + '</small></span></button>';
     }).join('');
   }
   var COVER_STYLES = [
@@ -774,6 +797,14 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     { id: 'avara', name: 'Avara', stack: "'Avara','Pretendard Variable','Pretendard',serif", self: true },
     { id: 'herbiflora', name: 'Herbiflora', stack: "'Herbiflora','Pretendard Variable','Pretendard',serif", self: true },
     { id: 'dinish', name: 'DINish', stack: "'DINish','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'nanook', name: 'Nanook', stack: "'Nanook','Pretendard Variable','Pretendard',serif", self: true },
+    { id: 'panamera', name: 'Panamera', stack: "'Panamera','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'rumeur', name: 'Rumeur', stack: "'Rumeur','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'banquise', name: 'Banquise', stack: "'Banquise','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'aquis', name: 'Aquis', stack: "'Aquis','Pretendard Variable','Pretendard',serif", self: true },
+    { id: 'xxqueen', name: 'xxQueen', stack: "'xxQueen','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'ancial', name: 'Ancial', stack: "'Ancial','Pretendard Variable','Pretendard',serif", self: true },
+    { id: 'glacier', name: 'Glacier', stack: "'Glacier','Pretendard Variable','Pretendard',sans-serif", self: true },
     { id: 'syne', name: 'Syne', stack: "'Syne','Pretendard Variable','Pretendard',sans-serif", gf: 'Syne' },
     { id: 'youngserif', name: 'Young Serif', stack: "'Young Serif','Pretendard Variable','Pretendard',serif", gf: 'Young+Serif' },
     { id: 'cormorant', name: 'Cormorant', stack: "'Cormorant','Pretendard Variable','Pretendard',serif", gf: 'Cormorant' },
@@ -786,6 +817,21 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     { id: 'spacemono', name: 'Space Mono', stack: "'Space Mono','Pretendard Variable','Pretendard',monospace", gf: 'Space+Mono' },
     { id: 'sometype', name: 'Sometype Mono', stack: "'Sometype Mono','Pretendard Variable','Pretendard',monospace", gf: 'Sometype+Mono' },
     { id: 'pretendard', name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',sans-serif" },
+    { id: 'notosans', name: '본고딕', stack: "'Noto Sans KR',sans-serif", gf: 'Noto+Sans+KR' },
+    { id: 'gothica1', name: '고딕 A1', stack: "'Gothic A1',sans-serif", gf: 'Gothic+A1' },
+    { id: 'plexkr', name: 'Plex Sans KR', stack: "'IBM Plex Sans KR',sans-serif", gf: 'IBM+Plex+Sans+KR' },
+    { id: 'nanumgothic', name: '나눔고딕', stack: "'Nanum Gothic',sans-serif", gf: 'Nanum+Gothic' },
+    { id: 'gowundodum', name: '고운돋움', stack: "'Gowun Dodum',sans-serif", gf: 'Gowun+Dodum' },
+    { id: 'dohyeon', name: '도현', stack: "'Do Hyeon',sans-serif", gf: 'Do+Hyeon' },
+    { id: 'blackhan', name: '검은고딕', stack: "'Black Han Sans',sans-serif", gf: 'Black+Han+Sans' },
+    { id: 'jua', name: '주아', stack: "'Jua',sans-serif", gf: 'Jua' },
+    { id: 'orbit', name: '오르빗', stack: "'Orbit',sans-serif", gf: 'Orbit' },
+    { id: 'bagel', name: '베이글', stack: "'Bagel Fat One',sans-serif", gf: 'Bagel+Fat+One' },
+    { id: 'gasoek', name: '가석', stack: "'Gasoek One',sans-serif", gf: 'Gasoek+One' },
+    { id: 'hahmlet', name: '함렛', stack: "'Hahmlet',serif", gf: 'Hahmlet' },
+    { id: 'songmyung', name: '송명', stack: "'Song Myung',serif", gf: 'Song+Myung' },
+    { id: 'diphylleia', name: '디필레이아', stack: "'Diphylleia',serif", gf: 'Diphylleia' },
+    { id: 'nanumpen', name: '나눔손글씨 펜', stack: "'Nanum Pen Script',cursive", gf: 'Nanum+Pen+Script' },
     { id: 'myeongjo', name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif" },
     { id: 'gowun', name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif" },
     { id: 'notoserif', name: '본명조', stack: "'Noto Serif KR',serif" }
@@ -808,7 +854,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     if (fontsLoaded) return; fontsLoaded = true;
     var ff = function (fam, file, w, fmt) { return "@font-face{font-family:'" + fam + "';src:url(/fonts/" + file + ") format('" + (fmt || 'woff2') + "');font-weight:" + (w || 400) + ';font-display:swap}'; };
     var st = document.createElement('style');
-    st.textContent = [ff('Karrik', 'Karrik-Regular.woff2'), ff('Avara', 'avara-black.woff2', 900), ff('Herbiflora', 'Herbiflora.ttf', 400, 'truetype'), ff('DINish', 'DINish-Bold.woff2', 700)].join('');
+    st.textContent = [ff('Karrik', 'Karrik-Regular.woff2'), ff('Avara', 'avara-black.woff2', 900), ff('Herbiflora', 'Herbiflora.ttf', 400, 'truetype'), ff('DINish', 'DINish-Bold.woff2', 700), ff('Nanook', 'Nanook-Bold.otf', '700', 'opentype'), ff('Panamera', 'Panamera-Variable.woff2', '100 900', 'woff2'), ff('Rumeur', 'Rumeur.otf', '400', 'opentype'), ff('Banquise', 'Banquise-Regular.woff', '400', 'woff'), ff('Aquis', 'Aquis-Regular.otf', '400', 'opentype'), ff('xxQueen', 'xxQueen-Basic.ttf', '400', 'truetype'), ff('xxQueen', 'xxQueen-Juicy.ttf', '700', 'truetype'), ff('Ancial', 'Ancial-Regular.ttf', '400', 'truetype'), ff('Glacier', 'Glacier-Regular.woff', '400', 'woff'), ff('Glacier', 'Glacier-Bold.woff', '700', 'woff'), ff('Glacier', 'Glacier-Black.woff', '900', 'woff')].join('');
     document.head.appendChild(st);
     /* tile samples only need these glyphs, so the request stays small */
     var fam = FACES.filter(function (f) { return f.gf; }).map(function (f) { return 'family=' + f.gf; }).concat(['family=Nanum+Myeongjo:wght@400;700', 'family=Gowun+Batang', 'family=Noto+Serif+KR', 'family=Black+Han+Sans', 'family=IBM+Plex+Sans+KR']);
@@ -828,12 +874,27 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     return r;
   }
   function roles() { return (S.typo && S.typo.roles) || {}; }
+  /* font grids show the first eight faces (and the chosen one) until "모든 글꼴" opens the rest, so the panel stays short */
+  var FACE_PEEK = 8;
+  /* Hangul faces: the ones named in Hangul, plus Plex Sans KR */
+  function isKo(id) { var f = FACES.filter(function (x) { return x.id === id; })[0]; return !!f && (/[가-힣]/.test(f.name) || id === 'plexkr'); }
+  function someFaces(list, cur, idOf) {
+    if (S.allFaces === 'ko') return list.filter(function (x) { return isKo(idOf(x)); });
+    if (S.allFaces || list.length <= FACE_PEEK + 1) return list;
+    var head = list.slice(0, FACE_PEEK), picked = list.filter(function (x) { return cur && idOf(x) === cur; })[0];
+    return picked && head.indexOf(picked) < 0 ? head.concat([picked]) : head;
+  }
+  function moreFaces(n, ko) {
+    if (n <= FACE_PEEK + 1) return '';
+    var b = function (v, label) { return '<button class="tx lnk" type="button" data-act="faces-more" data-v="' + v + '">' + label + '</button>'; };
+    return '<span class="faces-more">' + (S.allFaces ? b('', '글꼴 접기') : b('all', '모든 글꼴 ' + n + '개')) + (S.allFaces !== 'ko' && ko ? b('ko', '한글 글꼴 ' + ko + '개') : '') + '</span>';
+  }
   function typeSection() {
     loadEditorFonts();
     var R = roles(), cur = S.typeRole || 'coverTitle', o = R[cur] || {};
     var tabs = ROLES.map(function (r) {
       var on = r.id === cur, set = R[r.id] && Object.keys(R[r.id]).length;
-      return '<button type="button" role="tab" aria-selected="' + on + '" data-act="trole" data-v="' + r.id + '" class="' + (on ? 'on' : '') + '">' + r.name + (set ? '<i aria-label="바뀜"></i>' : '') + '</button>';
+      return '<button type="button" role="tab" aria-selected="' + on + '" data-act="trole" data-v="' + r.id + '" class="' + (on ? 'on' : '') + (set ? ' set' : '') + '"' + (set ? ' title="바꾼 설정이 있어요"' : '') + '>' + r.name + (set ? '<span class="sr"> (바뀜)</span>' : '') + '</button>';
     }).join('');
     var tile = function (f) {
       var on = (o.font || '') === (f ? f.id : '');
@@ -842,12 +903,12 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     };
     var segs = PROPS.map(function (p) {
       var v = o[p.k] == null ? '' : p.k === 'italic' ? (o.italic ? '1' : '0') : o[p.k];
-      return '<span class="cap" id="lab-tp-' + p.k + '" style="margin-top:16px">' + p.name + '</span><div class="segs" role="radiogroup" aria-labelledby="lab-tp-' + p.k + '">' +
-        p.opts.map(function (x) { var on = v === x[0]; return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tprop" data-k="' + p.k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+      return '<div class="cseg"><span class="cseg-l" id="lab-tp-' + p.k + '">' + p.name + '</span><div class="segs" role="radiogroup" aria-labelledby="lab-tp-' + p.k + '">' +
+        p.opts.map(function (x) { var on = v === x[0]; return '<button type="button" role="radio" aria-checked="' + on + '" data-act="tprop" data-k="' + p.k + '" data-v="' + x[0] + '" class="' + (on ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
     }).join('');
     var any = Object.keys(o).length;
     return '<section class="d-sec"><span class="cap" id="lab-ty">Typography</span><div class="troles" role="tablist" aria-labelledby="lab-ty">' + tabs + '</div>' +
-      '<span class="cap" id="lab-tf" style="margin-top:16px">Font</span><div class="tf" role="radiogroup" aria-labelledby="lab-tf">' + tile(null) + FACES.map(tile).join('') + '</div>' + segs +
+      '<div class="cseg"><span class="cseg-l" id="lab-tf">Font</span><div class="tf" role="radiogroup" aria-labelledby="lab-tf">' + tile(null) + someFaces(FACES, o.font, function (f) { return f.id; }).map(tile).join('') + '</div>' + moreFaces(FACES.length, FACES.filter(function (f) { return isKo(f.id); }).length) + '</div>' + segs +
       '<p class="hint">' + (any ? '<button class="tx lnk" type="button" data-act="treset">' + esc(ROLES.filter(function (r) { return r.id === cur; })[0].name) + ' 기본값으로</button> ' : '') +
       '모두 상업적으로 무료인 오픈 폰트예요. 세 템플릿에 똑같이 적용돼요.</p></section>';
   }
@@ -889,7 +950,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   /* the typographic covers' three Material colours, as the template chose them, and a button for another set */
   /* the cover title's face, from the usemodify.com selection; the same setting as Typography > 표지 제목 */
-  var COVER_FACES = ['karrik', 'avara', 'herbiflora', 'dinish', 'syne', 'archivo', 'montagu', 'instrument', 'youngserif', 'cormorant', 'playfair', 'ebgaramond', 'jost', 'barlow', 'chivo', 'spacemono', 'sometype'];
+  var COVER_FACES = ['karrik', 'avara', 'herbiflora', 'dinish', 'syne', 'archivo', 'montagu', 'instrument', 'youngserif', 'cormorant', 'playfair', 'ebgaramond', 'jost', 'barlow', 'chivo', 'spacemono', 'sometype', 'nanook', 'panamera', 'rumeur', 'banquise', 'aquis', 'xxqueen', 'ancial', 'glacier', 'blackhan', 'dohyeon', 'gasoek', 'bagel', 'orbit', 'hahmlet', 'songmyung', 'diphylleia', 'nanumpen'];
   function coverFontRow() {
     loadEditorFonts();
     var R = roles(), cur = (R.coverTitle && R.coverTitle.font) || '';
@@ -898,7 +959,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       var on = cur === id;
       return '<button type="button" role="radio" aria-checked="' + on + '" data-act="cfont" data-v="' + id + '" class="' + (on ? 'on' : '') + '"><b style="font-family:' + esc(f ? f.stack : "'Archivo','Pretendard Variable',sans-serif") + (f && f.stretch ? ';font-stretch:' + f.stretch : (f ? '' : ';font-stretch:66%;font-weight:800')) + '">Aa 가</b><span>' + (f ? f.name : '기본') + '</span></button>';
     };
-    return '<div class="cseg"><span class="cseg-l">표지 제목 글꼴</span><div class="tfaces" role="radiogroup" aria-label="표지 제목 글꼴">' + [''].concat(COVER_FACES).map(tile).join('') + '</div></div>' +
+    return '<div class="cseg"><span class="cseg-l">제목 글꼴</span><div class="tfaces" role="radiogroup" aria-label="표지 제목 글꼴">' + [''].concat(someFaces(COVER_FACES, cur, function (id) { return id; })).map(tile).join('') + '</div>' + moreFaces(COVER_FACES.length, COVER_FACES.filter(isKo).length) + '</div>' +
       '<p class="hint">usemodify.com에서 고른 무료 폰트예요. ' + (coverStyle() === 'contents' ? '기본은 내지와 같은 템플릿 글꼴이에요.' : '기본 글꼴에서 한글은 굵은 세리프(함렛)로 이어져요.') + '</p>';
   }
   function coverEnRow() {
@@ -1055,7 +1116,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function cardObjects() { var lc = LC(); return S.card && Array.isArray(S.card.objects) ? S.card.objects : (lc ? lc.autoObjects(S.title, cardWorks()) : []); }
   function drawCard() {
-    var el = document.getElementById('cardprev'), lc = LC(); if (!el || !lc) return;
+    var el = document.getElementById('cardprev'), lc = LC(); if (!el || !lc || el.closest('[hidden]')) return;
     var c = cardNow(); if (c.style === 'photo' && S.coverPage && S.coverPage.image) { if (cardMount) { cardMount.destroy(); cardMount = null; } return; }
     var o = { title: S.title || 'Untitled', subtitle: S.subtitle, number: window.LECTA_NUMBER || 0, works: cardWorks(), card: S.card };
     if (cardMount && cardMount.el === el) cardMount.m.update(o); else { if (cardMount) cardMount.m.destroy(); cardMount = { el: el, m: lc.mount(el, o) }; }
@@ -1099,7 +1160,10 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var plan = planOf(w), kinds = S.kinds, i = selIndex();
     var lay = LAYOUTS.map(function (l) {
       var off = l.id !== 'auto' && kinds && kinds.indexOf(l.id) < 0, on = w.layout === l.id;
-      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="layout" data-v="' + l.id + '" class="' + (on ? 'on' : '') + (off ? ' off' : '') + '"' + (off ? ' title="이 템플릿에는 없어서 Auto로 놓여요"' : '') + '>' + l.svg + '<span>' + l.name + '</span></button>';
+      /* a layout this template does not have is not offered (it would only fall back to Auto); one already chosen stays visible */
+      if (off && !on) return '';
+      var shown = (!w.layout || w.layout === 'auto') && plan && plan.kind === l.id;
+      return '<button type="button" role="radio" aria-checked="' + on + '" data-act="layout" data-v="' + l.id + '" class="' + (on ? 'on' : '') + (off ? ' off' : '') + (shown ? ' now' : '') + '"' + (off ? ' title="이 템플릿에는 없어서 Auto로 놓여요"' : '') + '>' + l.svg + '<span>' + l.name + '</span></button>';
     }).join('');
     var now = plan && plan.kind ? plan.kind : '';
     var layHint = w.layout === 'auto' ? 'Auto는 글의 길이와 장면에 맞춰 정해요' + (now ? '. 지금은 ' + cap1(now) : '') + '.' :
@@ -1126,13 +1190,35 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
         '<label class="full"><span>매체</span><select class="ul" data-f="medium">' + med + '</select></label></div></section>' +
       '<div class="rm"><button type="button" data-act="remove">Remove this work</button></div>';
   }
+  /* every section folds to one line: its name and what is chosen now. A click opens it; what is open stays open
+     while moving between pages. Built over the rendered markup, so the section builders stay as they are. */
+  function foldSections(root) {
+    S.open = S.open || {};
+    $$('.d-sec', root).forEach(function (sec) {
+      var cap = sec.firstElementChild; if (!cap || !cap.classList.contains('cap')) return;
+      var key = cap.textContent.trim(), open = !!S.open[key];
+      var body = document.createElement('div'); body.className = 'd-body'; body.id = 'fold-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+      while (cap.nextSibling) body.appendChild(cap.nextSibling);
+      body.hidden = !open;
+      var on = body.querySelector('[aria-checked="true"], .chk input, input[type="range"]'), now = '';
+      if (on && on.matches('.chk input')) now = on.checked ? '켜짐' : '';
+      else if (on && on.type === 'range') now = on.value + ' / ' + on.max;
+      else if (on) { var b = on.querySelector('b'); now = (on.closest('.tpl') && b ? b.textContent : (on.querySelector('span') || on).textContent).replace(/\s+/g, ' ').trim(); }
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'd-fold'; btn.setAttribute('data-act', 'fold'); btn.setAttribute('data-v', key);
+      btn.setAttribute('aria-expanded', String(open)); btn.setAttribute('aria-controls', body.id);
+      sec.insertBefore(btn, cap); btn.appendChild(cap);
+      btn.insertAdjacentHTML('beforeend', '<span class="d-now">' + esc(open ? '' : now) + '</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4"/></svg>');
+      sec.appendChild(body); sec.classList.toggle('open', open);
+    });
+  }
   function detFocusedField() { var a = document.activeElement; return a && $('#det').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
   function renderDetails() {
     if (S.mode !== 'design') return;
     requestAnimationFrame(fitOuter);
     var el = $('#det'), w = selWork(), same = el.getAttribute('data-for') === S.sel, top = el.scrollTop, a = document.activeElement, key = null;
     if (a && el.contains(a)) key = a.getAttribute('data-act') ? '[data-act="' + a.getAttribute('data-act') + '"]' + (a.getAttribute('data-v') ? '[data-v="' + a.getAttribute('data-v') + '"]' : '') : (a.getAttribute('data-f') ? '[data-f="' + a.getAttribute('data-f') + '"]' : null);
-    el.innerHTML = w ? detWork(w) : detCover(); lockCatalogFields();
+    el.innerHTML = w ? detWork(w) : detCover(); foldSections(el); lockCatalogFields();
     el.setAttribute('data-for', S.sel);
     el.scrollTop = same ? top : 0;
     if (key && same) { var t = el.querySelector(key); if (t) t.focus({ preventScroll: true }); }
@@ -1506,6 +1592,8 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     }
     else if (act === 'sc-del' && w) { w.scenes.splice(+a.closest('.t').getAttribute('data-k'), 1); S.focusPending = true; renderDetails(); renderRail(); push(); autosave(); }
     else if ((act === 'sc-left' || act === 'sc-right') && w) { var k = +a.closest('.t').getAttribute('data-k'), j = k + (act === 'sc-left' ? -1 : 1), t = w.scenes[k]; w.scenes[k] = w.scenes[j]; w.scenes[j] = t; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'fold') { S.open = S.open || {}; S.open[v] = !S.open[v]; renderDetails(); }
+    else if (act === 'faces-more') { S.allFaces = v || false; renderDetails(); }
     else if (act === 'tpl') { if (S.template === v) return; S.template = v; S.kinds = null; S.accent = null; S.plan = []; S.chips = []; renderDetails(); renderRail(); loadFrame(); autosave(); }
     else if (act === 'trole') { S.typeRole = v; renderDetails(); }
     else if (act === 'tprop') setRole(a.getAttribute('data-k'), v);

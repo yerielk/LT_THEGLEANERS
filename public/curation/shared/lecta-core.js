@@ -309,8 +309,32 @@
     herbiflora: { name: 'Herbiflora', stack: "'Herbiflora','Pretendard Variable','Pretendard',serif", w: 400, css: [PRETENDARD], self: true, modify: true },
     dinish: { name: 'DINish', stack: "'DINish','Pretendard Variable','Pretendard',sans-serif", w: 700, css: [PRETENDARD], self: true, modify: true },
     karrik: { name: 'Karrik', stack: "'Karrik','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    nanook: { name: 'Nanook', stack: "'Nanook','Pretendard Variable','Pretendard',serif", w: 700, css: [PRETENDARD], self: true, modify: true },
+    panamera: { name: 'Panamera', stack: "'Panamera','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    rumeur: { name: 'Rumeur', stack: "'Rumeur','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    banquise: { name: 'Banquise', stack: "'Banquise','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    aquis: { name: 'Aquis', stack: "'Aquis','Pretendard Variable','Pretendard',serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    xxqueen: { name: 'xxQueen', stack: "'xxQueen','Pretendard Variable','Pretendard',sans-serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    ancial: { name: 'Ancial', stack: "'Ancial','Pretendard Variable','Pretendard',serif", w: 400, css: [PRETENDARD], self: true, modify: true },
+    glacier: { name: 'Glacier', stack: "'Glacier','Pretendard Variable','Pretendard',sans-serif", w: 700, css: [PRETENDARD], self: true, modify: true },
     montagukr: { name: 'Montagu Slab + 고운바탕', stack: "'Montagu Slab','Gowun Batang',serif", css: [GF + 'family=Montagu+Slab:opsz,wght@16..144,100..700&family=Gowun+Batang:wght@400;700'], modify: true },
     pretendard: { name: '프리텐다드', stack: "'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo',sans-serif", css: [PRETENDARD] },
+    /* more Hangul faces, all SIL Open Font License on Google Fonts: gothic, display, serif, hand */
+    notosans: { name: '본고딕', stack: "'Noto Sans KR',sans-serif", css: [GF + 'family=Noto+Sans+KR:wght@100..900'] },
+    gothica1: { name: '고딕 A1', stack: "'Gothic A1',sans-serif", css: [GF + 'family=Gothic+A1:wght@100;300;400;500;700;900'] },
+    plexkr: { name: 'Plex Sans KR', stack: "'IBM Plex Sans KR',sans-serif", css: [GF + 'family=IBM+Plex+Sans+KR:wght@300;400;500;700'] },
+    nanumgothic: { name: '나눔고딕', stack: "'Nanum Gothic',sans-serif", css: [GF + 'family=Nanum+Gothic:wght@400;700;800'] },
+    gowundodum: { name: '고운돋움', stack: "'Gowun Dodum',sans-serif", w: 400, css: [GF + 'family=Gowun+Dodum'] },
+    dohyeon: { name: '도현', stack: "'Do Hyeon',sans-serif", w: 400, css: [GF + 'family=Do+Hyeon'] },
+    blackhan: { name: '검은고딕', stack: "'Black Han Sans',sans-serif", w: 400, css: [GF + 'family=Black+Han+Sans'] },
+    jua: { name: '주아', stack: "'Jua',sans-serif", w: 400, css: [GF + 'family=Jua'] },
+    orbit: { name: '오르빗', stack: "'Orbit',sans-serif", w: 400, css: [GF + 'family=Orbit'] },
+    bagel: { name: '베이글', stack: "'Bagel Fat One',sans-serif", w: 400, css: [GF + 'family=Bagel+Fat+One'] },
+    gasoek: { name: '가석', stack: "'Gasoek One',sans-serif", w: 400, css: [GF + 'family=Gasoek+One'] },
+    hahmlet: { name: '함렛', stack: "'Hahmlet',serif", css: [GF + 'family=Hahmlet:wght@100..900'] },
+    songmyung: { name: '송명', stack: "'Song Myung',serif", w: 400, css: [GF + 'family=Song+Myung'] },
+    diphylleia: { name: '디필레이아', stack: "'Diphylleia',serif", w: 400, css: [GF + 'family=Diphylleia'] },
+    nanumpen: { name: '나눔손글씨 펜', stack: "'Nanum Pen Script',cursive", w: 400, css: [GF + 'family=Nanum+Pen+Script'] },
     myeongjo: { name: '나눔명조', stack: "'Nanum Myeongjo','Noto Serif KR',serif", css: [GF + MYEONGJO] },
     gowun: { name: '고운바탕', stack: "'Gowun Batang','Noto Serif KR',serif", css: [GF + 'family=Gowun+Batang:wght@400;700'] },
     notoserif: { name: '본명조', stack: "'Noto Serif KR',serif", css: [GF + 'family=Noto+Serif+KR:wght@200..900'] }
@@ -728,7 +752,7 @@
     var b = '/fonts/', f = function (fam, file, w, st, fmt) { return "@font-face{font-family:'" + fam + "';src:url(" + b + file + ") format('" + (fmt || 'woff2') + "');font-weight:" + (w || 400) + ';font-style:' + (st || 'normal') + ';font-display:swap}'; };
     var st = document.createElement('style'); st.id = 'lecta-faces';
     st.textContent = [f('Avara', 'avara-black.woff2', 900), f('Avara', 'avara-bolditalic.woff2', 700, 'italic'), f('Karrik', 'Karrik-Regular.woff2'), f('Karrik', 'Karrik-Italic.woff2', 400, 'italic'),
-      f('Bagnard', 'Bagnard.otf', 400, 'normal', 'opentype'), f('DINish', 'DINish-Regular.woff2'), f('DINish', 'DINish-Bold.woff2', 700), f('DINish Condensed', 'DINishCondensed-Bold.woff2', 700), f('Herbiflora', 'Herbiflora.ttf', 400, 'normal', 'truetype')].join('\n');
+      f('Bagnard', 'Bagnard.otf', 400, 'normal', 'opentype'), f('DINish', 'DINish-Regular.woff2'), f('DINish', 'DINish-Bold.woff2', 700), f('DINish Condensed', 'DINishCondensed-Bold.woff2', 700), f('Herbiflora', 'Herbiflora.ttf', 400, 'normal', 'truetype'), f('Nanook', 'Nanook-Bold.otf', '700', 'normal', 'opentype'), f('Panamera', 'Panamera-Variable.woff2', '100 900', 'normal', 'woff2'), f('Rumeur', 'Rumeur.otf', '400', 'normal', 'opentype'), f('Banquise', 'Banquise-Regular.woff', '400', 'normal', 'woff'), f('Aquis', 'Aquis-Regular.otf', '400', 'normal', 'opentype'), f('xxQueen', 'xxQueen-Basic.ttf', '400', 'normal', 'truetype'), f('xxQueen', 'xxQueen-Juicy.ttf', '700', 'normal', 'truetype'), f('Ancial', 'Ancial-Regular.ttf', '400', 'normal', 'truetype'), f('Glacier', 'Glacier-Regular.woff', '400', 'normal', 'woff'), f('Glacier', 'Glacier-Bold.woff', '700', 'normal', 'woff'), f('Glacier', 'Glacier-Black.woff', '900', 'normal', 'woff')].join('\n');
     document.head.appendChild(st);
   };
   /* ---------- search and swatch covers ----------
