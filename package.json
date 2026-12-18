@@ -19,6 +19,7 @@
     "catalog:refresh": "tsx scripts/refresh-works.ts",
     "catalog:dedupe": "tsx scripts/dedupe-works.ts",
     "tags:backfill": "tsx scripts/backfill-tags.ts",
+    "links:wikidata": "tsx scripts/link-wikidata.ts",
     "reasons:embed": "tsx scripts/embed-reasons.ts",
     "weights:fit": "tsx scripts/fit-weights.ts",
     "palettes:extract": "tsx scripts/extract-palettes.ts",
