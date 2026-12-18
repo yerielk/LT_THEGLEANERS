@@ -10,6 +10,7 @@ import { wallFor } from "@/lib/design";
 import type { CSSProperties } from "react";
 import { RecommendationPanel } from "@/components/RecommendationPanel";
 import { CurationReader } from "@/components/curation/CurationReader";
+import { PenLine } from "lucide-react";
 import { ShareCuration } from "@/components/curation/ShareCuration";
 import { VisibilityControl } from "@/components/curation/VisibilityControl";
 import { curationView } from "@/lib/curation/view";
@@ -69,10 +70,10 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
         <div className="wrap curation-reader-actions">
           {ex.isOwner ? <Link className="btn-ghost" href="/me">My rooms</Link> : <Link className="btn-ghost" href="/curations">All curations</Link>}
           {ex.isOwner && !ex.isEditorial ? <VisibilityControl id={ex.id} visibility={ex.visibility} /> : <span className="caption">{ex.isOwner ? "Editorial curation" : `Curated by ${ex.curationData.curator || ex.ownerName}`}</span>}
-          <span className="curation-reader-edit" style={{ display: "inline-flex", gap: 14, alignItems: "center" }}>
-            {shared && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} />}
+          <span className="curation-reader-edit">
+            {shared && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} variant="icon" />}
             <ShareCuration title={ex.title} isDraft={!shared} />
-            {ex.isOwner && <Link className="btn btn-sm" href={`/exhibitions/${ex.id}/edit`}>Edit curation</Link>}
+            {ex.isOwner && <Link className="icon-action" href={`/exhibitions/${ex.id}/edit`} aria-label="큐레이션 편집" data-tip="편집"><PenLine size={20} strokeWidth={1.6} aria-hidden /></Link>}
           </span>
         </div>
         <CurationReader document={curationView(ex)} />

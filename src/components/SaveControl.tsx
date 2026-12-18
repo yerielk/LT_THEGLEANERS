@@ -6,11 +6,14 @@ import { Bookmark, Check, Folder } from "lucide-react";
 type TargetType = "WORK" | "CURATION";
 type ShelfOption = { id: string; name: string; isDefault: boolean };
 
-export function SaveControl({ targetType, targetId, initialSaved, canSave, className, children, label = "Save", savedLabel = "Saved", allowMove = false, onSavedChange }: {
+export function SaveControl({ targetType, targetId, initialSaved, canSave, className, children, label = "Save", savedLabel = "Saved", allowMove = false, onSavedChange, ariaLabel, tip }: {
   targetType: TargetType; targetId: string; initialSaved: boolean; canSave: boolean;
   className: string; children?: ReactNode; label?: string; savedLabel?: string;
   allowMove?: boolean;
   onSavedChange?: (saved: boolean) => void;
+  /** For icon-only buttons: an accessible name and a hover caption (data-tip), given the saved state. */
+  ariaLabel?: (saved: boolean) => string;
+  tip?: (saved: boolean) => string;
 }) {
   const [saved, setSaved] = useState(initialSaved);
   const [shelves, setShelves] = useState<ShelfOption[] | null>(null);
@@ -119,7 +122,7 @@ export function SaveControl({ targetType, targetId, initialSaved, canSave, class
 
   return (
     <span ref={rootRef} className="save-control">
-      <button type="button" className={className} aria-pressed={saved} aria-expanded={open} disabled={busyId !== null || loading} onClick={(event) => { event.preventDefault(); event.stopPropagation(); void showFolders(); }}>
+      <button type="button" className={className} aria-pressed={saved} aria-label={ariaLabel?.(saved)} data-tip={tip?.(saved)} aria-expanded={open} disabled={busyId !== null || loading} onClick={(event) => { event.preventDefault(); event.stopPropagation(); void showFolders(); }}>
         {children ?? <><Bookmark size={16} aria-hidden />{saved ? savedLabel : label}</>}
       </button>
       {saved && allowMove && <button type="button" className="save-control-move" aria-label="Move to a folder" title="Move to a folder" aria-expanded={open} disabled={busyId !== null || loading} onClick={(event) => { event.preventDefault(); event.stopPropagation(); void showFolders(true); }}><Folder size={15} aria-hidden /></button>}

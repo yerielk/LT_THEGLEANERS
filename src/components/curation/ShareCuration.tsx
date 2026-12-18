@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
+import { Check, Share } from "lucide-react";
 
 /**
  * Share a curation as a link. The link preview (title, description, cover image) comes from the page's
  * Open Graph tags, so blogs, chats and SNS show the cover like a video thumbnail. A private draft has no preview.
+ * Shown as an export icon; the result of the copy appears as a short caption under it.
  */
 export function ShareCuration({ title, isDraft }: { title: string; isDraft: boolean }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -18,9 +20,10 @@ export function ShareCuration({ title, isDraft }: { title: string; isDraft: bool
     }
     setTimeout(() => setState("idle"), 2400);
   }
+  const tip = state === "copied" ? (isDraft ? "복사됨 (비공개)" : "링크 복사됨") : state === "failed" ? "복사 실패" : "공유";
   return (
-    <button type="button" className="btn-ghost" onClick={share} title={isDraft ? "비공개 초안이라 다른 사람에게는 열리지 않고, 표지 미리보기도 보이지 않아요" : "링크를 붙여 넣으면 표지가 미리보기로 떠요"}>
-      {state === "copied" ? (isDraft ? "복사됨 (비공개 초안)" : "링크 복사됨") : state === "failed" ? "복사 실패" : "Share"}
+    <button type="button" className={`icon-action${state !== "idle" ? " show-tip" : ""}`} onClick={share} data-tip={tip} aria-label={state === "idle" ? "링크 공유" : tip}>
+      {state === "copied" ? <Check size={20} strokeWidth={1.6} aria-hidden /> : <Share size={20} strokeWidth={1.6} aria-hidden />}
     </button>
   );
 }
