@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const TEMPLATES = ["the-spread", "the-edit", "afterimage"] as const;
+export const TEMPLATES = ["the-spread", "the-edit", "afterimage", "the-folio"] as const;
 export const paletteSchema = z.array(z.object({ hex: z.string().regex(/^#[0-9a-f]{6}$/i), weight: z.number().min(0).max(1) })).max(6);
 // Never persist executable/data URLs from the prototype. Uploads get an authenticated asset URL.
 const imageUrl = z.string().max(2048).refine((s) => /^\/api\/curation-assets\/[a-zA-Z0-9_-]+$/.test(s) || /^\/curation\/scenes\/[a-zA-Z0-9_-]+\.(?:webp|jpe?g|png)$/.test(s) || /^https:\/\//i.test(s), "Use an uploaded image or HTTPS image URL");
@@ -12,9 +12,13 @@ export const curationItemSchema = z.object({
   reason: text(400), note: text(50000),
   layout: z.enum(["", "auto", "page", "inset", "full", "plate", "quote"]).default(""),
   featured: z.boolean().default(false),
+  /** The Spread: columns the picture spans (2 to 9); 0 lets the layout decide. */
+  size: z.number().int().min(0).max(9).optional(),
   cover: image.nullable().default(null),
   scenes: z.array(image.extend({
     caption: text(120), ar: z.number().positive().max(100).nullable().optional(),
+    /** A photo set between paragraphs: true crops it to the column's 4:3 frame; otherwise it keeps its shape. */
+    crop: z.boolean().optional(),
     /** Placed on the photo page's 12-column grid: c columns wide, r square modules tall, starting at column x (0 = next free). */
     grid: z.object({ c: z.number().int().min(2).max(12), r: z.number().int().min(1).max(12), x: z.number().int().min(0).max(12).default(0) }).nullable().optional(),
   })).max(12).default([]),

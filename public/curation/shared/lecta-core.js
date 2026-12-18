@@ -101,7 +101,7 @@
     var src = x.src || (x.kind ? S.svgUri(S.ART.photo(x.colors)) : null);
     var g = x.grid && +x.grid.c ? { c: clamp(Math.round(+x.grid.c), 2, 12), r: clamp(Math.round(+x.grid.r || 4), 1, 12), x: x.grid.x ? clamp(Math.round(+x.grid.x), 1, 12) : 0 } : null;
     if (g && g.x && g.x + g.c > 13) g.x = 13 - g.c;
-    return src ? { src: src, caption: String(x.caption || '').trim(), ar: x.ar || null, grid: g } : null;
+    return src ? { src: src, caption: String(x.caption || '').trim(), ar: x.ar || null, grid: g, crop: !!x.crop } : null;
   }
   L.normalizeItem = function (raw, i) {
     var reason = String(raw.reason || '').trim();
@@ -122,7 +122,7 @@
       reason: reason,
       paras: pn.paras, quote: pn.quotes[0] || '', quoteAt: pn.quoteAt,
       noteLen: len, bucket: L.bucket(len, pn.paras.length),
-      featured: !!raw.featured,
+      featured: !!raw.featured, size: raw.size ? clamp(raw.size | 0, 0, 9) : 0,
       layout: raw.layout && raw.layout !== 'auto' ? String(raw.layout) : '',
       cover: { src: coverSrc, ar: 0.667, placeholder: !coverSrc },
       scenes: scenes, gridScenes: gridScenes,

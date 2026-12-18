@@ -94,82 +94,52 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ct .c{grid-column:2;margin-top:3px;font:400 12.5px/1.3 var(--sans);color:var(--faint)}
 .ct a:hover .n{color:var(--field)}
 
-/* page: lede on the left, text on the right */
-.k-page .hd{grid-column:1/10;display:flex;flex-wrap:wrap;gap:20px 28px;align-items:flex-start;justify-content:space-between}
-.k-page .hd .ti{flex:1 1 20em}
-.k-page .bodyrow{margin-top:clamp(54px,12svh,150px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
-.k-page .l{grid-column:2/6}
-.k-page .l .cvw{margin-top:48px;width:min(100%,260px)}
-.k-page .l .im{margin-top:48px}
-.k-page .r{grid-column:7/12}
-.k-page .r .meta{margin-top:40px}
-.k-page .r .by{margin-bottom:28px;font:500 13px/1.5 var(--sans);color:var(--mute)}
-
-/* inset: a two page spread, images set between the text */
-.k-inset .pages{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(36px,6vw,110px)}
-.k-inset .pgL,.k-inset .pgR{display:flex;flex-direction:column;gap:clamp(22px,3.4vh,40px);min-width:0}
-.k-inset .hd{display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:flex-start;margin-bottom:clamp(10px,2vh,24px)}
-.k-inset .hd .ti{flex:1 1 14em;--tb:clamp(46px,5.6vw,92px)}
-.k-inset .tx.lede{column-rule:0}
-.k-inset .im.w{aspect-ratio:var(--a)}
-.k-inset .cvw{align-self:flex-start;width:min(100%,300px)}
-.k-inset .pgR .meta{margin-top:auto}
-
-/* full: a scene across the page */
-.k-full{padding-top:clamp(84px,11svh,104px)}
-.k-full .im{width:100%;height:min(66svh,720px);cursor:zoom-in}
-.k-full .im img{object-fit:cover}
-.k-full .ft{margin-top:clamp(26px,4svh,44px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:end}
-.k-full .ft .ti{grid-column:1/9;--tb:clamp(52px,7vw,116px)}
-.k-full .ft .by{grid-column:9/13;justify-self:end;text-align:right;font:500 13px/1.5 var(--sans);color:var(--mute);padding-bottom:.6em}
-.k-full .ft .tx{grid-column:4/12;margin-top:clamp(28px,5svh,56px)}
-.k-full .ft .lede{grid-column:1/5;margin-top:clamp(28px,5svh,56px)}
-.k-full .ft .k-meta{grid-column:1/13;margin-top:clamp(28px,4svh,44px)}
-
-/* plate: one visual off centre, the type on its own side */
-.k-plate{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:stretch}
-.k-plate .pl-t{grid-column:1/6;display:flex;flex-direction:column;justify-content:space-between;gap:36px;min-height:min(68svh,640px)}
-.k-plate .pl-v{grid-column:7/12;display:flex;align-items:center;justify-content:center}
-.k-plate .pl-v .cv{--ch:min(66svh,640px);--cw:100%;box-shadow:var(--sh)}
-.k-plate .pl-v .cvw{width:100%;display:flex;justify-content:center}
-.k-plate .im.pl{width:100%;height:auto;aspect-ratio:var(--a)}
-.k-plate .pl-t .ti{--tb:clamp(52px,6vw,100px)}
-.k-plate .pl-note .meta{margin-top:28px}
-.k-plate .pl-f{grid-column:1/13;margin-top:clamp(56px,10svh,120px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
-.k-plate .pl-f .tx{grid-column:1/10}.k-plate .pl-f .tx.one{grid-column:1/7}.k-plate .pl-f .meta{grid-column:10/13}
-.k-plate.over .pl-t{min-height:0}
-.k-plate .pl-f.art{border-top:3px solid var(--ink);padding-top:22px;row-gap:28px}
-.k-plate .pl-f.art .pl-m{grid-column:1/4}
-.k-plate .pl-f.art .pl-b{grid-column:4/13}
-.k-plate .pl-k{font:600 11px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;margin-bottom:22px}
-.k-plate .pl-f.art .meta{grid-column:auto}
-.k-plate .pl-b .dc{font-family:var(--serif);font-size:clamp(22px,2.1vw,32px);line-height:1.4;letter-spacing:-.01em;color:var(--ink);max-width:44rem;text-wrap:pretty}
-.k-plate .pl-b .dc.hk{font-family:var(--kr);font-size:clamp(19px,1.7vw,26px);line-height:1.7;letter-spacing:-.02em}
-.k-plate .pl-b .dc::first-letter{float:left;font-family:var(--serif);font-size:3.3em;line-height:.8;padding:.07em .1em 0 0;color:var(--field)}
-.k-plate .pl-b .tx{margin-top:2em}
-.k-plate .pl-b .dc.sm{font-family:var(--kr);font-size:clamp(15px,1.15vw,17px);line-height:1.9;letter-spacing:0;max-width:40rem}
-.k-plate .pl-b .dc.sm::first-letter{font-size:3.9em;line-height:.78}
-
-/* quote: the line is the page */
-.k-quote{background:var(--field);color:var(--on-field)}
+/* one frame for every work page. The head and the reading grid sit in the same columns on every page, whatever
+   the layout, the length of the writing or the shape of the picture. The picture always starts on column 4,
+   under the title, and spans whole columns (the author can slide it from 2 to 9). When it spans 5 or fewer the
+   writing sits beside it, so picture and text read at a glance; wider, the writing runs underneath. The reason
+   and the colophon hold columns 1 to 3 beside the picture, so that side is never left empty. */
+.pgs.wk{min-height:0;padding-bottom:clamp(96px,14svh,136px)}
+.wk-h,.wk-g,.wk-q{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px}
+.wk-h{align-items:end}
+.wk-k{grid-column:1/4;align-self:end;padding-bottom:.4em;display:flex;flex-direction:column;gap:4px;font:400 12px/1.4 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums}
+.wk-k b{font-weight:600;color:var(--ink);margin-bottom:4px}
+.wk-h .ti{grid-column:4/13;--tb:clamp(44px,5.6vw,92px);line-height:1}
+.wk-h .ti.t1,.wk-h .ti.t2{font-size:var(--tb)}
+.wk-h .ti.t3,.wk-h .ti.t4,.wk-h .ti.t5{font-size:calc(var(--tb) * .6);line-height:1.08}
+.wk-g{margin-top:32px;row-gap:48px;align-items:start}
+.wk-a{grid-column:1/4;grid-row:1;display:flex;flex-direction:column;gap:24px;min-width:0}
+.wk-why{font-family:var(--kr);font-size:clamp(17px,1.35vw,20px);line-height:1.6;letter-spacing:-.01em;color:var(--ink);text-wrap:pretty}
+.wk-p{grid-row:1;min-width:0}
+.wk-p .cvw{display:block}
+.wk-p .cv,.wk-t .cv{box-shadow:none}
+.wk-t{grid-row:2;grid-column:4/10;min-width:0}
+.wk-t.side{grid-row:1}
+.wk-t .tx{column-count:1;column-width:auto;column-rule:0;max-width:none;font-size:clamp(14px,1.05vw,16px);line-height:1.9}
+.wk-t .pull{text-align:left;margin:32px 0;max-width:none}
+.wk-t .tf{display:block;margin:32px 0;aspect-ratio:4/3;cursor:zoom-in;break-inside:avoid}
+.wk-t .tf img{display:block;width:100%;height:100%}
+.wk-t .tf.fit img{object-fit:contain;object-position:left top}
+.wk-t .tf.crop img{object-fit:cover}
+/* once the author adds photos the cover stays, small, above the colophon */
+.wk-cv{display:block;width:96px;cursor:zoom-in}
+.wk-g.solo .wk-p{justify-self:center;width:var(--pw)}
+.wk-g.solo .wk-a{grid-row:2;grid-column:1/13;justify-self:center;width:var(--pw);max-width:100%}
+.wk-t>.tx+.tx{margin-top:.9em}
+.wk-t>:first-child{margin-top:0}
+/* longer writing under a wide picture runs in two columns across 4 to 12 */
+.wk-t.two{grid-column:4/13;column-count:2;column-gap:48px}
+.wk-t.two>.tf,.wk-t.two>.pull{break-inside:avoid}
+/* quote: the line takes the stage's place; head and reading row stay where they are */
+.k-quote{background:var(--field);color:var(--on-field);--rule:color-mix(in srgb,var(--on-field) 30%,transparent)}
 .k-quote>.rl,.k-quote>.rr,.k-quote>.pn,.k-quote .wm{color:var(--on-field)}
-.k-quote .qq{min-height:calc(100svh - 240px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-content:center}
-.k-quote blockquote{grid-column:2/12;font-family:var(--serif);font-weight:400;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
-.k-quote blockquote.hk{font-family:var(--kr);font-weight:300;letter-spacing:-.04em;line-height:1.4}
-.k-quote .q1{font-size:clamp(64px,10vw,168px)}.k-quote .q2{font-size:clamp(50px,7.6vw,128px)}.k-quote .q3{font-size:clamp(38px,5.4vw,88px)}.k-quote .q4{font-size:clamp(28px,4vw,64px)}
-.k-quote .qc{grid-column:2/9;margin-top:clamp(28px,5svh,56px);font:400 14px/1.6 var(--sans);opacity:.86}
-.k-quote .qc b{font:400 clamp(20px,1.8vw,26px)/1.2 var(--serif);display:block;margin-bottom:6px}
-.k-quote .qc b.hk{font-family:var(--kr);font-weight:300}
-.k-quote .qm{grid-column:10/12;justify-self:end;align-self:end;margin-top:28px}
-.k-quote .qtx{grid-column:2/12;margin-top:clamp(40px,8svh,96px);color:var(--on-field);column-rule-color:color-mix(in srgb,var(--on-field) 28%,transparent)}
-.k-quote .qmeta{grid-column:2/12;margin-top:clamp(24px,4svh,40px)}
-.k-quote .qmeta .meta{color:color-mix(in srgb,var(--on-field) 86%,transparent)}
-.k-quote .qmeta .meta dt{color:color-mix(in srgb,var(--on-field) 64%,transparent)}
+.k-quote .wk-k,.k-quote .wk-k b,.k-quote .wk-why,.k-quote .tx,.k-quote .meta,.k-quote .meta dt{color:var(--on-field)}
+.k-quote .meta,.k-quote .tx{opacity:.88}
+.wk-q{margin-top:64px}
+.wk-q blockquote{grid-column:4/13;font-family:var(--serif);font-weight:400;line-height:1.1;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere;font-size:clamp(40px,5.4vw,88px)}
+.wk-q blockquote.hk{font-family:var(--kr);font-weight:300;letter-spacing:-.04em;line-height:1.36}
+.wk-q blockquote.long{font-size:clamp(28px,3.4vw,56px)}
 .meta a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
-.k-full .cvw{display:flex;justify-content:center;background:var(--tint);padding:clamp(28px,5svh,56px) 0;cursor:zoom-in}
-.k-full .cvw .cv{--ch:min(52svh,560px);--cw:60%}
-.k-quote .qm .cv{--ch:min(28svh,260px);--cw:100%;box-shadow:none}
-
 /* end */
 .after{padding:clamp(100px,16svh,170px) var(--pad) 70px;background:#fff}
 .after h3{font:500 13px/1 var(--sans);color:var(--faint);margin-bottom:48px}
@@ -196,13 +166,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:900px){
   .open{display:flex;flex-direction:column;align-items:flex-start;gap:40px;padding-top:100px}
   .o-pv{display:none}.o-ct{width:100%}
-  .k-page .l,.k-page .r{grid-column:1/13}.k-page .bodyrow{display:block}.k-page .r{margin-top:36px}
-  .k-inset .pages{display:block}.k-inset .pgR{margin-top:36px}
-  .k-full .ft .ti,.k-full .ft .by,.k-full .ft .tx,.k-full .ft .lede,.k-full .ft .k-meta{grid-column:1/13}.k-full .ft .by{justify-self:start;text-align:left}
-  .k-plate{display:flex;flex-direction:column;gap:30px}.k-plate .pl-t{min-height:0}
-  .k-plate .pl-f{display:block;margin-top:12px}.k-plate .pl-f .meta{margin-top:28px}
-  .k-plate .pl-f.art .meta{margin-top:0}.k-plate .pl-f.art .pl-m{margin-bottom:28px}
-  .k-quote blockquote,.k-quote .qc,.k-quote .qtx,.k-quote .qmeta{grid-column:1/13}.k-quote .qm{grid-column:1/13;justify-self:start}
+  .wk-k,.wk-h .ti,.wk-q blockquote{grid-column:1/13}
+  .wk-k{flex-direction:row;flex-wrap:wrap;gap:4px 12px;margin-bottom:16px}
+  .wk-g{display:flex;flex-direction:column;gap:32px}
+  .wk-a{display:contents}
+  .wk-p{order:0;width:100%}.wk-why{order:1}.wk-t{order:2}.wk-cv{order:3}.wk-g .meta{order:4}
+  #app .pgs.wk .wk-t .tx p{text-align:left}
+  .wk-t.two{column-count:1}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
 }
@@ -222,102 +192,96 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var L = Lecta, P = LectaPalette, E = L.esc, pad = L.pad;
 
   /* kinds are the shared vocabulary the editor offers: page, inset, full, plate, quote */
+  /* kinds are the shared vocabulary the editor offers: page, inset, full, plate, quote. The automatic choice no
+     longer depends on how long the writing is, so a short note and a long one get the same page. Inset reads as
+     page: extra scenes sit inside the text column. */
   var TYPES = {
+    full:  { kind: 'full',  fits: ['none', 'line', 'short', 'medium', 'long'], weight: 'sparse' },
     page:  { kind: 'page',  fits: ['none', 'line', 'short', 'medium', 'long'], weight: 'dense' },
-    inset: { kind: 'inset', fits: ['short', 'medium', 'long'], weight: 'dense', prefer: true, needs: function (it) { return it.scenes.length > 0 || it.noteLen > 300; } },
-    full:  { kind: 'full',  fits: ['none', 'line', 'short', 'medium'], weight: 'sparse', needs: function (it) { return it.scenes.length > 0; } },
-    plate: { kind: 'plate', fits: ['none', 'line', 'short'], weight: 'sparse' },
-    quote: { kind: 'quote', fits: ['none', 'line', 'short', 'medium'], weight: 'mid', spaced: 2, prefer: true, needs: function (it) { return !!it.quote && it.quote.length <= 150; } }
+    plate: { kind: 'plate', fits: ['none', 'line', 'short', 'medium', 'long'], weight: 'sparse' },
+    inset: { kind: 'inset', fits: [], weight: 'dense' },
+    quote: { kind: 'quote', fits: ['none', 'line', 'short', 'medium', 'long'], weight: 'mid', spaced: 2, prefer: true, needs: function (it) { return !!it.quote && it.quote.length <= 150; } }
   };
 
   function R(html, kind, delay, cls) { return '<div' + (cls ? ' class="' + cls + '"' : '') + ' data-r="' + kind + '"' + (delay ? ' data-d="' + delay + 'ms"' : '') + '>' + html + '</div>'; }
   function ptag(arr) { return arr.map(function (p) { return '<p>' + L.rich(p) + '</p>'; }).join(''); }
   function title(it, extra) { return '<h2 class="ti ' + L.tcls(it.title) + ' ' + L.hk(it.title) + (extra ? ' ' + extra : '') + '">' + E(it.title) + '</h2>'; }
-  function oval(it) { return '<span class="oval">' + E(L.mediumLabel(it)) + (it.year ? '<br>' + E(it.year) : '') + '</span>'; }
-  function by(it) { return it.creator ? E(it.creator) : ''; }
   function meta(it) { return L.workMeta(it); }
-  /* lede is the quote if there is one, else the first paragraph. rest is the remaining text. */
-  function parts(it) {
-    var lede = it.quote || it.paras[0] || '';
-    var rest = it.quote ? it.paras : it.paras.slice(1);
-    return { lede: lede, rest: rest };
+  /* the one-line reason the author gave sits beside the text; the note itself reads in one column */
+  function textOf(it) {
+    var paras = it.paras.slice();
+    if (it.reason && paras[0] === it.reason) paras.shift();
+    return paras;
   }
-  function mfig(it, k, o) {
-    o = o || {};
+  /* a picture as wide as its box, never taller than the screen; extra scenes in the text use the same rule */
+  function pic(it, k) {
     var m = L.media(it)[k]; if (!m) return '';
-    if (m.isCover) return '<a class="cvw" data-lb="' + it.index + ':' + k + '">' + L.cover(it, { cw: o.cw || '100%', ch: o.ch || '46svh' }) + '</a>';
-    var ar = m.ar || 1.5;
-    if (ar < 0.95) return '<a class="im pt" style="--ar:' + ar.toFixed(4) + '" data-lb="' + it.index + ':' + k + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async">' + (m.caption ? '<span class="cap">' + E(m.caption) + '</span>' : '') + '</a>';
-    var a = Math.min(2.2, Math.max(1.2, ar));
-    return '<a class="im w" style="--a:' + a.toFixed(3) + '" data-lb="' + it.index + ':' + k + '"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async">' + (m.caption ? '<span class="cap">' + E(m.caption) + '</span>' : '') + '</a>';
+    var o = { ch: 'min(80svh,880px)', cw: '100%' };
+    return '<a class="cvw" data-lb="' + it.index + ':' + k + '">' + (m.isCover ? L.cover(it, o) : L.figure(m, it.title, o)) + '</a>';
   }
+  /* a photo set between paragraphs fits a 4:3 frame as wide as the column. By default it keeps its own shape
+     and shrinks to fit (a portrait one comes out narrower, aligned left, nothing behind it); a photo the author
+     marked to crop fills the frame. Either way every inline photo takes the same height. */
+  function inlinePic(it, m, k) {
+    var alt = E(m.caption || it.title), lb = ' data-lb="' + it.index + ':' + k + '"';
+    if (m.crop) return '<a class="tf crop"' + lb + '><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + alt + '" decoding="async" loading="lazy"></a>';
+    return '<a class="tf fit"' + lb + '><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + alt + '" decoding="async" loading="lazy"></a>';
+  }
+  function head(it, i, n) {
+    return '<header class="wk-h" data-r="up"><p class="wk-k"><b>' + pad(i + 1) + ' / ' + pad(n) + '</b>' + (it.creator ? '<span>' + E(it.creator) + '</span>' : '') +
+      '<span>' + E(L.metaLine(it)) + '</span></p>' + title(it) + '</header>';
+  }
+  /* columns the picture spans when the author has not set it: the layout's own width */
+  var SPAN = { full: 9, plate: 7, page: 5, inset: 5 };
+  function span(it, kind) {
+    if (it.size) return Math.max(2, Math.min(9, it.size));
+    return SPAN[kind] || 5;
+  }
+  /* the reading grid: reason, small cover and colophon on 1 to 3; picture from 4; the note beside or under it.
+     Extra scenes and the author's quote are set inside the note's column. */
+  function grid(it, kind, o) {
+    o = o || {};
+    var paras = textOf(it), figs = L.media(it).slice(1).map(function (m, k) { return inlinePic(it, m, k + 1); });
+    var q = !o.noQuote && it.quote ? '<p class="pull ' + (L.hk(it.quote) ? '' : 'lat') + '">' + L.rich(it.quote) + '</p>' : '';
+    var out = [], qAt = Math.min(it.quoteAt || 0, paras.length), step = figs.length ? Math.max(1, Math.ceil(paras.length / (figs.length + 1))) : 0, f = 0;
+    paras.forEach(function (p, k) {
+      if (q && k === qAt) out.push(q);
+      if (step && k && k % step === 0 && f < figs.length) out.push(figs[f++]);
+      out.push('<div class="tx"><p>' + L.rich(p) + '</p></div>');
+    });
+    if (q && qAt >= paras.length) out.push(q);
+    while (f < figs.length) out.push(figs[f++]);
+    var n = o.noPic ? 0 : span(it, kind), side = !o.noPic && n <= 5, long = paras.join('').length > 300;
+    var picHTML = o.noPic ? '' : '<div class="wk-p" style="grid-column:4 / span ' + n + '">' + pic(it, 0) + '</div>';
+    var txt = !out.length ? '' : side ? '<div class="wk-t side" style="grid-column:' + (4 + n) + ' / 13">' + out.join('') + '</div>' :
+      '<div class="wk-t' + (long ? ' two' : '') + (o.noPic ? ' side' : '') + '">' + out.join('') + '</div>';
+    var why = it.reason ? '<p class="wk-why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</p>' : '';
+    var small = it.scenes.length && it.cover.src ? '<a class="wk-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '96px', ch: '96px' }) + '</a>' : '';
+    return '<div class="wk-g" data-r="up" data-d="60ms" data-n="' + n + '" data-len="' + paras.join('').length + '"' + (it.size ? '' : ' data-auto') + '><div class="wk-a">' + why + small + meta(it) + '</div>' + picHTML + txt + '</div>';
+  }
+  function page(kind) {
+    return function (it, i, pl, ex) {
+      return frame(it, i, pl, ex, 'wk k-' + kind, head(it, i, ex.items.length) + grid(it, kind));
+    };
+  }
+
+  var SCENE = {
+    full: page('full'),
+    plate: page('plate'),
+    page: page('page'),
+    inset: page('inset'),
+    quote: function (it, i, pl, ex) {
+      var q = it.quote;
+      return frame(it, i, pl, ex, 'wk k-quote', head(it, i, ex.items.length) +
+        '<div class="wk-q" data-r="up" data-d="60ms"><blockquote class="' + L.hk(q) + (L.vlen(q) > 60 ? ' long' : '') + '">' + L.rich(q) + '</blockquote></div>' + grid(it, 'quote', { noQuote: true, noPic: true }));
+    }
+  };
   function frame(it, i, pl, ex, cls, inner) {
     return '<section class="pgs ' + cls + (pl.over ? ' over' : '') + '" id="s-' + i + '" data-i="' + i + '" data-spread="' + pl.type + ' / ' + pl.bucket + '" style="' + L.themeStyle(it) + '">' +
       '<span class="rl ' + L.hk(ex.title) + '">' + E(ex.title) + '</span><span class="rr ' + L.hk(it.title) + '">' + E(it.title) + (it.creator ? ', ' + E(it.creator) : '') + '</span>' +
       '<span class="pn">' + pad(i + 1) + '</span>' + inner + '<div class="wm">' + E(L.mediumLabel(it)) + '</div></section>';
   }
 
-  var SCENE = {
-    page: function (it, i, pl, ex) {
-      var p = parts(it), big = it.bucket === 'line' || it.bucket === 'none';
-      var left = (p.lede ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + (!big && it.creator ? '<span class="src">' + E(it.creator) + ', ' + E(it.title) + '</span>' : '') + '</div>' : '') + mfig(it, 0, { cw: '100%', ch: '34svh' });
-      var right = (p.rest.length ? '<div class="tx ' + (it.noteLen < 500 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' : '') + meta(it);
-      return frame(it, i, pl, ex, 'k-page',
-        R('<div class="hd">' + title(it) + oval(it) + '</div>', 'up') +
-        '<div class="bodyrow"><div class="l" data-r="up" data-d="100ms">' + left + '</div><div class="r" data-r="up" data-d="180ms">' + right + '</div></div>');
-    },
-    inset: function (it, i, pl, ex) {
-      var p = parts(it), paras = it.quote ? it.paras : it.paras.slice(1), m = paras.length, M = L.media(it);
-      /* split by length, not by paragraph count, so one long paragraph does not leave a page empty */
-      var total = paras.join('').length, run = 0, a = 0, b = 0;
-      paras.forEach(function (t, k) { run += t.length; if (!a && run >= total / 3) a = k + 1; if (!b && run >= total * 2 / 3) b = k + 1; });
-      if (m && !a) a = 1; if (b < a) b = a;
-      if (m >= 2 && a >= m) { a = 1; b = Math.max(1, m - 1); } else if (m >= 3 && b >= m) b = m - 1;
-      var top = paras.slice(0, a), bot = paras.slice(a, b), rest = paras.slice(b);
-      var cols = function (arr) { return arr.length ? '<div class="tx ' + (arr.join('').length < 300 ? 'one' : '') + '">' + ptag(arr) + '</div>' : ''; };
-      var q = it.quote && p.lede === it.quote ? '<p class="pull ' + (L.hk(it.quote) ? '' : 'lat') + '">' + L.rich(it.quote) + '</p>' : '';
-      var ledeTxt = !it.quote && p.lede ? '<div class="tx lede">' + '<p>' + L.rich(p.lede) + '</p></div>' : '';
-      var left = R('<div class="hd">' + title(it) + oval(it) + '</div>', 'up') + R(ledeTxt + cols(top), 'up', 80) +
-        R(mfig(it, 0), 'up', 140) + (q ? R(q, 'up') : (M[1] ? R(mfig(it, 1), 'up') : '')) + R(cols(bot), 'up');
-      var right = (M.length > (q ? 1 : 2) ? R(mfig(it, q ? 1 : 2), 'up', 120) : '') + R(cols(rest), 'up', 160) + (!rest.length && !bot.length ? '' : '') + '<div style="margin-top:auto">' + meta(it) + '</div>';
-      return frame(it, i, pl, ex, 'k-inset', '<div class="pages"><div class="pgL">' + left + '</div><div class="pgR">' + right + '</div></div>');
-    },
-    full: function (it, i, pl, ex) {
-      var p = parts(it), big = it.bucket === 'line';
-      return frame(it, i, pl, ex, 'k-full',
-        R(mfig(it, 0), 'scale') +
-        '<div class="ft"><div style="grid-column:1/9" data-r="up" data-d="100ms">' + title(it) + '</div><p class="by" data-r="up" data-d="160ms">' + by(it) + (it.year ? '<br>' + E(it.year) : '') + '</p>' +
-        (p.lede ? '<div class="lede ' + (big ? 'big' : '') + '" data-r="up" data-d="200ms">' + L.rich(p.lede) + '</div>' : '') +
-        (p.rest.length ? '<div class="tx" data-r="up" data-d="240ms">' + ptag(p.rest) + '</div>' : '') +
-        '<div class="k-meta" data-r="up" data-d="280ms">' + meta(it) + '</div></div>');
-    },
-    plate: function (it, i, pl, ex) {
-      /* a plate holds a line or two; longer writing keeps the plate and continues below it in columns */
-      var p = parts(it), art = pl.over || it.bucket === 'medium' || it.bucket === 'long', big = !art;
-      /* long writing is set as an article under the plate: kicker and colophon in a narrow column, a drop-cap lede,
-         then the text in columns (Typographica's review page is the model) */
-      var flow = art && p.lede ? '<div class="pl-f art" data-r="up" data-d="200ms"><aside class="pl-m"><p class="pl-k">' + pad(i + 1) + ' / ' + E(L.mediumLabel(it)) + '</p>' + meta(it) + '</aside>' +
-          '<div class="pl-b"><p class="dc ' + L.hk(p.lede) + (p.lede.length > 260 ? ' sm' : '') + '">' + L.rich(p.lede) + '</p>' + (p.rest.length ? '<div class="tx' + (p.rest.join('').length < 420 ? ' one' : '') + '">' + ptag(p.rest) + '</div>' : '') + '</div></div>' :
-        p.rest.length ? '<div class="pl-f" data-r="up" data-d="200ms"><div class="tx ' + (p.rest.join('').length < 420 ? 'one' : '') + '">' + ptag(p.rest) + '</div>' + meta(it) + '</div>' : '';
-      var m = L.media(it)[0], vis = m.isCover ? '<a class="cvw" data-lb="' + i + ':0">' + L.cover(it, {}) + '</a>' :
-        '<a class="im pl" style="--a:' + (m.ar < 0.95 ? m.ar : Math.min(2.2, Math.max(1.2, m.ar))).toFixed(3) + '" data-lb="' + i + ':0"><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="' + E(m.caption || it.title) + '" decoding="async"></a>';
-      var foot = art && p.lede ? '<span></span>' : p.lede && p.rest.length ? '<div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' : p.lede ? '<div class="pl-note"><div class="lede ' + (big ? 'big' : '') + '">' + L.rich(p.lede) + '</div>' + meta(it) + '</div>' : meta(it);
-      return frame(it, i, pl, ex, 'k-plate',
-        '<div class="pl-t" data-r="right">' + '<div>' + oval(it) + '<div style="height:28px"></div>' + title(it) + (it.creator ? '<p style="margin-top:16px;font:400 15px/1.45 var(--sans);color:var(--mute)">' + E(it.creator) + '</p>' : '') + '</div>' +
-        foot + '</div>' +
-        '<div class="pl-v" data-r="scale" data-d="120ms">' + vis + '</div>' + flow);
-    },
-    quote: function (it, i, pl, ex) {
-      var q = it.quote, n = q.length, qc = n <= 24 ? 'q1' : n <= 48 ? 'q2' : n <= 90 ? 'q3' : 'q4';
-      return frame(it, i, pl, ex, 'k-quote',
-        '<div class="qq"><blockquote class="' + qc + ' ' + L.hk(q) + '" data-r="up">' + L.rich(q) + '</blockquote>' +
-        '<div class="qc" data-r="up" data-d="120ms"><b class="' + L.hk(it.title) + '">' + E(it.title) + '</b>' + (it.creator ? E(it.creator) + ', ' : '') + E(L.metaLine(it)) + '</div>' +
-        '<div class="qm" data-r="up" data-d="200ms"><a class="cvw" data-lb="' + i + ':0">' + (L.media(it)[0].isCover ? L.cover(it, {}) : L.figure(L.media(it)[0], it.title, {})) + '</a></div>' +
-        /* a chosen quote page keeps the writing: it continues under the quote instead of disappearing */
-        (it.paras.length && it.paras.join('').length > 60 ? '<div class="tx qtx" data-r="up" data-d="240ms">' + ptag(it.paras) + '</div>' : '') +
-        '<div class="qmeta" data-r="up" data-d="260ms">' + meta(it) + '</div></div>');
-    }
-  };
 
   function openingHTML(ex) {
     var items = ex.items, tp = ex.theme.primary;
@@ -355,6 +319,55 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         openingHTML(ex) + L.editorsNote(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i], ex); }).join('') + afterHTML(ex) +
         '<div class="lb" id="lb" aria-hidden="true"><img referrerpolicy="no-referrer" alt=""><div class="lc"></div><button class="x" type="button" data-lbx>Close</button><button class="p" type="button" data-lbp>Previous</button><button class="nx" type="button" data-lbn>Next</button></div>';
 
+      /* picture and note read at a glance. For each work the page tries picture widths from the layout's (or the
+         author's) widest down to four columns, sets the note beside the picture when there is room (in two
+         columns when that side is six columns or more) or under it (in two or three columns across 4 to 12), and
+         keeps the first arrangement whose picture and note fit in one screen. When nothing fits, it keeps the
+         shortest. A width the author set on the slider is kept as it is; only the note moves around it. */
+      function arrange(g, p, t, used, len) {
+        p.style.gridColumn = '4 / span ' + used;
+        if (!t) return p.getBoundingClientRect().height;
+        var left = 9 - used, beside = left >= (len > 300 ? 4 : 3);
+        t.classList.toggle('side', beside);
+        t.classList.remove('two');
+        t.style.gridColumn = beside ? (4 + used) + ' / 13' : '4 / 13';
+        t.style.columnGap = '48px';
+        t.style.columnCount = beside ? (left >= 6 && len > 300 ? 2 : 1) : (len > 900 ? 3 : len > 300 ? 2 : 1);
+        if (!beside && len <= 300) t.style.gridColumn = '4 / 10';
+        var ph = p.getBoundingClientRect().height, th = t.getBoundingClientRect().height;
+        return beside ? Math.max(ph, th) : ph + 48 + th;
+      }
+      function fitGrids() {
+        var wide = window.innerWidth > 900;
+        [].forEach.call(app.querySelectorAll('.wk-g[data-n]'), function (g) {
+          var p = g.querySelector('.wk-p'), t = g.querySelector('.wk-t'), n = +g.getAttribute('data-n'); if (!p || !n) return;
+          if (!wide) { p.style.gridColumn = ''; if (t) { t.style.gridColumn = ''; t.style.columnCount = ''; } return; }
+          var gap = parseFloat(getComputedStyle(g).columnGap) || 24, col = (g.clientWidth - gap * 11) / 12;
+          var len = +g.getAttribute('data-len'), auto = g.hasAttribute('data-auto'), budget = Math.max(360, window.innerHeight - 260);
+          /* the columns a picture really fills: a tall one stops at the screen's height and comes out narrower */
+          var real = function (k) { p.style.gridColumn = '4 / span ' + k; var cv = p.querySelector('.cv'), w = cv ? cv.getBoundingClientRect().width : 0; return w && col > 0 ? Math.max(1, Math.min(k, Math.ceil((w + gap) / (col + gap) - 0.02))) : k; };
+          if (!t) {
+            g.classList.remove('solo'); g.style.removeProperty('--pw');
+            real(n);
+            var cv0 = p.querySelector('.cv'), w0 = cv0 ? cv0.getBoundingClientRect().width : 0;
+            if (w0) { g.classList.add('solo'); p.style.gridColumn = '1 / 13'; g.style.setProperty('--pw', Math.round(w0) + 'px'); }
+            return;
+          }
+          var best = null, k;
+          for (k = n; k >= (auto ? Math.min(n, 4) : n); k--) {
+            var used = real(k), h = arrange(g, p, t, used, len);
+            if (!best || h < best.h) best = { used: used, h: h };
+            if (h <= budget) { best = { used: used, h: h }; break; }
+          }
+          arrange(g, p, t, best.used, len);
+        });
+      }
+      var fitTick = 0, schedule = function () { if (!fitTick) fitTick = requestAnimationFrame(function () { fitTick = 0; fitGrids(); }); };
+      schedule();
+      app.addEventListener('load', schedule, true);
+      window.addEventListener('resize', schedule);
+      L.onCleanup(function () { window.removeEventListener('resize', schedule); app.removeEventListener('load', schedule, true); });
+
       var cnt = document.getElementById('cnt');
       L.spy([].slice.call(app.querySelectorAll('.pgs')), function (el) { cnt.textContent = pad(+el.getAttribute('data-i') + 1) + ' / ' + pad(items.length); }, '-42% 0px -42% 0px');
       L.spy([].slice.call(app.querySelectorAll('.open,.after')), function () { cnt.textContent = ''; }, '-42% 0px -42% 0px');
@@ -379,6 +392,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       app.addEventListener('click', function (e) {
         var t = e.target.closest('[data-lb]');
         if (t) { e.preventDefault(); var x = t.getAttribute('data-lb').split(':'); lbShow(+x[0], +x[1]); return; }
+        var c = e.target.closest('[data-lbc]');
+        if (c) { e.preventDefault(); var w = items[+c.getAttribute('data-lbc')]; lbImg.src = w.cover.src; lbImg.alt = w.title; lbc.textContent = w.title; cur = null; lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; return; }
         if (e.target.closest('[data-index]')) document.getElementById('after').scrollIntoView({ behavior: L.reduced ? 'auto' : 'smooth' });
         if (e.target.closest('[data-lbx]') || e.target === lb) lbClose();
         if (e.target.closest('[data-lbp]') && cur) lbShow(cur.w, cur.k - 1);

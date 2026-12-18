@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lecta, THE FOLIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="shared/tokens.css?v=2026121801" rel="stylesheet">
+<style>
+/* THE FOLIO: every work is a project page in one fixed column, the way a portfolio site shows a project.
+   Nothing on the page moves for the content: the column is always the same width, pictures always span it
+   (tall ones stop at a fixed height and sit centred on a tint), the writing always reads at the same measure,
+   and the colophon is always one row under the writing. A rail on the left lists the works and marks the one
+   in view. */
+:root{
+  --mute:var(--color-grey);--rule:rgba(20,23,28,.14);
+  --serif:var(--font-curation-display);
+  --kr:var(--font-curation-kserif);
+  --sans:var(--font-curation-sans);
+  --brand:var(--font-brand);
+  --ease:var(--ease-out);
+  --pad:clamp(20px,4.6vw,84px);
+  --col:min(880px,100%);
+  --measure:38rem;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden;word-break:keep-all;overflow-wrap:break-word}
+a{color:inherit;text-decoration:none}
+ol,ul{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.embed .top{display:none}
+
+.top{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;justify-content:space-between;align-items:baseline;padding:24px var(--pad);background:rgba(255,255,255,.94);color:#14171C}
+.brand{font-family:var(--brand);font-size:21px}
+.top .cnt{font:500 12px/1 var(--sans);font-variant-numeric:tabular-nums}
+
+/* the page: rail on columns 1 to 3, the project column on 4 to 11 */
+.fo{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding:0 var(--pad)}
+.rail{grid-column:1/4;position:relative}
+.rail nav{position:sticky;top:clamp(96px,14svh,128px);padding-bottom:48px}
+.rail h4{font:600 11px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:16px}
+.rail a{display:grid;grid-template-columns:3ch minmax(0,1fr);column-gap:8px;padding:8px 0;font:400 14px/1.35 var(--sans);color:var(--mute);transition:color .3s,transform .35s var(--ease)}
+.rail a .n{font-variant-numeric:tabular-nums}
+.rail a .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rail a:hover{color:var(--ink);transform:translateX(8px)}
+.rail a.on{color:var(--ink);font-weight:600}
+.col{grid-column:4/12;min-width:0}
+
+/* opening */
+.op{padding:clamp(120px,20svh,200px) 0 clamp(64px,10svh,96px)}
+.op .k{font:600 11px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.op h1{margin-top:24px;font-family:var(--serif);font-weight:400;font-size:clamp(48px,6.4vw,104px);line-height:1;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+.op h1.hk{font-family:var(--kr);font-weight:600;letter-spacing:-.04em;line-height:1.12}
+.op .sub{margin-top:24px;max-width:var(--measure);font-family:var(--kr);font-size:clamp(16px,1.3vw,19px);line-height:1.7;color:var(--mute)}
+.op .by{margin-top:32px;font:400 13px/1.5 var(--sans);color:var(--mute)}
+/* the works as a grid of equal tiles: every cover sits in the same square, whatever its shape */
+.toc{margin-top:clamp(48px,8svh,80px);border-top:1px solid var(--ink)}
+.toc a{display:grid;grid-template-columns:8rem 3ch minmax(0,1fr) minmax(0,14rem);column-gap:24px;align-items:baseline;padding:16px 0;border-bottom:1px solid var(--rule);transition:padding .35s var(--ease)}
+.toc a:hover{padding-left:8px}
+.toc .m{font:600 10.5px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.toc .n{font:400 13px/1 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums}
+.toc .t{font:400 clamp(20px,1.8vw,26px)/1.2 var(--serif);overflow-wrap:anywhere}
+.toc .t.hk{font-family:var(--kr);font-weight:500;font-size:clamp(17px,1.5vw,21px)}
+.toc .c{font:400 13px/1.4 var(--sans);color:var(--mute);text-align:right}
+.tiles{margin-top:clamp(48px,8svh,80px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.tile{display:block}
+.tile .sq{aspect-ratio:1;display:flex;align-items:flex-end;justify-content:flex-start;transition:transform .5s var(--ease)}
+.tile .sq .cv{box-shadow:none}
+.tile:hover .sq{transform:translateY(-4px)}
+.tile .tt{margin-top:12px;font:500 14px/1.35 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .tc{margin-top:4px;font:400 12px/1.35 var(--sans);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* one project */
+.pj{padding:clamp(96px,14svh,136px) 0 clamp(64px,10svh,96px);border-top:1px solid var(--rule)}
+.pj-k{display:flex;flex-wrap:wrap;gap:4px 16px;font:500 12px/1.4 var(--sans);color:var(--mute);font-variant-numeric:tabular-nums}
+.pj-k b{color:var(--ink);font-weight:600}
+.pj-hd{margin-top:16px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);column-gap:24px;row-gap:24px;align-items:start}
+.pj-spec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font:400 12.5px/1.5 var(--sans);padding-top:8px}
+.pj-spec dt{font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:10.5px;padding-top:2px}
+.pj-spec dd{color:var(--mute)}
+.pj-spec dd.why{font-family:var(--kr);font-size:15px;line-height:1.6;color:var(--ink)}
+.pj-cv{display:block;width:88px;margin-bottom:8px;grid-column:1/3;cursor:zoom-in}
+.pj-cv .cv{box-shadow:none}
+.pj h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,4.6vw,72px);line-height:1.02;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+.pj h2.sm{font-size:clamp(30px,3.2vw,48px);line-height:1.1}
+.pj h2.hk{font-family:var(--kr);font-weight:600;letter-spacing:-.04em;line-height:1.18}
+.pj-media{margin-top:clamp(32px,5svh,48px);display:flex;flex-direction:column;gap:16px}
+.fr{display:flex;align-items:flex-start;justify-content:flex-start;cursor:zoom-in;overflow:hidden}
+.fr.sq{height:min(64svh,640px)}
+.fr.wide{aspect-ratio:var(--ar)}
+.fr.wide .cv{width:100%!important}
+.fr .cv{box-shadow:none;transition:transform .7s var(--ease)}
+.fr:hover .cv{transform:scale(1.015)}
+.pj-tx{margin-top:clamp(32px,5svh,48px);max-width:var(--measure);font-family:var(--kr);font-size:clamp(15px,1.1vw,17px);line-height:1.9;color:#2a2f36}
+.pj-tx p{text-align:justify;hyphens:auto}
+.pj-tx p+p{margin-top:1em}
+.pj-tx blockquote{margin:1.6em 0;font-family:var(--serif);font-style:italic;font-size:clamp(22px,2vw,30px);line-height:1.35;color:var(--ink)}
+.pj-tx blockquote.kr{font-family:var(--kr);font-style:normal;font-weight:600;font-size:clamp(19px,1.6vw,24px);line-height:1.55}
+.pj .meta{margin-top:clamp(32px,5svh,48px);padding-top:16px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px 32px;font:400 12.5px/1.5 var(--sans);color:var(--mute)}
+.pj .meta dt{color:var(--ink);font-weight:500;margin-right:8px}
+.pj .meta dt,.pj .meta dd{display:inline}
+.pj .meta a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.pj .meta .row{white-space:nowrap}
+
+/* end */
+.end{padding:clamp(96px,14svh,136px) 0 64px;border-top:1px solid var(--rule)}
+.end h3{font:600 11px/1.4 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.end .tiles{margin-top:32px}
+.foot{margin-top:64px;display:flex;justify-content:space-between;align-items:baseline;font:400 12px/1 var(--sans);color:var(--mute)}
+.foot .brand{color:#14171C}
+
+.lb{position:fixed;inset:0;z-index:80;background:#0d0e10;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+.lb.on{opacity:1;visibility:visible}
+.lb img{max-width:88vw;max-height:84svh;object-fit:contain}
+.lb button{position:absolute;top:20px;right:var(--pad);color:#fff;font:500 12px/1 var(--sans);text-decoration:underline;text-underline-offset:5px;padding:8px}
+
+@media (max-width:900px){
+  .rail{display:none}
+  .col{grid-column:1/13}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .fr.sq{height:auto;max-height:none}
+  .fr.sq .cv{width:100%!important}
+  .pj-hd{grid-template-columns:minmax(0,1fr)}
+  .toc a{grid-template-columns:3ch minmax(0,1fr)}.toc .m,.toc .c{display:none}
+  .pj-tx p{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){.rail a,.tile .sq,.fr .cv,.lb{transition:none!important}}
+</style>
+<link href="shared/curation.css?v=2026121803" rel="stylesheet">
+<style>
+/* the shared run head sits inside the project column here, not across the rail */
+#app .fo section.mg:not(.sp-split){padding-top:clamp(124px,16svh,156px)}
+#app .fo .mg-run{left:0;right:0}
+#app .fo .pj.mg{border-top:0}
+#app .fo .mg-folio{left:0}
+#app .fo .mg:nth-of-type(even) .mg-folio{left:auto;right:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="shared/lecta-palette.js?v=2026121102"></script>
+<script src="shared/lecta-samples.js?v=2026121102"></script>
+<script src="shared/lecta-card.js?v=2026121201"></script>
+<script src="shared/lecta-core.js?v=2026121803"></script>
+<script>
+(function () {
+  'use strict';
+  var L = Lecta, P = LectaPalette, E = L.esc, pad = L.pad;
+
+  /* one shape for every work, so the editor's layout choices read the same here */
+  var TYPES = { folio: { kind: 'page', fits: ['none', 'line', 'short', 'medium', 'long'], weight: 'mid' } };
+
+  function tile(it, i) {
+    return '<a class="tile" href="#s-' + i + '" style="' + L.themeStyle(it) + '"><span class="sq">' + L.cover(it, { ch: '100%', cw: '100%' }) + '</span>' +
+      '<p class="tt ' + L.hk(it.title) + '">' + E(it.title) + '</p>' + (it.creator ? '<p class="tc">' + E(it.creator) + '</p>' : '') + '</a>';
+  }
+  /* pictures span the column. A wide one keeps its shape edge to edge; anything squarer or taller sits centred
+     in a box of fixed height, so a cover and a still never push the writing to a different place. */
+  function frameFor(it, m, k) {
+    var ar = m.ar || it.cover.ar || 1;
+    var fig = m.isCover ? L.cover(it, { ch: 'min(64svh,640px)', cw: '100%' }) : L.figure(m, it.title, { ch: 'min(64svh,640px)', cw: '100%' });
+    if (!m.isCover && ar >= 1.3) return '<a class="fr wide" style="--ar:' + Math.min(ar, 2.4).toFixed(3) + '" data-lb="' + it.index + ':' + k + '">' + L.figure(m, it.title, { ch: '100vh', cw: '100%' }) + '</a>';
+    return '<a class="fr sq" data-lb="' + it.index + ':' + k + '">' + fig + '</a>';
+  }
+  function meta(it) {
+    var r = [];
+    if (it.creator) r.push(['Creator', E(it.creator)]);
+    r.push(['Medium', E(L.mediumLabel(it))]);
+    if (it.year) r.push(['Year', E(it.year)]);
+    if (it.theme && it.theme.name) r.push(['Color', E(it.theme.name)]);
+    if (it.medium === 'album' || it.medium === 'track') {
+      var q = encodeURIComponent((it.title + ' ' + it.creator).trim());
+      r.push(['Listen', [['Spotify', 'https://open.spotify.com/search/' + q], ['Apple Music', 'https://music.apple.com/search?term=' + q], ['YouTube Music', 'https://music.youtube.com/search?q=' + q]]
+        .map(function (x) { return '<a href="' + x[1] + '" target="_blank" rel="noreferrer noopener">' + x[0] + '</a>'; }).join(', ')]);
+    }
+    return '<dl class="meta">' + r.map(function (x) { return '<span class="row"><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></span>'; }).join('') + '</dl>';
+  }
+  /* the spec block beside the title, as a portfolio project lists type, year and tools. Once the author adds
+     photos the cover stays here, small. */
+  function spec(it) {
+    var r = [['Type', E(L.mediumLabel(it))]];
+    if (it.year) r.push(['Year', E(it.year)]);
+    if (it.creator) r.push(['By', E(it.creator)]);
+    var small = it.scenes.length && it.cover.src ? '<a class="pj-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '88px', ch: '88px' }) + '</a>' : '';
+    return '<dl class="pj-spec">' + small + r.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + x[1] + '</dd>'; }).join('') +
+      (it.reason ? '<dt>Why</dt><dd class="why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</dd>' : '') + '</dl>';
+  }
+  function project(it, i, n) {
+    var paras = it.paras.slice();
+    if (it.reason && paras[0] === it.reason) paras.shift();
+    var view = { paras: paras, quote: it.quote, quoteAt: Math.max(0, (it.quoteAt || 0) - (it.reason && it.paras[0] === it.reason ? 1 : 0)) };
+    var tx = paras.length || it.quote ? '<div class="pj-tx" data-r="up">' + L.bodyHTML(view) + '</div>' : '';
+    var media = L.media(it).map(function (m, k) { return frameFor(it, m, k); }).join('');
+    return '<section class="pj" id="s-' + i + '" data-i="' + i + '" data-spread="folio" style="' + L.themeStyle(it) + '">' +
+      '<p class="pj-k" data-r="up"><b>' + pad(i + 1) + ' / ' + pad(n) + '</b></p>' +
+      '<div class="pj-hd" data-r="up"><h2 class="ti ' + (L.vlen(it.title) > 24 ? 'sm ' : '') + L.hk(it.title) + '">' + E(it.title) + '</h2>' + spec(it) + '</div>' +
+      '<div class="pj-media" data-r="up">' + media + '</div>' + tx + '<div data-r="up">' + meta(it) + '</div></section>';
+  }
+
+  Lecta.boot({
+    render: function (ex, app) {
+      var items = ex.items, n = items.length;
+      items.forEach(function (it, i) { it.index = i; });
+      L.plan(items, TYPES);
+      if (!n) { app.innerHTML = '<div class="fo"><div class="col"><section class="op"><p class="k">Curation</p><h1 class="' + L.hk(ex.title) + '">' + E(ex.title) + '</h1><p class="sub">Add a work to start.</p></section></div></div>'; return; }
+      var rail = items.map(function (it, i) { return '<a href="#s-' + i + '" data-go="' + i + '"><span class="n">' + pad(i + 1) + '</span><span class="t ' + L.hk(it.title) + '">' + E(it.title) + '</span></a>'; }).join('');
+      app.innerHTML = '<header class="top"><a class="brand" href="#top">Lecta</a><span class="cnt" id="cnt"></span></header>' + L.editorsNote(ex) +
+        '<div class="fo" style="' + P.cssVars(ex.theme.primary) + '"><aside class="rail"><nav aria-label="Works"><h4>Works</h4>' + rail + '</nav></aside><div class="col">' +
+        '<section class="op" id="top" data-spread="opening"><p class="k" data-r="up">Curation</p><h1 class="' + L.hk(ex.title) + '" data-r="up">' + E(ex.title) + '</h1>' +
+        (ex.subtitle ? '<p class="sub" data-r="up">' + L.rich(ex.subtitle) + '</p>' : '') +
+        '<p class="by" data-r="up">' + (ex.curator ? 'Curated by ' + E(ex.curator) + ' / ' : '') + n + (n === 1 ? ' work' : ' works') + '</p>' +
+        '<nav class="toc" data-r="up" aria-label="Contents">' + items.map(function (it, i) { return '<a href="#s-' + i + '"><span class="m">' + E(L.mediumLabel(it)) + '</span><span class="n">' + pad(i + 1) + '</span><span class="t ' + L.hk(it.title) + '">' + E(it.title) + '</span><span class="c">' + E(it.creator) + '</span></a>'; }).join('') + '</nav></section>' +
+        items.map(function (it, i) { return project(it, i, n); }).join('') +
+        '<section class="end" id="after" data-spread="index"><h3>All works</h3><div class="tiles">' + items.map(tile).join('') + '</div>' +
+        '<div class="foot"><a class="brand" href="#top">Lecta</a><span>Made with Lecta</span></div></section></div></div>' +
+        '<div class="lb" id="lb" aria-hidden="true"><img referrerpolicy="no-referrer" alt=""><button type="button" data-lbx>Close</button></div>';
+
+      var cnt = document.getElementById('cnt'), links = [].slice.call(app.querySelectorAll('.rail a'));
+      L.spy([].slice.call(app.querySelectorAll('.pj')), function (el) {
+        var k = +el.getAttribute('data-i');
+        cnt.textContent = pad(k + 1) + ' / ' + pad(n);
+        links.forEach(function (a) { a.classList.toggle('on', +a.getAttribute('data-go') === k); });
+      }, '-42% 0px -42% 0px');
+      L.spy([].slice.call(app.querySelectorAll('.op,.end')), function () { cnt.textContent = ''; links.forEach(function (a) { a.classList.remove('on'); }); }, '-42% 0px -42% 0px');
+
+      var lb = document.getElementById('lb'), lbImg = lb.querySelector('img');
+      function lbClose() { lb.classList.remove('on'); lb.setAttribute('aria-hidden', 'true'); document.documentElement.style.overflow = ''; }
+      app.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-lb]');
+        if (t) {
+          e.preventDefault();
+          var x = t.getAttribute('data-lb').split(':'), m = L.media(items[+x[0]])[+x[1]];
+          if (!m || !m.src) return;
+          lbImg.src = m.src; lbImg.alt = m.caption || items[+x[0]].title;
+          lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden';
+          return;
+        }
+        var c = e.target.closest('[data-lbc]');
+        if (c) { e.preventDefault(); var w = items[+c.getAttribute('data-lbc')]; lbImg.src = w.cover.src; lbImg.alt = w.title; lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); document.documentElement.style.overflow = 'hidden'; return; }
+        if (e.target.closest('[data-lbx]') || e.target === lb) lbClose();
+      });
+      function onKey(e) { if (e.key === 'Escape') lbClose(); }
+      document.addEventListener('keydown', onKey);
+      L.onCleanup(function () { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; });
+    }
+  });
+})();
+</script>
+</body>
+</html>
