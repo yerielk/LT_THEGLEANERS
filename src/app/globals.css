@@ -1130,7 +1130,7 @@ a:hover .curation-mag .cc-bg, .curation-mag:hover .cc-bg { transform: scale(1.04
 .curation-mag.cs-light { --cs-bg: #fff; --cs-fg: #111; --cs-wk: #8a8882; --cs-hair: #e7e4df; box-shadow: inset 0 0 0 1px var(--cs-hair); }
 .curation-mag.cs-dark { --cs-bg: #121212; --cs-fg: #f2f1ed; --cs-wk: #8f8d86; --cs-hair: #2b2b2a; }
 .curation-mag .cs-box { position: absolute; left: var(--pad); right: var(--pad); overflow: hidden; }
-.curation-mag .cs-ttl { display: block; font: 440 var(--fs)/1.14 "Hahmlet", "Pretendard Variable", Pretendard, serif; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.curation-mag .cs-ttl { display: block; font: 440 var(--fs)/1.14 "Hahmlet", "Pretendard Variable", Pretendard, serif; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
 .curation-mag .cs-ttl .lat { font-family: "Bagnard", serif; font-size: 1.06em; letter-spacing: -.015em; }
 .curation-mag .cs-cur { position: absolute; left: var(--pad); bottom: var(--pad); margin: 0; font: 450 2.9cqw/1.2 "Pretendard Variable", Pretendard, sans-serif; white-space: nowrap; overflow: hidden; max-width: 60cqw; text-overflow: ellipsis; }
 .curation-mag .cs-cur .lat { font-family: "Karrik", sans-serif; font-size: 1.05em; }

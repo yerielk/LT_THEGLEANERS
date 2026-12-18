@@ -20,10 +20,11 @@ export const curationItemSchema = z.object({
   })).max(12).default([]),
   palette: paletteSchema.nullable().default(null),
 });
-export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "index", "photoindex", "photo", "custom", "search", "swatch", "poster", "field", "vertical"] as const;
+export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "collage", "type", "contents", "index", "photoindex", "photo", "custom", "search", "swatch", "poster", "field", "vertical"] as const;
 /**
  * The curation's own cover page. With no setting the cover is the typeset cover, or the uploaded photo when there is one.
  * typeset (modern) and collage (louder) fill the page with type in three Material colours and can hold the uploaded photo too.
+ * contents sets the title beside a table of contents, with the hovered work's cover between, or the uploaded photo behind.
  * custom is a finished cover the author made elsewhere (Canva, Figma, a scan): the uploaded image is shown as it is,
  * with no title or labels laid over it, on the cover page, the curation card and the link preview.
  * search sets the title as if typed into a search field, a caret blinking in the cover colour; swatch is a colour

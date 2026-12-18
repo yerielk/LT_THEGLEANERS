@@ -201,7 +201,7 @@ async function templateImage(ex: ExhibitionView, doc: ReturnType<typeof curation
       <span style={label}>Curated by</span><span>{doc.curator}</span>
     </div>
   ) : <div style={{ display: "flex" }} />;
-  const titleStyle = (px: number) => ({ display: "flex", flexWrap: "wrap" as const, wordBreak: "keep-all" as const, fontFamily: `"Hahmlet", "IBM Plex Sans KR"`, fontSize: px, lineHeight: 1.14, letterSpacing: -0.04 * px, color: fg });
+  const titleStyle = (px: number) => ({ display: "flex", flexWrap: "wrap" as const, wordBreak: "keep-all" as const, fontFamily: `"Hahmlet", "IBM Plex Sans KR"`, fontSize: px, lineHeight: 1.14, letterSpacing: -0.02 * px, color: fg });
   const count = `${n} ${n === 1 ? "work" : "works"}`;
   let body;
   if (face.style === "search") {

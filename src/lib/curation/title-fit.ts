@@ -3,7 +3,7 @@
  * the largest step of a fixed scale at which its words wrap into the box. The scale is fixed so cards side by side
  * share a few sizes instead of every title landing on its own odd size, and a short title is held to at most
  * two lines per two words so "겨울" stands large on one line instead of filling the box letter by letter.
- * Widths are estimates in em for Hahmlet 440 at -.04em (Hangul) and Bagnard (Latin), with a margin for safety.
+ * Widths are estimates in em for Hahmlet 440 at -.02em (Hangul) and Bagnard (Latin), with a margin for safety.
  * The inner cover page measures in the browser with the same scale (lecta-core.js L.fitStep).
  */
 export const TITLE_STEPS = {
@@ -14,7 +14,7 @@ export const LINE_HEIGHT = 1.14;
 
 const HANGUL = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/;
 function charEm(c: string): number {
-  if (HANGUL.test(c)) return 0.96;
+  if (HANGUL.test(c)) return 0.98;
   if (/[A-Z]/.test(c)) return 0.76;
   if (/[a-z0-9]/.test(c)) return 0.56;
   if (/[.,'’:;!|()\-]/.test(c)) return 0.3;
