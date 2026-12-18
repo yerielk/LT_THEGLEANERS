@@ -338,7 +338,7 @@ img { max-width: 100%; }
 .mood-index { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); margin-top: var(--sp-8); align-items: stretch; }
 .mood-toc { grid-column: 1 / span 5; list-style: none; margin: 0; padding: 0; display: grid; align-content: space-between; }
 .mood-toc a { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: baseline; gap: var(--sp-2); padding-block: 10px; color: #b9b6b0; transition: padding .35s var(--ease), color .25s; }
-.mood-no { font: 400 11px/1 "IBM Plex Mono", ui-monospace, monospace; }
+.mood-no { font: 400 11px/1 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; }
 .mood-ko { font-family: var(--display); font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; }
 .mood-ko em { margin-left: 12px; font-family: "Cormorant Garamond", var(--display); font-style: italic; font-size: .65em; transition: color .25s; }
 .mood-n { font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -346,7 +346,7 @@ img { max-width: 100%; }
 .mood-toc a.on::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 12px; background: var(--mood); }
 .mood-toc a.on .mood-ko em { color: var(--mood); }
 .mood-spread { grid-column: 7 / span 6; min-height: 560px; padding: var(--sp-6); display: flex; flex-direction: column; justify-content: space-between; gap: var(--sp-4); background: var(--mood); color: #fff; transition: background-color .45s var(--ease); }
-.mood-spread-top { display: flex; justify-content: space-between; font: 400 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+.mood-spread-top { display: flex; justify-content: space-between; font: 400 11px/1 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
 .mood-spread-word { margin: 0; font-family: "Cormorant Garamond", var(--display); font-style: italic; font-size: clamp(72px, 8.4vw, 128px); line-height: .9; letter-spacing: -.01em; animation: mood-in .5s var(--ease) both; }
 .mood-spread-bot { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--sp-3); }
 .mood-spread-works { display: flex; flex: 1 1 auto; gap: var(--sp-2); align-items: flex-end; min-width: 0; animation: mood-in .5s .05s var(--ease) both; }
@@ -371,12 +371,12 @@ img { max-width: 100%; }
 .agents-links { display: flex; gap: var(--sp-3); font-size: 14px; }
 .agents-links a { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
 .mcp-link { display: flex; align-items: center; gap: var(--sp-1); padding-bottom: var(--sp-1); border-bottom: 1px solid var(--ink); }
-.mcp-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.4 "IBM Plex Mono", ui-monospace, monospace; user-select: all; }
+.mcp-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/1.4 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; user-select: all; }
 .mcp-link button { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--ink); }
 .mcp-link button:hover { background: var(--soft); }
 .agents-map { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); margin-top: var(--sp-12); align-items: start; }
 .agents-side { grid-column: 1 / span 4; min-width: 0; }
-.agents-kicker { margin: 0; font: 400 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--grey); }
+.agents-kicker { margin: 0; font: 400 11px/1 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--grey); }
 .agents-name { margin: var(--sp-3) 0 var(--sp-3); font-family: var(--display); font-size: 40px; line-height: 1; }
 .agents-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1); align-items: end; }
 .agents-shelf > span { display: block; overflow: hidden; box-shadow: 0 18px 30px -18px rgba(0, 0, 0, .45); }
@@ -392,10 +392,10 @@ img { max-width: 100%; }
 .to-lecta .agents-arrow { background: var(--etruscan); }
 .to-lecta .agents-arrow::after { left: -2px; border-right: 12px solid var(--etruscan); }
 .agents-flow .agents-approve { display: inline-flex; justify-self: end; align-items: center; gap: var(--sp-1); color: var(--etruscan); }
-.agents .agents-flow code { padding: 0; background: none; font: 400 12px/1.6 "IBM Plex Mono", ui-monospace, monospace; color: var(--grey); }
+.agents .agents-flow code { padding: 0; background: none; font: 400 12px/1.6 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; color: var(--grey); }
 .agents-chat { grid-column: 9 / span 4; }
 .agents-line { display: grid; gap: var(--sp-1); margin-top: var(--sp-3); }
-.agents-line span { font: 400 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--grey); }
+.agents-line span { font: 400 11px/1 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--grey); }
 .agents-line p { margin: 0; }
 .agents-line.you { text-align: right; }
 .agents-line.you p { font-family: var(--display); font-size: 19px; line-height: 1.4; }
@@ -1141,7 +1141,7 @@ code.url { overflow-wrap: anywhere; }
 /* curation cards: a small copy of the curation's cover page (typographic, or the author's photo) */
 .curation-cover.curation-mag { position: relative; container-type: inline-size; width: 100%; aspect-ratio: 1; padding: 6%; border: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 5cqw; font-family: "Archivo", "MaruBuri", "Gowun Batang", serif; }
 .curation-mag.cc-type { background: #EDEDEB; color: #111; }
-.curation-mag .cc-tags { position: relative; z-index: 2; display: flex; justify-content: space-between; font: 500 clamp(8px, 3.4cqw, 11px)/1.2 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; }
+.curation-mag .cc-tags { position: relative; z-index: 2; display: flex; justify-content: space-between; font: 500 clamp(8px, 3.4cqw, 11px)/1.2 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; }
 .curation-mag .cc-title { position: relative; z-index: 2; display: block; font-weight: 800; font-stretch: 66%; line-height: .9; letter-spacing: -.02em; overflow-wrap: anywhere; word-break: keep-all; transition: font-stretch .5s cubic-bezier(.2,.7,.2,1), font-weight .5s; }
 .curation-mag .cc-title[data-size="xl"] { font-size: 22cqw; }
 .curation-mag .cc-title[data-size="lg"] { font-size: 15cqw; }
@@ -1327,7 +1327,7 @@ a:hover .cr-paper, a:focus-visible .cr-paper, .curation-mag:hover .cr-paper { tr
 .share-images-options { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; padding: var(--sp-3); }
 .share-images-tabs, .share-images-strip-phone { display: none; }
 .share-images-group { display: flex; flex-direction: column; gap: var(--sp-2); }
-.share-images-label { font: 500 11px/1 "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--grey); }
+.share-images-label { font: 500 12px/1 "IBM Plex Mono", "MaruBuri", "Gowun Batang", ui-monospace, monospace; letter-spacing: .02em; text-transform: uppercase; color: var(--grey); }
 .share-opts { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--sp-1); }
 .share-opts button { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); min-width: 56px; padding: 0; background: none; color: #b9b5ae; font-size: 12.5px; line-height: 1.2; transition: color .2s var(--ease); }
 .share-opts button small { font-size: 10.5px; color: #c9c5be; }
