@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { searchWorks } from "../src/lib/services/works";
+import { getWork, searchWorks } from "../src/lib/services/works";
 import { createExhibition, getExhibition, listMine } from "../src/lib/services/exhibitions";
 import { recommend } from "../src/lib/recommendation/engine";
 import { LectaError, asLectaError } from "../src/lib/services/errors";
@@ -15,13 +15,14 @@ import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, type ExternalProvider 
 import { ensureLike, ensureSave, getLibrary, reactionState } from "../src/lib/services/library";
 import { addWorkToExhibition, editExhibition, myTaste, recommendForMe, requestMissingWork } from "../src/lib/services/agent-tools";
 import { listMyWorkRequests, maxRequestYear, MIN_REQUEST_YEAR } from "../src/lib/services/work-requests";
+import { getLineage, type LineageItem } from "../src/lib/services/lineage";
 import { hit } from "../src/lib/rate-limit";
 
 export const TOOL_NAMES = [
   "search_works", "find_related_works", "get_exhibition", "recommend_for_exhibition", "create_exhibition_draft",
   "search_curations", "search_external_works", "import_external_work", "get_my_library", "save_to_library",
   "add_to_exhibition", "update_exhibition", "get_my_taste", "recommend_for_me", "list_my_exhibitions",
-  "request_missing_work", "list_my_work_requests",
+  "request_missing_work", "list_my_work_requests", "get_work_lineage",
 ] as const;
 
 const appUrl = () => (process.env.LECTA_APP_URL || "http://localhost:3000").replace(/\/$/, "");
@@ -54,6 +55,10 @@ async function run(actor: Actor, tool: string, fn: () => Promise<{ data: Record<
 }
 
 const loose = <T extends z.ZodRawShape>(shape: T) => z.looseObject(shape);
+const lineageOut = (items: LineageItem[]) => items.map((l) => ({
+  work_id: l.workId, title: l.title, medium: l.medium.toLowerCase(), creator: l.creator, year: l.releaseYear, kind: l.kind,
+  relation_label: l.relationLabel, via_work_id: l.viaWorkId, via_title: l.viaTitle, confidence: l.confidence, text: l.text,
+}));
 const clip = (text: string | null | undefined, n: number) => (text && text.length > n ? `${text.slice(0, n - 1)}…` : text ?? null);
 
 /**
@@ -177,9 +182,28 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
             score: x.score, score_breakdown: x.scoreBreakdown, confidence: x.confidenceLabel, source: x.source,
             reasons: x.reasons.map((rr) => ({ type: rr.type, tag: rr.tag ?? null, evidence_work_id: rr.evidenceWorkId ?? null, evidence_text: rr.evidenceText ?? null, text: rr.text })),
           })),
+          lineage: lineageOut(r.lineage),
         };
         Object.assign(data, quoted("phrases quoted from the seed works' and exhibition's text, which may be another user's", ["results[].reasons[].evidence_text", "results[].reasons[].text"]));
         return { data, target: collection_id ? ["exhibition", collection_id] : undefined, summary: { returned: data.results.length, ids: data.results.map((x) => x.work_id) } };
+      }),
+  );
+
+  server.registerTool(
+    "get_work_lineage",
+    {
+      title: "Get work lineage",
+      description:
+        "Read how one work connects to others across media: its original (the book behind a series), its adaptations, its soundtrack or the work an album scores, and other adaptations of the same original. Links come from Wikidata. Returns an empty list when none are known.",
+      inputSchema: z.object({ workId: z.string().min(3).max(64).describe("Work ID from search_works") }),
+      outputSchema: loose({ work_id: z.string(), lineage: z.array(loose({ work_id: z.string() })) }).or(loose({ error: loose({}) })),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ workId }) =>
+      run(actor, "get_work_lineage", async () => {
+        await getWork(workId);
+        const lineage = lineageOut(await getLineage([workId]));
+        return { data: { work_id: workId, lineage }, target: ["work", workId], summary: { returned: lineage.length } };
       }),
   );
 
@@ -235,6 +259,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
             confidenceLabel: x.confidenceLabel, source: x.source,
             reasons: x.reasons.map((rr) => ({ type: rr.type, tag: rr.tag, evidenceWorkId: rr.evidenceWorkId, evidenceText: rr.evidenceText, text: rr.text })),
           })),
+          lineage: lineageOut(r.lineage),
         };
         Object.assign(data, quoted("phrases quoted from the exhibition's text and notes, which may be another user's", ["recommendations[].reasons[].evidenceText", "recommendations[].reasons[].text", "appliedReasons"]));
         return { data, target: ["exhibition", exhibitionId], summary: { returned: data.recommendations.length, ids: data.recommendations.map((x) => x.workId) } };

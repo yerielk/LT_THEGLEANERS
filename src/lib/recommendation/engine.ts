@@ -1,6 +1,7 @@
 import { getDb, newId, type Db } from "../db";
 import { recommendationEvents } from "../schema";
 import { allWorks, type WorkView } from "../services/works";
+import { getLineage, type LineageItem } from "../services/lineage";
 import { getExhibition } from "../services/exhibitions";
 import type { Actor } from "../services/actor";
 import { LectaError } from "../services/errors";
@@ -63,6 +64,7 @@ export interface RecommendationResult {
   seeds: { workId: string; title: string; medium: Medium }[];
   appliedReasons: { key: string; label: string; from: string }[];
   collectionTags: { key: string; label: string; from: string }[];
+  lineage: LineageItem[];
 }
 
 type Vec = Map<string, number>;
@@ -259,5 +261,6 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
     seeds: seeds.map((s) => ({ workId: s.id, title: s.title, medium: s.medium })),
     appliedReasons: whyTags.map((t) => ({ key: t.key, label: tagLabel(t.key), from: t.phrase })),
     collectionTags: collectionTags.map((t) => ({ key: t.key, label: tagLabel(t.key), from: t.phrase })),
+    lineage: await getLineage(seedIds, db, { exclude: [...excluded], limit: 6 }),
   };
 }
