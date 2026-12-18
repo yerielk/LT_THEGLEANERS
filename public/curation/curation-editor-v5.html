@@ -207,6 +207,7 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .cseg .seg,.cseg .segs{flex-wrap:wrap;gap:0 10px}
 .cseg .seg button,.cseg .segs button{font-size:12.5px;padding:6px 0}
 .cseg>.tfaces,.cseg>.tf{grid-column:1 / -1;margin-top:8px}
+.cseg>.csw,.cseg>.chex{grid-column:1 / -1}
 .cseg>.faces-more{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px}
 .seg button:hover{color:var(--ink)}
 .seg button.on{font-weight:600}
@@ -1073,8 +1074,9 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       var body = document.createElement('div'); body.className = 'd-body'; body.id = 'fold-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
       while (cap.nextSibling) body.appendChild(cap.nextSibling);
       body.hidden = !open;
-      var on = body.querySelector('[aria-checked="true"], .chk input'), now = '';
+      var on = body.querySelector('[aria-checked="true"], .chk input, input[type="range"]'), now = '';
       if (on && on.matches('.chk input')) now = on.checked ? '켜짐' : '';
+      else if (on && on.type === 'range') now = on.value + ' / ' + on.max;
       else if (on) { var b = on.querySelector('b'); now = (on.closest('.tpl') && b ? b.textContent : (on.querySelector('span') || on).textContent).replace(/\s+/g, ' ').trim(); }
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'd-fold'; btn.setAttribute('data-act', 'fold'); btn.setAttribute('data-v', key);
