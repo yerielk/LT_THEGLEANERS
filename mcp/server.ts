@@ -2,6 +2,8 @@
  * Lecta MCP server — standalone Node process, Streamable HTTP at http://127.0.0.1:3333/mcp.
  * Uses the same PostgreSQL database and service layer as the Next.js app (src/lib/*).
  */
+// Must stay the first import: src/lib/auth and src/lib/db read env while they load.
+import "../scripts/load-env";
 import http from "node:http";
 import { sql } from "drizzle-orm";
 import { createMcpHandler } from "@modelcontextprotocol/server";
@@ -9,13 +11,11 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { buildServer, TOOL_NAMES } from "./tools";
 import { agentActorFromAuthHeader } from "../src/lib/services/actor";
 import { closeDb, getDb } from "../src/lib/db";
-import { loadEnv } from "../scripts/env";
 import { clientIp, hit } from "../src/lib/rate-limit";
 import { auth } from "../src/lib/auth";
 import { mcpOAuthEnabled, mcpOAuthResource, siteUrl } from "../src/lib/deployment";
 import { agentActorForUser } from "../src/lib/services/actor";
 
-loadEnv();
 const PORT = Number(process.env.MCP_PORT || 3333);
 const HOST = process.env.MCP_HOST || "127.0.0.1";
 
