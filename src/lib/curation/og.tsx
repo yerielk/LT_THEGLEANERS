@@ -5,6 +5,7 @@ import { getDb } from "../db";
 import { curationAssets } from "../schema";
 import { curationView } from "./view";
 import type { ExhibitionView } from "../services/exhibitions";
+import type { CurationDocument } from "./document";
 
 /**
  * The link preview of a curation: its cover page drawn at 1200x630, so a link pasted into a blog, a chat or
@@ -39,10 +40,10 @@ const FACES: Record<string, (typeof FONTS)[string]> = {
   notoserif: { latin: "Noto Serif KR", latinWeight: 600, hangul: "Noto Serif KR", hangulWeight: 600 },
 };
 
-type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700; style: "normal" };
+export type Font = { name: string; data: ArrayBuffer; weight: 400 | 500 | 600 | 700; style: "normal" };
 
 /** A subset of a Google Fonts (SIL OFL) face holding only the characters the card draws. */
-async function googleFont(family: string, weight: number, text: string): Promise<Font | null> {
+export async function googleFont(family: string, weight: number, text: string): Promise<Font | null> {
   try {
     const css = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weight}&text=${encodeURIComponent(text)}`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.text() : ""));
     const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
@@ -64,7 +65,7 @@ async function pngDataUri(bytes: Buffer, width: number): Promise<string | null> 
   }
 }
 
-async function remoteImage(url: string): Promise<string | null> {
+export async function remoteImage(url: string): Promise<string | null> {
   if (!/^https:\/\//i.test(url)) return null;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(4000), redirect: "follow" });
@@ -77,12 +78,19 @@ async function remoteImage(url: string): Promise<string | null> {
 }
 
 /** An uploaded cover image, read straight from storage and only when it belongs to this curation. */
-async function uploadedImage(src: string, exhibitionId: string): Promise<string | null> {
+export async function uploadedImage(src: string, exhibitionId: string): Promise<string | null> {
   const id = src.match(/^\/api\/curation-assets\/([a-zA-Z0-9_-]+)$/)?.[1];
   if (!id) return null;
   const [asset] = await getDb().select().from(curationAssets).where(eq(curationAssets.id, id));
   if (!asset || asset.exhibitionId !== exhibitionId) return null;
   return pngDataUri(Buffer.from(asset.data, "base64"), 1200);
+}
+
+/** The cover title's faces: the author's own pick, else the title preset, else the typographic cover's Archivo. */
+export function coverFace(doc: CurationDocument): { latin: string; latinWeight: number; hangul: string; hangulWeight: number } {
+  const own = doc.typography?.roles?.coverTitle?.font;
+  const preset = doc.typography?.title && doc.typography.title !== "template" ? FONTS[doc.typography.title] : null;
+  return (own && FACES[own]) || preset || TYPE_COVER;
 }
 
 export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse> {
@@ -97,9 +105,7 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
   // a small picture of the first work for the typographic card (never an address typed into the document)
   const thumb = uploaded ? null : hero?.artwork?.url ? await remoteImage(hero.artwork.url) : null;
 
-  const own = doc.typography?.roles?.coverTitle?.font;
-  const preset = doc.typography?.title && doc.typography.title !== "template" ? FONTS[doc.typography.title] : null;
-  const f = (own && FACES[own]) || preset || TYPE_COVER;
+  const f = coverFace(doc);
   const base = `${title}${doc.subtitle}${doc.curator}Lecta Curation Curated by works 0123456789`;
   const text = base + base.toUpperCase();
   const fonts = (await Promise.all([
