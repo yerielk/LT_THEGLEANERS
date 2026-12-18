@@ -12,6 +12,8 @@ import { wallFor } from "@/lib/design";
 import { coverTheme } from "@/lib/curation/cover-theme";
 import { CurationCover } from "@/components/CurationCover";
 import { MoodIndex } from "@/components/home/MoodIndex";
+import { McpLink } from "@/components/home/McpLink";
+import { mcpOAuthEnabled, mcpOAuthResource } from "@/lib/deployment";
 import { ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -44,10 +46,11 @@ export default async function Home() {
           <div className="entrance-head">
             <h1 className="mega">The things<br />we keep.</h1>
             <div className="entrance-sub">
-              <p className="lede">
-                영화, 시리즈, 책, 앨범. 좋아하는 작품을 고르고 왜 좋았는지 한 줄을 남기면, 그것들은 하나의 방이 됩니다.
-                Lecta는 그 방을 읽고, 벽에 걸릴 다음 작품을 찾아 줍니다.
-              </p>
+              <div className="entry">
+                <p className="entry-word">선집 <span lang="zh-Hant">選集</span></p>
+                <p className="entry-pos">명사 | <span lang="en">anthology; selected works</span></p>
+                <p className="lede">마음에 남은 것들을 골라 엮은 기록에서 시작되는 새로운 취향의 발견.</p>
+              </div>
               <div style={{ display: "flex", gap: 22, alignItems: "center", flexWrap: "wrap" }}>
                 <Link className="btn" href="/discover">Explore the collection</Link>
                 <Link className="btn-ghost" href="/exhibitions/new">Make a curation</Link>
@@ -139,9 +142,16 @@ export default async function Home() {
         <div className="agents-head">
           <h2 id="agents-title" className="h2">Your taste, readable by the AI you choose.</h2>
           <div className="agents-copy">
-            <p>Lecta와 AI는 양쪽으로 이어져요. AI는 내 취향을 읽어 가고, 대화에서 고른 작품은 내가 승인하면 다시 Lecta에 담겨요.</p>
+            {mcpOAuthEnabled() ? (
+              <>
+                <p>Claude나 ChatGPT의 커넥터에 이 링크만 붙여 넣으세요.<br />Lecta가 열리고, 로그인해서 허용하면 바로 연결돼요.<br />키를 따로 만들 필요 없어요.</p>
+                <McpLink url={mcpOAuthResource()} />
+              </>
+            ) : (
+              <p>Lecta와 AI는 양쪽으로 이어져요.<br />AI는 내 취향을 읽어 가고, 대화에서 고른 작품은 내가 승인하면 다시 Lecta에 담겨요.</p>
+            )}
             <div className="agents-links">
-              <Link href="/me/account">MCP 키 만들기</Link>
+              {!mcpOAuthEnabled() && <Link href="/me/account">MCP 키 만들기</Link>}
               {canUseAgentLab(actor) && <Link href="/agent-lab">Agent lab</Link>}
             </div>
           </div>
@@ -151,8 +161,8 @@ export default async function Home() {
             <p className="agents-kicker">Lecta</p>
             <p className="agents-name">My Rooms</p>
             <div className="agents-shelf">
-              {HANG.slice(0, 4).map((id) => byId.get(id)).filter((w) => !!w).map((w, i) => (
-                <span key={w!.id} style={{ height: [132, 132, 112, 112][i], aspectRatio: w!.artwork ? `${w!.artwork.width} / ${w!.artwork.height}` : "2 / 3" }}><WorkImage work={w!} /></span>
+              {HANG.slice(0, 4).map((id) => byId.get(id)).filter((w) => !!w).map((w) => (
+                <span key={w!.id} style={{ aspectRatio: w!.artwork ? `${w!.artwork.width} / ${w!.artwork.height}` : "2 / 3" }}><WorkImage work={w!} /></span>
               ))}
             </div>
           </div>
