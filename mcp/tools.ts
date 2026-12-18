@@ -146,7 +146,9 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
       title: "Find related works",
       description:
         "Recommend real catalog works related to a set of seed works and/or an exhibition (collection), optionally in another medium. " +
-        "Pass seed_work_ids from search_works, or collection_id from get_exhibition. Never invents works: every result is an existing Lecta work ID with grounded reasons. Same engine as the web app (coldstart-v1).",
+        "Pass seed_work_ids from search_works, or collection_id from get_exhibition. Never invents works: every result is an existing Lecta work ID with grounded reasons. Same engine as the web app; model_version names the active weight model. " +
+        "Works Wikidata links to a seed (its original, adaptation, spin-off or soundtrack) rank first with a `lineage` reason; the top-level lineage[] lists every such link, recommended or not. " +
+        "A `why_echo` reason quotes a sentence written about the result that resembles one written about a seed, naming who wrote them (the editorial team or another curator).",
       inputSchema: z.object({
         seed_work_ids: z.array(z.string().min(3).max(64)).max(16).optional().describe("Work IDs returned by search_works"),
         collection_id: z.string().min(3).max(64).optional().describe("Exhibition ID (public, or your own draft with the bearer key)"),
@@ -154,7 +156,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         limit: z.number().int().min(1).max(10).optional().describe("Default 3"),
         liked_reasons: z.array(z.string().max(80)).max(10).optional().describe("Why the user loves the seeds, e.g. ['lingering emotion']"),
       }),
-      outputSchema: loose({ algorithm_version: z.string(), results: z.array(loose({ work_id: z.string() })) }).or(loose({ error: loose({}) })),
+      outputSchema: loose({ model_version: z.string(), algorithm_version: z.string(), results: z.array(loose({ work_id: z.string() })), lineage: z.array(loose({ work_id: z.string() })) }).or(loose({ error: loose({}) })),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ seed_work_ids, collection_id, target_media, limit, liked_reasons }) =>
@@ -173,6 +175,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
           actor,
         );
         const data = {
+          model_version: r.modelVersion,
           algorithm_version: r.algorithmVersion,
           fallback_used: r.fallbackUsed,
           seeds: r.seeds.map((s) => ({ work_id: s.workId, title: s.title, media_type: s.medium.toLowerCase() })),
@@ -184,7 +187,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
           })),
           lineage: lineageOut(r.lineage),
         };
-        Object.assign(data, quoted("phrases quoted from the seed works' and exhibition's text, which may be another user's", ["results[].reasons[].evidence_text", "results[].reasons[].text"]));
+        Object.assign(data, quoted("phrases quoted from the seed works' and exhibition's text, which may be another user's; why_echo quotes editorial notes or other users' public notes; titles in lineage come from the catalog", ["results[].reasons[].evidence_text", "results[].reasons[].text", "lineage[].title", "lineage[].text"]));
         return { data, target: collection_id ? ["exhibition", collection_id] : undefined, summary: { returned: data.results.length, ids: data.results.map((x) => x.work_id) } };
       }),
   );
@@ -194,7 +197,8 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     {
       title: "Get work lineage",
       description:
-        "Read how one work connects to others across media: its original (the book behind a series), its adaptations, its soundtrack or the work an album scores, and other adaptations of the same original. Links come from Wikidata. Returns an empty list when none are known.",
+        "Read how one work connects to others across media. Each item has kind: original (the book behind a series), adaptation (in another medium), derivative (same medium: spin-off, prequel, remake), soundtrack, scored_work (the film an album scores) or sibling_adaptation (another adaptation of the same original), " +
+        "with a Korean one-line text, the work it connects through (via_work_id) and a confidence from how the works were matched to Wikidata (1 by external id, less by title and year). Links come from Wikidata; Korean works often have none. Returns an empty list when none are known.",
       inputSchema: z.object({ workId: z.string().min(3).max(64).describe("Work ID from search_works") }),
       outputSchema: loose({ work_id: z.string(), lineage: z.array(loose({ work_id: z.string() })) }).or(loose({ error: loose({}) })),
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -203,7 +207,8 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
       run(actor, "get_work_lineage", async () => {
         await getWork(workId);
         const lineage = lineageOut(await getLineage([workId]));
-        return { data: { work_id: workId, lineage }, target: ["work", workId], summary: { returned: lineage.length } };
+        const data = { work_id: workId, lineage, ...quoted("the catalog and Wikidata (titles, creators) and Lecta's own sentence template", ["lineage[].title", "lineage[].creator", "lineage[].text"]) };
+        return { data, target: ["work", workId], summary: { returned: lineage.length } };
       }),
   );
 
@@ -236,20 +241,22 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     {
       title: "Recommend for exhibition",
       description:
-        "Lecta's taste engine (coldstart-v1): recommends real catalog works that belong in the given exhibition, excluding works already in it, with a score breakdown and reasons grounded in the exhibition's works, its text and the stated 'why I liked it' reasons. Same engine as the web app.",
+        "Lecta's taste engine: recommends real catalog works that belong in the given exhibition, excluding works already in it, with a score breakdown and reasons grounded in the exhibition's works, its text and the stated 'why I liked it' reasons. Same engine as the web app; modelVersion names the active weight model, pass it to add_to_exhibition. " +
+        "Works Wikidata links to an exhibition work (original, adaptation, spin-off, soundtrack) rank first with a `lineage` reason; lineage[] lists every such link. A `why_echo` reason quotes a sentence written about the result that resembles one written about an exhibition work, naming who wrote them.",
       inputSchema: z.object({
         exhibitionId: z.string().min(3).max(64),
         targetMedium: z.enum(MEDIA).optional(),
         limit: z.number().int().min(1).max(10).optional().describe("Default 3"),
         likedReasons: z.array(z.string().max(80)).max(10).optional().describe("e.g. ['understated dialogue', 'lingering_emotion']"),
       }),
-      outputSchema: loose({ algorithmVersion: z.string(), recommendations: z.array(loose({ workId: z.string() })) }).or(loose({ error: loose({}) })),
+      outputSchema: loose({ modelVersion: z.string(), algorithmVersion: z.string(), recommendations: z.array(loose({ workId: z.string() })), lineage: z.array(loose({ work_id: z.string() })) }).or(loose({ error: loose({}) })),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ exhibitionId, targetMedium, limit, likedReasons }) =>
       run(actor, "recommend_for_exhibition", async () => {
         const r = await recommend({ exhibitionId, targetMedium, limit: limit ?? 3, likedReasons }, actor);
         const data = {
+          modelVersion: r.modelVersion,
           algorithmVersion: r.algorithmVersion,
           fallbackUsed: r.fallbackUsed,
           excludedSeedIds: r.excludedSeedIds,
@@ -261,7 +268,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
           })),
           lineage: lineageOut(r.lineage),
         };
-        Object.assign(data, quoted("phrases quoted from the exhibition's text and notes, which may be another user's", ["recommendations[].reasons[].evidenceText", "recommendations[].reasons[].text", "appliedReasons"]));
+        Object.assign(data, quoted("phrases quoted from the exhibition's text and notes, which may be another user's; why_echo quotes editorial notes or other users' public notes; titles in lineage come from the catalog", ["recommendations[].reasons[].evidenceText", "recommendations[].reasons[].text", "appliedReasons", "lineage[].title", "lineage[].text"]));
         return { data, target: ["exhibition", exhibitionId], summary: { returned: data.recommendations.length, ids: data.recommendations.map((x) => x.workId) } };
       }),
   );
@@ -474,7 +481,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
         exhibitionId: z.string().min(3).max(64),
         workId: z.string().min(3).max(64),
         note: z.string().max(200).optional().describe("Why the person loves it, in their words"),
-        modelVersion: z.string().max(64).optional().describe("algorithmVersion of the recommendation this work came from, if it did"),
+        modelVersion: z.string().max(64).optional().describe("modelVersion (or model_version) of the recommendation response this work came from, if it did. Recorded with the add for learning the weights; not shown on the page"),
         approvedByHuman: z.boolean().describe("Must be true, and only after the human confirmed this write."),
       }),
       outputSchema: loose({ exhibitionId: z.string(), alreadyThere: z.boolean(), items: z.array(loose({ workId: z.string() })) }).or(loose({ error: loose({}) })),
@@ -553,7 +560,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
     {
       title: "Recommend for me",
       description:
-        "Recommends catalog works, and other people's curations, for the key owner's taste: the same likes and first-run picks the home page uses, and the same engine (coldstart-v1). " +
+        "Recommends catalog works, and other people's curations, for the key owner's taste: the same likes and first-run picks the home page uses, and the same engine as recommend_for_exhibition, without the score breakdown. " +
         "Each work comes with grounded reasons; works they already chose are left out. If personalised=false there is no taste on record yet. " +
         "Requires `Authorization: Bearer <personal MCP key>`.",
       inputSchema: z.object({
@@ -578,7 +585,7 @@ export function buildServer(actor: Actor, deps: ServerDeps = {}): McpServer {
             id: c.id, title: c.title, curator: c.curationData?.curator || c.ownerName, itemCount: c.items.length, match: Math.round(match * 100) / 100,
             url: `${appUrl()}/exhibitions/${c.id}`,
           })),
-          ...quoted("other Lecta users (curations) and the user's own taste phrases (reasons)", ["curations[].title", "curations[].curator", "works[].reasons[].text"]),
+          ...quoted("other Lecta users (curations), the user's own taste phrases, and in why_echo reasons editorial notes or other users' public notes", ["curations[].title", "curations[].curator", "works[].reasons[].text"]),
           ...(r.personalised ? {} : { next: `No taste on record yet. Ask what they love, or point them to ${appUrl()}/welcome.` }),
         };
         return { data, summary: { personalised: r.personalised, works: data.works.length, curations: data.curations.length } };

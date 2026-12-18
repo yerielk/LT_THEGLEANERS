@@ -15,7 +15,7 @@ const REASONS = [
   { key: "sonic_texture", ko: "소리의 질감" },
 ];
 const MEDIA = ["ANY", "FILM", "SERIES", "BOOK", "ALBUM"] as const;
-const PARTS: [keyof Recommendation["scoreBreakdown"], string][] = [["semantic", "맥락"], ["why", "이유"], ["reason", "이유 문장"], ["theme", "주제"], ["diversity", "다양성"], ["discovery", "확장"]];
+const PARTS: [keyof Recommendation["scoreBreakdown"], string][] = [["semantic", "맥락"], ["why", "이유"], ["reason", "이유 문장"], ["theme", "주제"], ["lineage", "계보"], ["diversity", "다양성"], ["discovery", "확장"]];
 
 type Rec = Recommendation & { artwork?: { url: string; width: number; height: number } | null };
 
@@ -49,7 +49,7 @@ export function RecommendationPanel({ exhibitionId, canAdd }: { exhibitionId: st
     try {
       const res = await fetch(`/api/exhibitions/${exhibitionId}/items`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ workId: r.workId, fromRecommendation: true, score: r.score, modelVersion: data?.algorithmVersion }),
+        body: JSON.stringify({ workId: r.workId, fromRecommendation: true, score: r.score, modelVersion: data?.modelVersion }),
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body?.error?.message ?? "Could not add");
@@ -88,11 +88,11 @@ export function RecommendationPanel({ exhibitionId, canAdd }: { exhibitionId: st
         <div className="rec-grid" style={{ opacity: state === "loading" ? 0.5 : 1, transition: "opacity .25s" }} aria-busy={state === "loading"}>
           {data.recommendations.map((r) => (
             <article key={r.workId} className="rec-card">
-              <Link href={`/works/${r.workId}?via=recommendation&ex=${encodeURIComponent(exhibitionId)}&mv=${encodeURIComponent(data.algorithmVersion)}`} aria-label={`${r.title}, details`}><WorkImage work={r} /></Link>
+              <Link href={`/works/${r.workId}?via=recommendation&ex=${encodeURIComponent(exhibitionId)}&mv=${encodeURIComponent(data.modelVersion)}`} aria-label={`${r.title}, details`}><WorkImage work={r} /></Link>
               <div>
                 <span className={`badge ${r.confidenceLabel === "editorially_matched" ? "on" : "off"}`}>{r.confidenceLabel === "editorially_matched" ? "Matched" : "Exploratory"}</span>
                 <span className="caption"> / {MEDIUM_LABEL[r.medium]} / score {r.score.toFixed(2)}</span>
-                <Link href={`/works/${r.workId}?via=recommendation&ex=${encodeURIComponent(exhibitionId)}&mv=${encodeURIComponent(data.algorithmVersion)}`} className="serif" style={{ fontSize: 26, lineHeight: 1.1, display: "block", marginTop: 6, fontStyle: "italic" }}>{r.title}</Link>
+                <Link href={`/works/${r.workId}?via=recommendation&ex=${encodeURIComponent(exhibitionId)}&mv=${encodeURIComponent(data.modelVersion)}`} className="serif" style={{ fontSize: 26, lineHeight: 1.1, display: "block", marginTop: 6, fontStyle: "italic" }}>{r.title}</Link>
                 <div className="muted" style={{ fontSize: 13 }}>{r.creator}{r.releaseYear ? `, ${r.releaseYear}` : ""}</div>
                 <ul className="reasons">{r.reasons.map((x, i) => <li key={i}>{x.text}</li>)}</ul>
                 <div className="score-cols" role="img" aria-label={PARTS.map(([k, l]) => `${l} ${r.scoreBreakdown[k] ?? "n/a"}`).join(", ")}>
@@ -129,7 +129,7 @@ export function RecommendationPanel({ exhibitionId, canAdd }: { exhibitionId: st
           ))}
         </div>
       )}
-      {data && <p className="caption" style={{ marginTop: 32 }}>{data.algorithmVersion}{data.fallbackUsed ? " / fallback: no shared tags found" : ""}{data.appliedReasons.length ? ` / reasons: ${data.appliedReasons.map((a) => a.label).join(", ")}` : ""}</p>}
+      {data && <p className="caption" style={{ marginTop: 32 }}>{data.modelVersion}{data.fallbackUsed ? " / fallback: no shared tags found" : ""}{data.appliedReasons.length ? ` / reasons: ${data.appliedReasons.map((a) => a.label).join(", ")}` : ""}</p>}
     </section>
   );
 }

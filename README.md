@@ -80,7 +80,7 @@ src/
     auth.ts               Better Auth with Kakao login
     data/catalog.ts       seed works, tags, editorial exhibitions
     services/             works, exhibitions, actor (access), errors
-    recommendation/       tags.ts (vocabulary + synonym matching), engine.ts (coldstart-v1)
+    recommendation/       tags.ts (vocabulary + synonym matching), engine.ts (coldstart-v2 baseline, learned weights), reason-vectors.ts, fit.ts
     validators.ts         zod schemas used by the REST API and MCP
 mcp/
   server.ts               standalone Streamable HTTP server (MCP TypeScript SDK v2)
@@ -124,21 +124,25 @@ Layout references: MUBI Notebook (oversized type and editorial rhythm), Apartame
 
 **About the catalog.** Titles, creators and years are real and were entered by the team, so they are marked `CURATED` rather than `VERIFIED`; nothing was imported from an external API yet. No official posters or cover art are used. The UI draws its own typographic cover plates.
 
-## Recommendation: `coldstart-v1`
+## Recommendation: `coldstart-v2`
 
 ```
-score = 0.35*S + 0.25*W + 0.20*C + 0.10*D + 0.10*N   (weights renormalised when W or C is missing)
+score = 0.30*S + 0.20*W + 0.15*C + 0.20*R + 0.075*D + 0.075*N   (weights renormalised when W, C or R is missing)
+      + 0.3 × link confidence when Wikidata links the candidate to a seed
 ```
+
+The weights above are the baseline; an active row in `recommendation_models` (fitted from exposure and add logs, see `npm run weights:fit`) replaces them, and the response says which in `modelVersion`.
 
 | Signal | Meaning |
 | --- | --- |
 | **S** context | Average of (a) the cosine between the candidate's tag vector and the seed works' mean tag vector and (b) the TF-IDF cosine between the candidate's text and the seed + exhibition text |
 | **W** why | Overlap between the stated "why I liked it" reasons (free text or tag keys, resolved through a synonym dictionary in English and Korean) and the candidate's tags |
 | **C** theme | Overlap between tags found in the exhibition title, introduction and curator notes and the candidate's tags |
+| **R** reason | Centred cosine of the closest pair of stored reason sentences, one about a seed and one about the candidate (editorial notes and public exhibitions only); a non-zero R is always quoted as a `why_echo` reason naming who wrote the sentences |
 | **D** diversity | Greedy MMR: 1 − the highest similarity to works already picked, halved when the creator repeats |
 | **N** discovery | A bonus when the candidate's medium is not in the exhibition yet, a penalty when its creator is already shown |
 
-- Excluded from results: works already in the exhibition, any `excludedWorkIds`, works with incomplete metadata, and adaptations of a seed work (same title in another medium).
+- Excluded from results: works already in the exhibition, any `excludedWorkIds`, works with incomplete metadata, and same-title works in another medium unless Wikidata links them to a seed. Linked works (original, adaptation, spin-off, soundtrack) rank first with a `lineage` reason; see [docs/taste-engine-v2.md](docs/taste-engine-v2.md) for the v2 signals (`R` reason-sentence similarity, lineage bonus, learned weights).
 - Every reason points to a real `WorkTag`, a seed work (`evidenceWorkId`) or the user's own words.
 - `confidenceLabel` is `editorially_matched` when a recommendation has at least two grounded reasons and a score of 0.4 or higher. Otherwise it is `exploratory`.
 - The output is deterministic, with ties broken by `workId`. No LLM or API key is involved.

@@ -1,6 +1,6 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb, type Db } from "../db";
-import { reasonEmbeddings, workReasonVectors, works } from "../schema";
+import { reasonEmbeddings } from "../schema";
 
 /**
  * Read side of the reason embeddings (see services/reason-embeddings.ts for the job that writes them).
@@ -9,17 +9,33 @@ import { reasonEmbeddings, workReasonVectors, works } from "../schema";
  * Vectors are centred before any cosine: sentence embeddings of short notes share a large common component
  * (raw cosines between unrelated notes sit around 0.85 for multilingual-e5-small), and a few "hub" sentences
  * end up close to everything. Subtracting the mean of all stored sentence vectors removes that component.
+ *
+ * Feature R is the best (seed sentence, candidate sentence) pair, so a non-zero R always comes with the two
+ * sentences that produced it: the score is the quote.
  */
+export type ReasonSource = "EDITORIAL_REASON" | "EXHIBITION_NOTE";
+
+export interface ReasonSentence {
+  id: string;
+  workId: string;
+  source: ReasonSource;
+  text: string;
+  /** Centred and unit-normalised. */
+  vec: Float64Array;
+}
+
 export interface ReasonVectors {
   model: string;
   /** Mean of every stored sentence vector for the model (raw, not normalised). */
   centroid: Float64Array;
-  /** Per-work mean vectors, centred and unit-normalised. */
-  byWork: Map<string, Float64Array>;
+  /** Stored sentences per work, in id order. */
+  byWork: Map<string, ReasonSentence[]>;
 }
 
-/** Centred cosine of 0.4 between a candidate and the seeds' mean counts as a full match; see the calibration note in docs/taste-engine-v2.md. */
-export const REASON_FULL_MATCH = 0.4;
+/** Centred cosine a quoted pair must reach; below this the echo is noise (about the top 0.5% of work pairs on the editorial notes). */
+export const REASON_MIN_MATCH = 0.33;
+/** Centred cosine at which R reaches 1: the closest pairs on the editorial notes sit near 0.48. See docs/taste-engine-v2.md. */
+export const REASON_FULL_MATCH = 0.5;
 
 const TTL_MS = 60_000;
 // one process, one database: the cache needs no key
@@ -37,23 +53,28 @@ export function centred(v: ArrayLike<number>, centroid: Float64Array): Float64Ar
 }
 
 /**
- * The model named by LECTA_EMBEDDING_MODEL when it has rows, else the one with the most rows in work_reason_vectors;
+ * The model named by LECTA_EMBEDDING_MODEL when it has rows, else the one with the most rows in reason_embeddings;
  * null when the table is empty. Cached 60 s per process; opts.fresh bypasses the cache.
  */
 export async function loadReasonVectors(db: Db = getDb(), opts: { fresh?: boolean } = {}): Promise<ReasonVectors | null> {
   if (!opts.fresh && cache && Date.now() - cache.at < TTL_MS) return cache.vectors;
-  const counts = await db.select({ model: workReasonVectors.model, n: sql<number>`count(*)::int` }).from(workReasonVectors)
-    .groupBy(workReasonVectors.model).orderBy(sql`count(*) desc`, workReasonVectors.model);
+  const counts = await db.select({ model: reasonEmbeddings.model, n: sql<number>`count(*)::int` }).from(reasonEmbeddings)
+    .groupBy(reasonEmbeddings.model).orderBy(sql`count(*) desc`, reasonEmbeddings.model);
   const preferred = process.env.LECTA_EMBEDDING_MODEL?.trim();
   const model = counts.find((c) => c.model === preferred)?.model ?? counts[0]?.model;
   let vectors: ReasonVectors | null = null;
   if (model) {
-    const sentences = await db.select({ vector: reasonEmbeddings.vector }).from(reasonEmbeddings).where(eq(reasonEmbeddings.model, model));
-    const rows = await db.select({ workId: workReasonVectors.workId, vector: workReasonVectors.vector }).from(workReasonVectors).where(eq(workReasonVectors.model, model));
+    const rows = await db.select({ id: reasonEmbeddings.id, workId: reasonEmbeddings.workId, source: reasonEmbeddings.source, text: reasonEmbeddings.text, vector: reasonEmbeddings.vector })
+      .from(reasonEmbeddings).where(eq(reasonEmbeddings.model, model)).orderBy(reasonEmbeddings.id);
     const dim = rows[0]?.vector.length ?? 0;
     const centroid = new Float64Array(dim);
-    for (const s of sentences) for (let i = 0; i < dim; i++) centroid[i] += (s.vector[i] ?? 0) / sentences.length;
-    vectors = { model, centroid, byWork: new Map(rows.map((r) => [r.workId, centred(r.vector, centroid)])) };
+    for (const r of rows) for (let i = 0; i < dim; i++) centroid[i] += (r.vector[i] ?? 0) / rows.length;
+    const byWork = new Map<string, ReasonSentence[]>();
+    for (const r of rows) {
+      const s: ReasonSentence = { id: r.id, workId: r.workId, source: r.source as ReasonSource, text: r.text, vec: centred(r.vector, centroid) };
+      byWork.set(r.workId, [...(byWork.get(r.workId) ?? []), s]);
+    }
+    vectors = { model, centroid, byWork };
   }
   cache = { at: Date.now(), vectors };
   return vectors;
@@ -66,48 +87,36 @@ export function cosineF64(a: Float64Array, b: Float64Array): number {
   return na && nb ? dot / Math.sqrt(na * nb) : 0;
 }
 
-/** Unit-normalised mean of the given vectors; null when there are none. */
-export function meanVector(vs: Float64Array[]): Float64Array | null {
-  if (!vs.length) return null;
-  const m = new Float64Array(vs[0].length);
-  for (const v of vs) for (let i = 0; i < m.length; i++) m[i] += v[i];
-  let n = 0;
-  for (let i = 0; i < m.length; i++) n += m[i] * m[i];
-  n = Math.sqrt(n);
-  if (n) for (let i = 0; i < m.length; i++) m[i] /= n;
-  return m;
+export interface ReasonPair { seed: ReasonSentence; candidate: ReasonSentence; similarity: number }
+
+export interface ReasonMatch {
+  /** Feature R in [0, 1]: 0 below REASON_MIN_MATCH, 1 at REASON_FULL_MATCH. */
+  score: number;
+  /** The pair behind the score; null when no pair reaches REASON_MIN_MATCH (then score is 0). */
+  pair: ReasonPair | null;
 }
 
-/** The seeds' mean reason vector, or null when none of them has one. */
-export function seedReasonVector(vectors: ReasonVectors, seedWorkIds: string[]): Float64Array | null {
-  return meanVector(seedWorkIds.map((id) => vectors.byWork.get(id)).filter((v): v is Float64Array => !!v));
+/** R from the centred cosine of the closest pair, rescaled so REASON_MIN_MATCH is 0 and REASON_FULL_MATCH is 1. */
+export function reasonScoreOf(similarity: number): number {
+  return Math.min(1, Math.max(0, (similarity - REASON_MIN_MATCH) / (REASON_FULL_MATCH - REASON_MIN_MATCH)));
 }
 
-/** Feature R in [0, 1]: centred cosine to the seeds' mean, scaled so REASON_FULL_MATCH is 1. null when either side has no vector. */
-export function reasonScore(seedVec: Float64Array | null, vectors: ReasonVectors, candidateWorkId: string): number | null {
+/**
+ * The closest (seed-side sentence, candidate-side sentence) pair by centred cosine, and R from it.
+ * null when none of the seeds, or the candidate, has a stored sentence. Ties break by sentence ids.
+ */
+export function reasonMatch(vectors: ReasonVectors, seedWorkIds: string[], candidateWorkId: string): ReasonMatch | null {
   const cand = vectors.byWork.get(candidateWorkId);
-  if (!seedVec || !cand) return null;
-  return Math.min(1, Math.max(0, cosineF64(seedVec, cand) / REASON_FULL_MATCH));
-}
-
-export interface ReasonPair { seedWorkId: string; seedTitle: string; seedText: string; candidateText: string; similarity: number }
-
-/** The most similar (seed-side sentence, candidate-side sentence) pair among stored reason rows, by centred cosine. Ties break by text. */
-export async function closestReasonPair(db: Db, vectors: ReasonVectors, seedWorkIds: string[], candidateWorkId: string): Promise<ReasonPair | null> {
-  if (!seedWorkIds.length) return null;
-  const rows = await db.select({ workId: reasonEmbeddings.workId, text: reasonEmbeddings.text, vector: reasonEmbeddings.vector, title: works.title })
-    .from(reasonEmbeddings).innerJoin(works, eq(works.id, reasonEmbeddings.workId))
-    .where(and(eq(reasonEmbeddings.model, vectors.model), inArray(reasonEmbeddings.workId, [...seedWorkIds, candidateWorkId])));
-  const cand = rows.filter((r) => r.workId === candidateWorkId).map((r) => ({ ...r, v: centred(r.vector, vectors.centroid) }));
-  const seed = rows.filter((r) => r.workId !== candidateWorkId).map((r) => ({ ...r, v: centred(r.vector, vectors.centroid) }));
-  const key = (p: ReasonPair) => `${p.seedWorkId}\u0000${p.seedText}\u0000${p.candidateText}`;
+  const seeds = seedWorkIds.filter((id) => id !== candidateWorkId).flatMap((id) => vectors.byWork.get(id) ?? []);
+  if (!cand?.length || !seeds.length) return null;
   let best: ReasonPair | null = null;
-  for (const s of seed) {
+  for (const s of seeds) {
     for (const c of cand) {
-      const similarity = cosineF64(s.v, c.v);
-      const next = { seedWorkId: s.workId, seedTitle: s.title, seedText: s.text, candidateText: c.text, similarity };
-      if (!best || similarity > best.similarity + 1e-12 || (Math.abs(similarity - best.similarity) <= 1e-12 && key(next) < key(best))) best = next;
+      const similarity = cosineF64(s.vec, c.vec);
+      const tie = best && Math.abs(similarity - best.similarity) <= 1e-12 && `${s.id}\u0000${c.id}` < `${best.seed.id}\u0000${best.candidate.id}`;
+      if (!best || similarity > best.similarity + 1e-12 || tie) best = { seed: s, candidate: c, similarity };
     }
   }
-  return best;
+  const score = reasonScoreOf(best!.similarity);
+  return { score, pair: score > 0 ? best : null };
 }
