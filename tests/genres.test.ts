@@ -5,7 +5,7 @@ import { tagsFromGenres } from "../src/lib/recommendation/genre-tags";
 import { createTmdb } from "../src/lib/external/tmdb";
 import { createMusicBrainz, genresOf } from "../src/lib/external/musicbrainz";
 import { stamp, type ExternalWork } from "../src/lib/external/types";
-import { importExternalWorks, refreshExpiredWorks } from "../src/lib/services/external-works";
+import { importExternalWorks, refreshExpiredWorks, refreshMissingGenres } from "../src/lib/services/external-works";
 import { refreshInferredTags } from "../src/lib/services/inferred-tags";
 import { getWork, searchWorks } from "../src/lib/services/works";
 import { works, workTags } from "../src/lib/schema";
@@ -88,6 +88,34 @@ describe("genre labels as taste evidence", () => {
     expect(await refreshExpiredWorks({ db, providers: [tmdb], now: () => new Date("2027-04-01T00:00:00.000Z") })).toEqual({ refreshed: 1, failed: 0 });
     const [row] = await db.select().from(works).where(eq(works.externalId, "movie:7"));
     expect((await db.select().from(workTags).where(eq(workTags.workId, row.id))).map((t) => t.tagKey)).toEqual(["dark", "unsettling"]);
+  });
+});
+
+describe("refetching works saved before genres were kept", () => {
+  it("looks up only works of the asked media with no genres, before their cache expires, and retags them", async () => {
+    const db = await freshDb();
+    const old = work({ source: "TMDB", externalId: "movie:21", medium: "FILM" });
+    const kept = work({ source: "TMDB", externalId: "movie:22", medium: "FILM", genres: ["Comedy"] });
+    const album = work({ source: "MUSICBRAINZ", externalId: "aaaaaaaa-2222-3333-4444-555555555555", medium: "ALBUM" });
+    await importExternalWorks([old, kept, album], db);
+    const asked: string[] = [];
+    const tmdb = { source: "TMDB" as const, media: ["FILM" as const], search: async () => [], lookup: async (id: string) => { asked.push(id); return { ...old, genres: ["Horror"] }; } };
+
+    // the film's cache is fresh (NOW), the album is not asked for
+    expect(await refreshMissingGenres({ db, providers: [tmdb], media: ["FILM"], limit: 10, now: () => NOW })).toEqual({ refreshed: 1, failed: 0 });
+    expect(asked).toEqual(["movie:21"]);
+    const [row] = await db.select().from(works).where(eq(works.externalId, "movie:21"));
+    expect(row.genres).toEqual(["Horror"]);
+    expect((await db.select().from(workTags).where(eq(workTags.workId, row.id))).map((t) => t.tagKey).sort()).toEqual(["dark", "unsettling"]);
+    // nothing left to ask
+    expect(await refreshMissingGenres({ db, providers: [tmdb], media: ["FILM"], limit: 10, now: () => NOW })).toEqual({ refreshed: 0, failed: 0 });
+  });
+
+  it("counts a work its source no longer answers for and leaves it to the next run", async () => {
+    const db = await freshDb();
+    await importExternalWorks([work({ source: "TMDB", externalId: "movie:31", medium: "FILM" })], db);
+    const tmdb = { source: "TMDB" as const, media: ["FILM" as const], search: async () => [], lookup: async () => null };
+    expect(await refreshMissingGenres({ db, providers: [tmdb], media: ["FILM"], now: () => NOW })).toEqual({ refreshed: 0, failed: 1 });
   });
 });
 
