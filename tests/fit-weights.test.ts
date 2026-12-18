@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { DEFAULT_WEIGHTS, type FeatureKey } from "../src/lib/recommendation/weights";
-import { buildSamples, evaluate, fitLogistic, toWeights, versionFor, type RecEventRow } from "../src/lib/recommendation/fit";
+import { blendWeights, buildSamples, evaluate, fitLogistic, toWeights, versionFor, type RecEventRow } from "../src/lib/recommendation/fit";
 
 function mulberry32(seed: number) {
   return () => {
@@ -69,5 +69,14 @@ describe("fit weights", () => {
   });
   it("formats the version in Asia/Seoul", () => {
     expect(versionFor(new Date("2026-12-19T16:00:00Z"))).toBe("learned-v2-20261220");
+  });
+
+  it("blendWeights keeps every feature above zero and sums to one", () => {
+    const learned = { S: 1, W: 0, C: 0, R: 0, D: 0, N: 0 };
+    const w = blendWeights(learned, undefined, 0.5);
+    expect(w.S).toBeCloseTo(0.65, 6);
+    expect(w.D).toBeCloseTo(0.0375, 6);
+    expect(Object.values(w).reduce((a, b) => a + b, 0)).toBeCloseTo(1, 6);
+    expect(blendWeights(learned, undefined, 1)).toEqual(learned);
   });
 });

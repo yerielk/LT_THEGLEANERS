@@ -91,6 +91,15 @@ export function toWeights(fit: Fit): Weights {
   return Object.fromEntries(KEYS.map((k, j) => [k, pos[j] / sum])) as Weights;
 }
 
+/**
+ * Keeps every feature alive: a convex mix of the learned weights (share `alpha`) and the prior. With few positives the
+ * regression happily puts everything on one feature, which would drop diversity and discovery to zero.
+ */
+export function blendWeights(learned: Weights, prior: Weights = DEFAULT_WEIGHTS, alpha = 0.5): Weights {
+  const a = Math.min(1, Math.max(0, alpha));
+  return Object.fromEntries(KEYS.map((k) => [k, a * learned[k] + (1 - a) * prior[k]])) as Weights;
+}
+
 function predict(s: Sample, fit: Fit, st: ReturnType<typeof standardise>): number {
   let z = fit.intercept;
   for (const k of KEYS) z += fit.coef[k] * ((s.x[k] - st.mean[k]) / st.std[k]) + fit.missingCoef[k] * s.missing[k];

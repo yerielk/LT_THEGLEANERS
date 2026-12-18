@@ -5,7 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { and, gte, inArray } from "drizzle-orm";
 import { closeDb, getDb } from "../src/lib/db";
 import { recommendationEvents } from "../src/lib/schema";
-import { buildSamples, evaluate, fitLogistic, toWeights, versionFor, type RecEventRow } from "../src/lib/recommendation/fit";
+import { blendWeights, buildSamples, evaluate, fitLogistic, toWeights, versionFor, type RecEventRow } from "../src/lib/recommendation/fit";
 import { saveModel } from "../src/lib/recommendation/weights";
 import { loadEnv } from "./env";
 
@@ -47,7 +47,11 @@ const rows = exportDir
 
 const samples = buildSamples(rows);
 const fit = fitLogistic(samples);
-const weights = toWeights(fit);
+// --shrink is the learned share; the rest stays with the defaults so no feature is switched off
+const shrink = Number(flag("shrink") ?? 0.5);
+if (!(shrink >= 0 && shrink <= 1)) throw new Error(`--shrink must be between 0 and 1, got ${flag("shrink")}`);
+const learned = toWeights(fit);
+const weights = blendWeights(learned, undefined, shrink);
 const ev = evaluate(samples, fit);
 const version = flag("version") ?? versionFor(new Date());
 const f = (v: number) => v.toFixed(4);
@@ -55,7 +59,8 @@ const f = (v: number) => v.toFixed(4);
 console.log(`samples: ${ev.samples}, positives: ${ev.positives}`);
 console.log(`coefficients (standardised): ${Object.entries(fit.coef).map(([k, v]) => `${k} ${f(v)}`).join(", ")}, intercept ${f(fit.intercept)}`);
 console.log(`missing indicators: ${Object.entries(fit.missingCoef).map(([k, v]) => `${k} ${f(v)}`).join(", ")}`);
-console.log(`weights: ${Object.entries(weights).map(([k, v]) => `${k} ${f(v)}`).join(", ")}`);
+console.log(`learned weights: ${Object.entries(learned).map(([k, v]) => `${k} ${f(v)}`).join(", ")}`);
+console.log(`weights (learned share ${shrink}): ${Object.entries(weights).map(([k, v]) => `${k} ${f(v)}`).join(", ")}`);
 console.log(`log-loss: ${f(ev.logLoss)} (constant baseline ${f(ev.baselineLogLoss)}), AUC: ${ev.auc === null ? "n/a" : f(ev.auc)}`);
 
 const activate = activateRequested && ev.positives >= minPositives;
@@ -63,7 +68,7 @@ await saveModel(db, {
   version, weights,
   metrics: { logLoss: ev.logLoss, baselineLogLoss: ev.baselineLogLoss, auc: ev.auc },
   sampleCount: ev.samples,
-  note: `positives ${ev.positives}${exportDir ? `, export ${exportDir}` : ""}${sinceArg ? `, since ${sinceArg}` : ""}`,
+  note: `positives ${ev.positives}, learned share ${shrink}${exportDir ? `, export ${exportDir}` : ""}${sinceArg ? `, since ${sinceArg}` : ""}`,
   activate,
 });
 console.log(activate ? `saved and activated ${version}` : `saved ${version}`);

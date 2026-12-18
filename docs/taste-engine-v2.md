@@ -22,9 +22,9 @@
 
 ### `npm run weights:fit`
 
-`recommendation_events`에서 노출(`EXPOSED`)마다 샘플을 만들고, 24시간 안에 같은 사용자, 전시, 후보로 `ADDED`가 있으면 양성으로 본다. 표준화한 로지스틱 회귀를 맞추고 음수 계수는 0으로 둔 뒤 합이 1이 되게 정규화한다. 출력은 샘플 수와 양성 수, 표준화 계수, 가중치, 상수 기준선 대비 로그 손실과 AUC다.
+`recommendation_events`에서 노출(`EXPOSED`)마다 샘플을 만들고, 24시간 안에 같은 사용자, 전시, 후보로 `ADDED`가 있으면 양성으로 본다. 표준화한 로지스틱 회귀를 맞추고 음수 계수는 0으로 둔 뒤 합이 1이 되게 정규화한다. 그 결과를 기본 가중치와 섞어서(`--shrink`, 기본 0.5가 학습 쪽 비중) 어떤 항목도 0이 되지 않게 한다. 출력은 샘플 수와 양성 수, 표준화 계수, 가중치, 상수 기준선 대비 로그 손실과 AUC다.
 
-- 옵션: `--export-dir <dir>`(S3에서 받은 내보내기를 읽는다. 기본은 DB), `--since YYYY-MM-DD`, `--version <v>`(기본 `learned-v2-YYYYMMDD`, KST), `--min-positives <n>`(기본 30), `--activate`.
+- 옵션: `--export-dir <dir>`(S3에서 받은 내보내기를 읽는다. 기본은 DB), `--since YYYY-MM-DD`, `--version <v>`(기본 `learned-v2-YYYYMMDD`, KST), `--min-positives <n>`(기본 30), `--shrink <0-1>`(학습 가중치의 비중, 기본 0.5), `--activate`.
 - `--activate`는 양성 수가 `--min-positives` 이상일 때만 모델을 켠다. 모자라면 모델은 저장하되 `not activated: N positives < M`을 찍고 켜지 않는다. 처음에는 `--activate` 없이 돌려서 로그 손실이 기준선보다 낮은지, 가중치가 말이 되는지 보고 나서 켠다.
 - 끄려면 `update recommendation_models set active = false where active;`를 실행한다. 엔진은 60초 안에(프로세스 캐시) 기준 모델로 돌아간다.
 
