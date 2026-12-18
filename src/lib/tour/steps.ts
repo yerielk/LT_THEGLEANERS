@@ -6,7 +6,7 @@ export type TourStep = {
   touchText?: string;
   /** How long to wait for the target to appear before the step is skipped. Raise it for content that loads later. */
   waitMs?: number;
-  /** Scroll the target to this many pixels from the top, which leaves the middle of the screen to the explanation. */
+  /** If the page has to scroll, put the target this many pixels from the top, which leaves the middle to the explanation. */
   top?: number;
   /** Where there is room for the explanation beside the target, scroll it to mid-height instead of to `top`. */
   middle?: boolean;

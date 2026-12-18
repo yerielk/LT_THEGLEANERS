@@ -9,6 +9,10 @@ const DEFAULT_WAIT_MS = 600;
 const TRANSITION_LIMIT_MS = 3000; // never hold the tour back longer than this
 const HOLE_RADIUS = 10;
 const BOX_ROOM = 260; // height the explanation needs above or below its target
+const BOX_SIDE = 380; // width it needs beside it
+const HEADER_AIR = 16; // a target may sit this much closer to the header than where it is scrolled to
+const GLIDE_END_MS = 120; // the page has stood still this long: the scroll is over
+const MAX_GLIDES = 3; // a page still loading may move the target away again
 
 type Frame = { target: Rect; view: Size };
 
@@ -34,6 +38,12 @@ function around(els: HTMLElement[], viewHeight: number): DOMRect {
   const left = Math.min(...all.map((r) => r.left)), top = Math.min(...all.map((r) => r.top));
   const right = Math.max(...all.map((r) => r.right)), bottom = Math.max(...all.map((r) => r.bottom));
   return bottom - top + BOX_ROOM > viewHeight ? all[0] : new DOMRect(left, top, right - left, bottom - top);
+}
+
+/** True when the target can be explained where it is: all of it in view, with room for the box on some side. */
+function readable(r: DOMRect, view: Size, highest: number): boolean {
+  if (r.top < highest || r.bottom > view.height) return false;
+  return Math.max(r.top, view.height - r.bottom) >= BOX_ROOM || Math.max(r.left, view.width - r.right) >= BOX_SIDE;
 }
 
 /** The hole as a path with rounded corners, so the dimmed layer and the frame share one outline. */
@@ -114,6 +124,8 @@ export function SpotlightTour({ tourId, userId, steps, frame: iframe, justMade, 
     const began = performance.now();
     let missingSince = began;
     let held = !!step.after;
+    let glides = 0;
+    let glide: { y: number; since: number } | null = null;
     const tick = () => {
       if (held) {
         held = !find(step.after!).length && performance.now() - began < (step.waitMs ?? DEFAULT_WAIT_MS);
@@ -139,10 +151,21 @@ export function SpotlightTour({ tourId, userId, steps, frame: iframe, justMade, 
         // a target narrower than a third of the screen leaves room beside it
         const top = step.middle && r.width < view.width / 3 ? Math.max(step.top ?? 0, (view.height - r.height) / 2) : step.top;
         const want = top ?? (r.top < 0 || r.bottom > view.height ? Math.max(0, (view.height - r.height) / 2) : r.top);
-        if (!iframe && Math.abs(r.top - want) > 1) {
+        if (glide) {
+          // the explanation waits until the page has come to rest
+          if (window.scrollY !== glide.y) glide = { y: window.scrollY, since: performance.now() };
+          if (performance.now() - glide.since < GLIDE_END_MS) { raf = requestAnimationFrame(tick); return; }
+          glide = null;
+        }
+        if (!iframe && glides < MAX_GLIDES && Math.abs(r.top - want) > 1 && !readable(r, view, step.top === undefined ? 0 : step.top - HEADER_AIR)) {
+          glides++;
           scrollBefore.current ??= window.scrollY;
-          window.scrollBy({ top: r.top - want, behavior: "instant" });
-          r = around(els, view.height);
+          const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          window.scrollBy({ top: r.top - want, behavior: calm ? "instant" : "smooth" });
+          glide = { y: window.scrollY, since: performance.now() };
+          setFrame(null);
+          raf = requestAnimationFrame(tick);
+          return;
         }
         const now: Frame = { target: { left: r.left, top: r.top, width: r.width, height: r.height }, view };
         setFrame((old) => (sameFrame(old, now) ? old : now));
