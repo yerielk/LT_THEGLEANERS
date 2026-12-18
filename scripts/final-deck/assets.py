@@ -150,6 +150,19 @@ def screens():
     rc.save(os.path.join(OUT, "screen-receipt.png"))
 
 
+def captures():
+    """실제 배포 사이트(https://15-165-169-171.sslip.io)를 브라우저로 찍은 캡처를 목업 화면용으로 자른다."""
+    cap = os.path.join(OUT, "capture")
+    hm = Image.open(os.path.join(cap, "home-mobile.jpg")).convert("RGB")
+    rounded(hm.crop((0, 0, hm.width, 1330)), 40).save(os.path.join(OUT, "screen-phone-home.png"))
+    mc = Image.open(os.path.join(cap, "home-mobile-mcp.jpg")).convert("RGB")
+    rounded(mc.crop((0, 0, mc.width, 1330)), 40).save(os.path.join(OUT, "screen-phone-mcp.png"))
+    dc = Image.open(os.path.join(cap, "discover-desktop.jpg")).convert("RGB")
+    dc.crop((0, 0, int(dc.width * 0.91), dc.height)).save(os.path.join(OUT, "screen-discover.png"))
+    cr = Image.open(os.path.join(cap, "curations-receipt.jpg")).convert("RGB")
+    cr.save(os.path.join(OUT, "screen-curations.png"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fonts", required=True)
@@ -170,6 +183,7 @@ def main():
     qr(SITE_URL, "qr-site.png", "#1D1D1B")
     qr(SITE_URL, "qr-site-forest.png", "#1B4D3E")
     screens()
+    captures()
 
 
 if __name__ == "__main__":
