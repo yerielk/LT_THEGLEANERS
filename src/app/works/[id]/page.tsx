@@ -1,9 +1,11 @@
 import { Link } from "next-view-transitions";
 import { notFound } from "next/navigation";
 import { getWork } from "@/lib/services/works";
+import { getLineage } from "@/lib/services/lineage";
 import { reactionState } from "@/lib/services/library";
 import { webActor } from "@/lib/services/web-actor";
 import { recordUserEvent } from "@/lib/services/user-events";
+import { recordRecommendationClick } from "@/lib/services/recommendation-events";
 import { Reactions } from "@/components/Reactions";
 import { LectaError } from "@/lib/services/errors";
 import { MEDIUM_KO, MEDIUM_LABEL } from "@/components/WorkCover";
@@ -27,7 +29,7 @@ const LISTEN = [
   { name: "YouTube Music", url: (q: string) => `https://music.youtube.com/search?q=${encodeURIComponent(q)}` },
 ];
 
-export default async function WorkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; medium?: string; via?: string }> }) {
+export default async function WorkPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string; medium?: string; via?: string; ex?: string; mv?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   let w;
@@ -38,6 +40,7 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
     .innerJoin(exhibitions, eq(exhibitions.id, exhibitionItems.exhibitionId))
     .where(and(eq(exhibitionItems.workId, id), eq(exhibitions.visibility, "PUBLIC")))
     .orderBy(asc(exhibitions.number));
+  const lineage = await getLineage([id]);
   const query = typeof sp.q === "string" ? sp.q.slice(0, 80) : "";
   const requestedMedium = sp.medium;
   const requestedWorkMedium = MEDIA.find((candidate) => candidate === requestedMedium);
@@ -49,6 +52,9 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
   const actor = await webActor();
   // This page is dynamic with no loading.js, so <Link> prefetch never renders it: one render is one visit.
   await recordUserEvent(actor, { type: "WORK_VIEWED", targetType: "WORK", targetId: w.id, props: sp.via === "recommendation" ? { via: "recommendation" } : {} });
+  if (sp.via === "recommendation" && typeof sp.ex === "string" && typeof sp.mv === "string") {
+    await recordRecommendationClick(actor, { exhibitionId: sp.ex.slice(0, 64), workId: w.id, modelVersion: sp.mv.slice(0, 64) });
+  }
   const reactions = await reactionState("WORK", w.id, actor);
   const work = { id: w.id, title: w.title, originalTitle: w.originalTitle, creator: w.creator, medium: w.medium, releaseYear: w.releaseYear, coverTone: w.coverTone, artwork: w.artwork };
   return (
@@ -69,6 +75,7 @@ export default async function WorkPage({ params, searchParams }: { params: Promi
             <dt>Medium</dt><dd>{MEDIUM_KO[w.medium]}</dd>
             {w.genres.length > 0 && <><dt>Genre</dt><dd>{w.genres.map((g, i) => <span key={g}>{i ? ", " : ""}<Link className="linkish" href={`/discover?medium=${w.medium}&q=${encodeURIComponent(g)}`}>{g}</Link></span>)}<br /><span className="muted" style={{ fontSize: 12.5 }}>{w.source.name}에 적힌 장르예요.</span></dd></>}
             <dt>Taste</dt><dd>{w.tags.map((t, i) => <span key={t.key}>{i ? ", " : ""}<Link className="linkish" href={`/discover?medium=${w.medium}&tag=${encodeURIComponent(t.key)}`}>{tagLabel(t.key)}</Link></span>)}<br /><span className="muted" style={{ fontSize: 12.5 }}>{w.tags.every((t) => t.provenance === "HUMAN_CURATED") ? "Lecta 팀의 큐레이션 해석이에요." : "줄거리, 장르, 같은 창작자의 작품에서 자동으로 추정한 해석이에요."} 작품에 대한 사실이 아닙니다.</span></dd>
+            {lineage.length > 0 && <><dt>Lineage</dt><dd>{lineage.map((l, i) => <span key={l.workId}>{i ? ", " : ""}<Link className="linkish" href={`/works/${l.workId}`}>{l.title}</Link> ({l.relationLabel})</span>)}<br /><span className="muted" style={{ fontSize: 12.5 }}>Wikidata에 기록된 원작과 각색 관계예요.</span></dd></>}
             {w.medium === "TRACK" && w.album && <><dt>Album</dt><dd>{w.album}</dd></>}
             {(w.medium === "ALBUM" || w.medium === "TRACK") && <><dt>Listen</dt><dd>{LISTEN.map((service, i) => <span key={service.name}>{i ? ", " : ""}<a className="linkish" href={service.url(`${w.title} ${w.creator}`)} target="_blank" rel="noreferrer">{service.name}</a></span>)}<br /><span className="muted" style={{ fontSize: 12.5 }}>각 서비스의 검색 결과로 이동해요.</span></dd></>}
             <dt>Metadata</dt><dd>{w.source.name} ({w.metadataStatus}){w.source.url && <> / <a className="linkish" href={w.source.url} target="_blank" rel="noreferrer">원본 페이지 ↗</a></>}{w.source.attribution && <><br /><span className="muted" style={{ fontSize: 12.5 }}>{w.source.attribution}</span></>}</dd>
