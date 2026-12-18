@@ -1,26 +1,28 @@
 import { ImageResponse } from "next/og";
-import { Fragment, isValidElement, type ReactNode } from "react";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
+import { Fragment, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { getDb } from "../db";
 import { curationAssets } from "../schema";
 import { curationView } from "./view";
-import { coverFace, googleFont, type Font } from "./og";
+import { coverTheme } from "./cover-theme";
+import { googleFont, type Font } from "./og";
 import { SLIDE_RATIOS, slidePlan, type Slide, type SlideOptions } from "./slide-plan";
 import type { CurationDocument, CurationItem } from "./document";
 import type { ExhibitionView } from "../services/exhibitions";
 
 /**
- * The pictures "이미지로 공유" saves: the cover, a page per work (or one list of them all), and a closing picture with the
- * curation's address, drawn at Instagram feed (4:5), square, story (9:16) or blog (1200x630) size.
- * Hangul is set in IBM Plex Sans KR (gothic, as the link preview does); the cover title keeps the curation's own face.
+ * The pictures "이미지로 공유" saves, drawn after the reviewed mockup (lecta-improvements/share-export-v1): the Search
+ * cover (a quiet search field, the title typed in, a caret in the curation's colour), a page per work (big picture, or
+ * picture with the curator's note), one list of the works, and a closing page with the address.
+ * Titles: Hahmlet with Bagnard for Latin. Labels: DINish. Names: Karrik with Noto Sans KR.
+ * A story (9:16) keeps everything inside the part Instagram does not cover.
  */
 
 type Pic = { uri: string; w: number; h: number };
 
-/** A work's or the cover's picture as PNG with its size (Satori needs both), or null when it cannot be read. */
 async function picture(src: string | undefined | null, exhibitionId: string, max = 1100): Promise<Pic | null> {
   if (!src) return null;
   try {
@@ -46,232 +48,267 @@ async function picture(src: string | undefined | null, exhibitionId: string, max
   }
 }
 
-/** Fit a picture inside a box, keeping its shape. */
 function fit(p: Pic, boxW: number, boxH: number) {
   const s = Math.min(boxW / p.w, boxH / p.h);
-  return { width: Math.round(p.w * s), height: Math.round(p.h * s) };
+  return { width: Math.max(1, Math.round(p.w * s)), height: Math.max(1, Math.round(p.h * s)) };
+}
+
+const LOCAL_FONTS: { file: string; name: string; weight: 400 | 700 }[] = [
+  { file: "Bagnard.otf", name: "Bagnard", weight: 400 },
+  { file: "DINish-Regular.ttf", name: "DINish", weight: 400 },
+  { file: "DINish-Bold.ttf", name: "DINish", weight: 700 },
+  { file: "Karrik-Regular.ttf", name: "Karrik", weight: 400 },
+];
+let localFonts: Promise<Font[]> | null = null;
+function loadLocalFonts(): Promise<Font[]> {
+  localFonts ??= Promise.all(LOCAL_FONTS.map(async (f): Promise<Font | null> => {
+    try {
+      const buf = await readFile(path.join(process.cwd(), "public", "fonts", f.file));
+      return { name: f.name, data: buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer, weight: f.weight, style: "normal" };
+    } catch { return null; }
+  })).then((list) => list.filter((x): x is Font => !!x));
+  return localFonts!;
 }
 
 const plain = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/[#*_>`]/g, "").replace(/\s+/g, " ").trim();
 const clip = (s: string, n: number) => ([...s].length > n ? [...s].slice(0, n - 1).join("").trimEnd() + "…" : s);
 const two = (n: number) => String(n).padStart(2, "0");
-/** Korean counts about 1.7 Latin letters wide; used to size titles. */
 const width = (s: string) => [...s].reduce((sum, c) => sum + (/[ㄱ-힣]/.test(c) ? 1.7 : 1), 0);
 
 export function itemNote(item: CurationItem): string {
-  return clip(plain(item.reason || item.note || ""), 120);
+  return clip(plain(item.reason || item.note || ""), 110);
 }
+
+const TITLE = `"Bagnard", "Hahmlet"`;
+const DIN = `"DINish"`;
+const NAME = `"Karrik", "Noto Sans KR"`;
+const TEXT = `"Noto Sans KR"`;
 
 interface Ctx {
-  doc: CurationDocument; W: number; H: number; o: SlideOptions; pos: number; total: number; url: string;
-  ink: string; sub: string; bg: string; hair: string; titleFamily: string;
-  pad: number; top: number; bottom: number; wide: boolean;
+  doc: CurationDocument; o: SlideOptions; pos: number; total: number; url: string; accent: string;
+  W: number; H: number; /** the box everything sits in: the whole picture, or a story's safe part */ top: number; h: number;
+  fg: string; wk: string; hr: string; bg: string; pad: number; u: number; square: boolean; wide: boolean;
 }
 
-const MONO = `"IBM Plex Mono", "IBM Plex Sans KR"`;
-const SANS = `"IBM Plex Sans KR"`;
+/** u is 1% of the width, the mockup's cqw. */
+const din = (c: Ctx, size: number, color = c.wk): CSSProperties => ({ display: "flex", fontFamily: DIN, fontSize: size * c.u, letterSpacing: size * c.u * 0.16, textTransform: "uppercase", color });
+const at = (style: CSSProperties): CSSProperties => ({ position: "absolute", display: "flex", ...style });
+const bottomOf = (c: Ctx) => c.H - c.top - c.h;
 
-function label(c: Ctx, size = 22) {
-  return { display: "flex", fontFamily: MONO, fontSize: size, letterSpacing: 1, textTransform: "uppercase" as const, color: c.sub };
+function shell(c: Ctx, children: ReactNode) {
+  // Satori lays a fragment out as a box of its own, so its children go straight into the page
+  const kids = isValidElement<{ children?: ReactNode }>(children) && children.type === Fragment ? children.props.children : children;
+  return <div style={{ display: "flex", position: "relative", width: c.W, height: c.H, background: c.bg, color: c.fg }}>{kids}</div>;
+}
+
+function lens(c: Ctx, size: number) {
+  const s = size * c.u;
+  return (
+    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c.fg} strokeWidth={1.6} strokeLinecap="round">
+      <circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" />
+    </svg>
+  );
 }
 
 function head(c: Ctx) {
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-      <div style={label(c)}>Lecta</div>
-      <div style={{ ...label(c), maxWidth: c.W * 0.5, overflow: "hidden", whiteSpace: "nowrap" }}>{clip(c.doc.title, 28)}</div>
-      <div style={{ ...label(c), color: c.ink }}>{`${two(c.pos)} / ${two(c.total)}`}</div>
+    <div style={at({ left: c.pad, right: c.pad, top: c.top + (c.wide ? 4 : 6) * c.u, justifyContent: "space-between" })}>
+      <div style={din(c, c.wide ? 1.4 : 2.1)}>Lecta</div>
+      <div style={{ ...din(c, c.wide ? 1.4 : 2.1), maxWidth: c.W * 0.5, overflow: "hidden", whiteSpace: "nowrap" }}>{clip(c.doc.title, 30)}</div>
+      <div style={{ display: "flex", gap: 8 }}><div style={{ ...din(c, c.wide ? 1.4 : 2.1, c.fg), fontWeight: 700 }}>{two(c.pos)}</div><div style={din(c, c.wide ? 1.4 : 2.1)}>{`/ ${two(c.total)}`}</div></div>
     </div>
   );
 }
 
-function curatorLine(c: Ctx, size = 24) {
-  return c.doc.curator ? (
-    <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
-      <div style={label(c, size * 0.85)}>Curated by</div>
-      <div style={{ display: "flex", fontFamily: SANS, fontSize: size, color: c.ink }}>{c.doc.curator}</div>
-    </div>
-  ) : <div style={{ display: "flex" }} />;
-}
-
-function titleSize(title: string, base: number) {
-  const len = width(title);
-  return Math.round(base * (len <= 10 ? 1 : len <= 20 ? 0.76 : len <= 34 ? 0.56 : len <= 56 ? 0.42 : 0.33));
-}
-
-function frame(c: Ctx, children: ReactNode) {
-  // Satori lays a fragment out as a box of its own (a row), so its children are placed straight into the column
-  const kids = isValidElement<{ children?: ReactNode }>(children) && children.type === Fragment ? children.props.children : children;
+function curator(c: Ctx, bottom: number) {
+  if (!c.doc.curator) return null;
+  const k = c.wide ? 0.6 : 1;
   return (
-    <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", background: c.bg, color: c.ink, padding: `${c.top}px ${c.pad}px ${c.bottom}px` }}>
-      {kids}
+    <div style={at({ left: c.pad, bottom, alignItems: "baseline" })}>
+      <div style={{ ...din(c, 2.2 * k), marginRight: 1.6 * c.u * k }}>Curated by</div>
+      <div style={{ display: "flex", fontFamily: NAME, fontSize: 2.9 * c.u * k, color: c.fg }}>{c.doc.curator}</div>
     </div>
   );
 }
 
-function cover(c: Ctx, photo: Pic | null, thumb: Pic | null) {
-  const n = c.doc.items.length;
-  const count = `${n} ${n === 1 ? "work" : "works"}`;
-  const tags = (fg: string) => (
-    <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-      <div style={{ ...label(c), color: fg }}>Lecta</div><div style={{ ...label(c), color: fg }}>Curation</div><div style={{ ...label(c), color: fg }}>{count}</div>
+function titleFs(title: string) {
+  const len = width(title);
+  return len <= 4 ? 24 : len <= 14 ? 17 : len <= 24 ? 15 : len <= 40 ? 11 : 8.6;
+}
+
+/** The title as words, so lines break between words and the caret can sit after the last one. */
+function typed(c: Ctx, title: string, fs: number, withCaret: boolean) {
+  const words = title.split(/\s+/).filter(Boolean);
+  const px = fs * c.u;
+  return words.map((w, i) => (
+    <span key={i} style={{ display: "flex", marginRight: i < words.length - 1 ? px * 0.24 : 0 }}>
+      {w}
+      {withCaret && i === words.length - 1 ? <span style={{ display: "flex", width: Math.max(2, px * 0.05), height: px * 0.92, background: c.accent, marginLeft: px * 0.07, marginTop: px * 0.12 }} /> : null}
+    </span>
+  ));
+}
+
+function searchField(c: Ctx) {
+  return (
+    <div style={at({ left: c.pad, right: c.pad, top: c.top + c.pad, height: (c.wide ? 6 : 11) * c.u, borderBottom: `${Math.max(2, 0.3 * c.u)}px solid ${c.fg}`, alignItems: "center", gap: 2.4 * c.u })}>
+      {lens(c, c.wide ? 3 : 4.2)}<div style={din(c, c.wide ? 1.8 : 2.4)}>Lecta</div>
     </div>
   );
-  const base = c.wide ? 190 : c.W * 0.17;
-  const size = titleSize(c.doc.title, base);
-  const hangul = /[ㄱ-힣]/.test(c.doc.title);
+}
+
+function cover(c: Ctx, photo: Pic | null) {
+  const n = c.doc.items.length;
+  const fs = c.wide ? Math.min(9, titleFs(c.doc.title) * 0.6) : titleFs(c.doc.title);
+  const bottom = bottomOf(c);
+  const titleStyle: CSSProperties = { flexWrap: "wrap", fontFamily: TITLE, fontSize: fs * c.u, lineHeight: 1.14, letterSpacing: -0.04 * fs * c.u };
   if (photo) {
     const s = Math.max(c.W / photo.w, c.H / photo.h);
-    return (
-      <div style={{ display: "flex", width: "100%", height: "100%", position: "relative", background: "#111", color: "#fff" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo.uri} alt="" width={Math.round(photo.w * s)} height={Math.round(photo.h * s)} style={{ position: "absolute", left: Math.round((c.W - photo.w * s) / 2), top: Math.round((c.H - photo.h * s) / 2) }} />
-        <div style={{ position: "absolute", left: 0, top: 0, width: c.W, height: c.H, background: "rgba(10,10,10,.28)", display: "flex" }} />
-        <div style={{ position: "relative", display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", padding: `${c.top}px ${c.pad}px ${c.bottom}px` }}>
-          {tags("#fff")}
-          <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: size * 0.85, lineHeight: hangul ? 1.12 : 0.92, letterSpacing: -2, wordBreak: "keep-all" }}>{c.doc.title}</div>
-            {c.doc.curator ? <div style={{ ...label(c), color: "#fff" }}>{`Curated by ${c.doc.curator}`}</div> : null}
-          </div>
-        </div>
-      </div>
-    );
-  }
-  const t = thumb && fit(thumb, c.wide ? 110 : c.W * 0.2, c.wide ? 160 : c.W * 0.28);
-  return frame(c, <>
-    {tags(c.sub)}
-    <div style={{ display: "flex", flex: 1, alignItems: c.o.ratio === "9x16" ? "flex-end" : "center", paddingBottom: c.o.ratio === "9x16" ? c.W * 0.08 : 0 }}>
-      <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: size, lineHeight: hangul ? 1.12 : 0.9, letterSpacing: -2, wordBreak: "keep-all", color: c.ink }}>{c.doc.title}</div>
-    </div>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 32 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: c.W * 0.6 }}>
-        {c.doc.subtitle ? <div style={{ display: "flex", fontFamily: SANS, fontSize: c.wide ? 22 : 28, lineHeight: 1.4, color: c.ink }}>{clip(c.doc.subtitle, 80)}</div> : null}
-        {curatorLine(c)}
-      </div>
+    const lit: Ctx = { ...c, fg: "#ffffff", wk: "rgba(255,255,255,.82)", hr: "rgba(255,255,255,.4)" };
+    return shell(c, <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {thumb && t ? <img src={thumb.uri} alt="" width={t.width} height={t.height} /> : null}
+      <img src={photo.uri} alt="" width={Math.round(photo.w * s)} height={Math.round(photo.h * s)} style={{ position: "absolute", left: Math.round((c.W - photo.w * s) / 2), top: Math.round((c.H - photo.h * s) / 2) }} />
+      <div style={at({ left: 0, top: 0, width: c.W, height: c.H, background: "rgba(10,10,10,.26)" })} />
+      {searchField(lit)}
+      <div style={at({ left: c.pad, right: c.pad, bottom: bottom + c.pad + (c.wide ? 6 : 11) * c.u, color: "#fff", ...titleStyle })}>{typed(lit, c.doc.title, fs, true)}</div>
+      {curator(lit, bottom + c.pad)}
+    </>);
+  }
+  return shell(c, <>
+    {searchField(c)}
+    <div style={at({ left: c.pad, right: c.wide ? 30 * c.u : c.pad, top: c.top + (c.wide ? 16 : 26) * c.u, ...titleStyle })}>{typed(c, c.doc.title, fs, true)}</div>
+    <div style={at({ left: c.pad, right: c.pad, bottom: bottom + c.pad + (c.wide ? 4 : 6.5) * c.u, justifyContent: "space-between", borderTop: `1px solid ${c.hr}`, paddingTop: (c.wide ? 1.6 : 2.6) * c.u })}>
+      <div style={din(c, c.wide ? 1.4 : 2.2)}>Curation</div>
+      <div style={{ display: "flex", gap: 0.8 * c.u }}><div style={{ ...din(c, c.wide ? 1.4 : 2.2, c.fg), fontWeight: 700 }}>{String(n)}</div><div style={din(c, c.wide ? 1.4 : 2.2)}>{n === 1 ? "work" : "works"}</div></div>
     </div>
+    {curator(c, bottom + c.pad)}
   </>);
 }
 
-function workMeta(c: Ctx, item: CurationItem, index: number) {
-  return `${item.medium ? item.medium.toUpperCase() + " " : ""}${item.year}`.trim() || `${two(index + 1)} of ${two(c.doc.items.length)}`;
+function workLine(item: CurationItem, index: number) {
+  return `${two(index + 1)} / ${[item.medium, item.year].filter(Boolean).join(" ")}`;
 }
 
 function plate(c: Ctx, item: CurationItem, index: number, pic: Pic | null) {
-  const titleFs = c.wide ? 52 : c.W * 0.06;
+  const bottom = bottomOf(c);
+  const note = c.o.notes ? itemNote(item) : "";
   if (c.wide) {
-    const p = pic && fit(pic, c.W * 0.36, c.H - c.top - c.bottom - 60);
-    return frame(c, <>
+    const p = pic && fit(pic, c.W * 0.34, c.H - 20 * c.u);
+    return shell(c, <>
       {head(c)}
-      <div style={{ display: "flex", flex: 1, gap: 56, alignItems: "center", paddingTop: 24 }}>
-        <div style={{ display: "flex", width: c.W * 0.36, justifyContent: "center" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {pic && p ? <img src={pic.uri} alt="" width={p.width} height={p.height} /> : null}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 16 }}>
-          <div style={label(c)}>{`${two(index + 1)} / ${workMeta(c, item, index)}`}</div>
-          <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: titleFs, lineHeight: 1.05, wordBreak: "keep-all" }}>{clip(item.title, 60)}</div>
-          <div style={{ display: "flex", fontFamily: SANS, fontSize: 26, color: c.sub }}>{clip(item.creator, 60)}</div>
-          {c.o.layout === "note" && itemNote(item) ? <div style={{ display: "flex", fontFamily: SANS, fontSize: 26, lineHeight: 1.5, marginTop: 16 }}>{itemNote(item)}</div> : null}
-        </div>
+      <div style={at({ left: c.pad, top: 10 * c.u, width: c.W * 0.34, bottom: 5 * c.u, alignItems: "center", justifyContent: "center" })}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {pic && p ? <img src={pic.uri} alt="" width={p.width} height={p.height} style={{ boxShadow: "0 12px 30px rgba(0,0,0,.14)" }} /> : null}
+      </div>
+      <div style={at({ left: c.pad + c.W * 0.39, right: c.pad, top: 0, bottom: 0, flexDirection: "column", justifyContent: "center" })}>
+        <div style={din(c, 1.5)}>{workLine(item, index)}</div>
+        <div style={{ display: "flex", fontFamily: TITLE, fontSize: 4.6 * c.u, lineHeight: 1.1, marginTop: 1.6 * c.u }}>{clip(item.title, 60)}</div>
+        <div style={{ display: "flex", fontFamily: NAME, fontSize: 2 * c.u, color: c.wk, marginTop: 1.2 * c.u }}>{clip(item.creator, 60)}</div>
+        {note ? <div style={{ display: "flex", flexDirection: "column", marginTop: 3 * c.u }}><div style={{ display: "flex", width: 4 * c.u, height: 0.35 * c.u, background: c.accent, marginBottom: 2 * c.u }} /><div style={{ display: "flex", fontFamily: TITLE, fontSize: 2.4 * c.u, lineHeight: 1.5, wordBreak: "keep-all" }}>{note}</div></div> : null}
       </div>
     </>);
   }
-  const metaH = c.W * 0.25;
-  const p = pic && fit(pic, c.W - c.pad * 2, c.H - c.top - c.bottom - metaH - 90);
-  return frame(c, <>
+  const picTop = c.top + (c.square ? 12 : 13) * c.u;
+  const picBottom = bottom + (c.square ? 30 : 36) * c.u + (note ? 9 * c.u : 0);
+  const p = pic && fit(pic, c.W - 2 * c.pad, c.H - picTop - picBottom);
+  const tfs = c.square ? 5.4 : 6.4;
+  return shell(c, <>
     {head(c)}
-    <div style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 32, paddingBottom: 32 }}>
+    <div style={at({ left: c.pad, right: c.pad, top: picTop, bottom: picBottom, alignItems: "center", justifyContent: "center" })}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {pic && p ? <img src={pic.uri} alt="" width={p.width} height={p.height} /> : <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: titleFs * 1.6, color: c.sub }}>{clip(item.title, 30)}</div>}
+      {pic && p ? <img src={pic.uri} alt="" width={p.width} height={p.height} style={{ boxShadow: `0 ${1.2 * c.u}px ${3 * c.u}px rgba(0,0,0,.14)` }} /> : <div style={{ display: "flex", fontFamily: TITLE, fontSize: 9 * c.u, color: c.wk }}>{clip(item.title, 24)}</div>}
     </div>
-    <div style={{ display: "flex", flexDirection: "column", borderTop: `2px solid ${c.hair}`, paddingTop: 32, gap: 12 }}>
-      <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: titleFs, lineHeight: 1.05, wordBreak: "keep-all" }}>{clip(item.title, 60)}</div>
-      <div style={{ display: "flex", fontFamily: SANS, fontSize: c.W * 0.027, color: c.sub }}>{clip(item.creator, 60)}</div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12 }}>
-        <div style={label(c)}>{workMeta(c, item, index)}</div>
-        <div style={label(c)}>{`${two(index + 1)} of ${two(c.doc.items.length)}`}</div>
+    <div style={at({ left: c.pad, right: c.pad, bottom: bottom + c.pad, flexDirection: "column", borderTop: `1px solid ${c.hr}`, paddingTop: (c.square ? 2.6 : 3.2) * c.u })}>
+      <div style={{ display: "flex", fontFamily: TITLE, fontSize: tfs * c.u, lineHeight: 1.1 }}>{clip(item.title, 48)}</div>
+      <div style={{ display: "flex", marginTop: 1.4 * c.u, fontFamily: NAME, fontSize: 2.9 * c.u, lineHeight: 1.3, color: c.wk }}>{clip(item.creator, 60)}</div>
+      {note ? <div style={{ display: "flex", marginTop: 2.4 * c.u, fontFamily: TITLE, fontSize: 3.1 * c.u, lineHeight: 1.45, wordBreak: "keep-all" }}>{note}</div> : null}
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2.4 * c.u }}>
+        <div style={{ display: "flex", gap: 0.8 * c.u }}>{item.medium ? <div style={din(c, 2.1)}>{item.medium}</div> : null}<div style={{ ...din(c, 2.1, c.fg), fontWeight: 700 }}>{item.year}</div></div>
+        <div style={din(c, 2.1)}>{`${two(index + 1)} of ${two(c.doc.items.length)}`}</div>
       </div>
     </div>
   </>);
 }
 
 function note(c: Ctx, item: CurationItem, index: number, pic: Pic | null) {
-  if (c.wide) return plate(c, item, index, pic);
+  if (c.wide) return plate({ ...c, o: { ...c.o, notes: true } }, item, index, pic);
+  const bottom = bottomOf(c);
   const text = itemNote(item);
-  const picW = c.W * 0.38;
-  const p = pic && fit(pic, picW, c.H * 0.36);
-  return frame(c, <>
+  const p = pic && fit(pic, 36 * c.u, c.h * 0.42);
+  const qfs = c.square ? 4.4 : 4.9;
+  return shell(c, <>
     {head(c)}
-    <div style={{ display: "flex", gap: c.W * 0.05, marginTop: c.W * 0.07 }}>
-      <div style={{ display: "flex", width: picW }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {pic && p ? <img src={pic.uri} alt="" width={p.width} height={p.height} /> : null}
-      </div>
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 16 }}>
-        <div style={label(c)}>{`${two(index + 1)} / ${workMeta(c, item, index)}`}</div>
-        <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: c.W * 0.052, lineHeight: 1.08, wordBreak: "keep-all" }}>{clip(item.title, 50)}</div>
-        <div style={{ display: "flex", fontFamily: SANS, fontSize: c.W * 0.025, color: c.sub }}>{clip(item.creator, 50)}</div>
-      </div>
+    <div style={at({ left: c.pad, top: c.top + 15 * c.u, width: 36 * c.u })}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {pic && p ? <img src={pic.uri} alt="" width={p.width} height={p.height} /> : null}
     </div>
-    <div style={{ display: "flex", flex: 1, alignItems: "flex-end", paddingBottom: 48 }}>
-      {text ? <div style={{ display: "flex", fontFamily: SANS, fontSize: c.W * 0.046, lineHeight: 1.5, wordBreak: "keep-all" }}>{text}</div> : null}
+    <div style={at({ left: c.pad + 41 * c.u, right: c.pad, top: c.top + 15 * c.u, flexDirection: "column" })}>
+      <div style={din(c, 2.1)}>{workLine(item, index)}</div>
+      <div style={{ display: "flex", marginTop: 2 * c.u, fontFamily: TITLE, fontSize: 5.2 * c.u, lineHeight: 1.12 }}>{clip(item.title, 48)}</div>
+      <div style={{ display: "flex", marginTop: 1.4 * c.u, fontFamily: NAME, fontSize: 2.6 * c.u, lineHeight: 1.35, color: c.wk }}>{clip(item.creator, 60)}</div>
     </div>
-    {curatorLine(c)}
+    {text ? (
+      <div style={at({ left: c.pad, right: c.pad, bottom: bottom + c.pad + (c.square ? 5 : 8) * c.u, flexDirection: "column" })}>
+        <div style={{ display: "flex", width: 6 * c.u, height: 0.5 * c.u, background: c.accent, marginBottom: 4 * c.u }} />
+        <div style={{ display: "flex", fontFamily: TITLE, fontSize: qfs * c.u, lineHeight: 1.5, wordBreak: "keep-all", letterSpacing: -0.03 * qfs * c.u }}>{text}</div>
+      </div>
+    ) : null}
+    {curator(c, bottom + c.pad)}
   </>);
 }
 
 function list(c: Ctx, thumbs: (Pic | null)[]) {
-  const titleFs = c.wide ? 44 : c.W * 0.065;
-  const rowH = c.wide ? 76 : c.W * 0.15;
-  const room = c.H - c.top - c.bottom - (c.wide ? 160 : c.W * 0.42);
+  const bottom = bottomOf(c);
+  const k = c.wide ? 0.52 : 1;
+  const rowH = 17.8 * c.u * k;
+  const room = c.h - (c.wide ? 22 : 44) * c.u;
   const rows = Math.max(1, Math.floor(room / rowH));
   const items = c.doc.items.slice(0, rows);
   const more = c.doc.items.length - items.length;
-  return frame(c, <>
+  const tfs = c.wide ? 4.4 : 7;
+  return shell(c, <>
     {head(c)}
-    <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: titleFs, lineHeight: 1.05, marginTop: c.wide ? 24 : c.W * 0.06, wordBreak: "keep-all" }}>{clip(c.doc.title, 40)}</div>
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "flex-end", marginBottom: 32 }}>
+    <div style={at({ left: c.pad, right: c.pad, top: c.top + (c.wide ? 9 : 14) * c.u, flexWrap: "wrap", fontFamily: TITLE, fontSize: tfs * c.u, lineHeight: 1.14, letterSpacing: -0.04 * tfs * c.u })}>{typed(c, c.doc.title, tfs, false)}</div>
+    <div style={at({ left: c.pad, right: c.pad, bottom: bottom + c.pad + 6 * c.u * k, flexDirection: "column" })}>
       {items.map((item, i) => {
         const t = thumbs[i];
-        const f = t && fit(t, rowH * 0.62, rowH * 0.8);
+        const f = t && fit(t, 10 * c.u * k, 13 * c.u * k);
         return (
-          <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 28, height: rowH, borderTop: `2px solid ${c.hair}` }}>
-            <div style={{ ...label(c), width: 48 }}>{two(i + 1)}</div>
-            <div style={{ display: "flex", width: rowH * 0.62, justifyContent: "center" }}>
+          <div key={item.id} style={{ display: "flex", alignItems: "center", gap: 3 * c.u * k, padding: `${2.4 * c.u * k}px 0`, borderTop: `1px solid ${c.hr}` }}>
+            <div style={{ ...din(c, 2.2 * k), width: 7 * c.u * k }}>{two(i + 1)}</div>
+            <div style={{ display: "flex", width: 10 * c.u * k, height: 13 * c.u * k, alignItems: "center", justifyContent: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {t && f ? <img src={t.uri} alt="" width={f.width} height={f.height} /> : null}
             </div>
-            <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 4 }}>
-              <div style={{ display: "flex", fontFamily: SANS, fontSize: c.wide ? 22 : c.W * 0.03, fontWeight: 500 }}>{clip(item.title, 40)}</div>
-              <div style={{ display: "flex", fontFamily: SANS, fontSize: c.wide ? 18 : c.W * 0.022, color: c.sub }}>{clip(item.creator, 40)}</div>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+              <div style={{ display: "flex", fontFamily: NAME, fontSize: 3.4 * c.u * k, lineHeight: 1.25 }}>{clip(item.title, 40)}</div>
+              <div style={{ display: "flex", fontFamily: NAME, fontSize: 2.5 * c.u * k, color: c.wk, marginTop: 0.6 * c.u * k }}>{clip(item.creator, 40)}</div>
             </div>
-            <div style={label(c)}>{item.year}</div>
+            <div style={din(c, 2.1 * k)}>{item.year}</div>
           </div>
         );
       })}
-      {more > 0 ? <div style={{ ...label(c), paddingTop: 16, borderTop: `2px solid ${c.hair}` }}>{`+ ${more} more`}</div> : null}
+      {more > 0 ? <div style={{ ...din(c, 2.1 * k), paddingTop: 2.4 * c.u * k, borderTop: `1px solid ${c.hr}` }}>{`+ ${more} more`}</div> : null}
     </div>
-    {curatorLine(c)}
+    {curator(c, bottom + c.pad)}
   </>);
 }
 
 function end(c: Ctx) {
+  const bottom = bottomOf(c);
   const address = c.url.replace(/^https?:\/\//, "");
-  return frame(c, <>
+  const fs = c.wide ? 5 : 9;
+  const k = c.wide ? 0.6 : 1;
+  const t = c.top + c.h * (c.wide ? 0.24 : 0.32);
+  return shell(c, <>
     {head(c)}
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center", gap: c.wide ? 32 : 56 }}>
-      <div style={{ display: "flex", fontFamily: c.titleFamily, fontSize: c.wide ? 56 : c.W * 0.085, lineHeight: 1, letterSpacing: -1, wordBreak: "keep-all" }}>{clip(c.doc.title, 40)}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 16, borderBottom: `3px solid ${c.ink}`, paddingBottom: 24 }}>
-        <div style={{ display: "flex", fontFamily: SANS, fontSize: c.wide ? 26 : c.W * 0.034, fontWeight: 500 }}>Lecta에서 이어 보기</div>
-        <div style={{ ...label(c, c.wide ? 18 : 22), textTransform: "none" as const }}>{address}</div>
-      </div>
+    <div style={at({ left: c.pad, right: c.pad, top: t, flexWrap: "wrap", fontFamily: TITLE, fontSize: fs * c.u, lineHeight: 1.14, letterSpacing: -0.04 * fs * c.u })}>{typed(c, c.doc.title, fs, false)}</div>
+    <div style={at({ left: c.pad, right: c.pad, top: t + (c.wide ? 15 : 30) * c.u, alignItems: "center", gap: 2.4 * c.u * k, borderBottom: `${Math.max(2, 0.3 * c.u)}px solid ${c.fg}`, paddingBottom: 2.4 * c.u * k })}>
+      <svg width={4.2 * c.u * k} height={4.2 * c.u * k} viewBox="0 0 24 24" fill="none" stroke={c.fg} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      <div style={{ display: "flex", fontFamily: TEXT, fontWeight: 500, fontSize: 3.6 * c.u * k, whiteSpace: "nowrap" }}>Lecta에서 이어 보기</div>
     </div>
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-      <div style={{ display: "flex", fontFamily: `"DM Serif Display"`, fontSize: c.wide ? 40 : 56, color: c.ink }}>Lecta</div>
-      <div style={label(c)}>Link in bio</div>
-    </div>
+    <div style={{ ...din(c, 2.2 * k), position: "absolute", left: c.pad, right: c.pad, top: t + (c.wide ? 15 : 30) * c.u + 10 * c.u * k, textTransform: "none", letterSpacing: 0.06 * 2.2 * c.u * k }}>{clip(address, 60)}</div>
+    <div style={at({ left: c.pad, bottom: bottom + c.pad, fontFamily: DIN, fontSize: 5 * c.u * k, letterSpacing: 0.02 * 5 * c.u })}>Lecta</div>
+    <div style={{ ...din(c, 2.1 * k), position: "absolute", right: c.pad, bottom: bottom + c.pad }}>Link in bio</div>
   </>);
 }
 
@@ -281,23 +318,22 @@ export async function curationSlide(ex: ExhibitionView, o: SlideOptions, n: numb
   const slide: Slide | undefined = plan[n];
   if (!slide) return null;
   const { width: W, height: H } = SLIDE_RATIOS[o.ratio];
-  const wide = W > H;
   const story = o.ratio === "9x16";
   const dark = o.theme === "dark";
-  const pad = wide ? 56 : Math.round(W * 0.074);
+  const theme = coverTheme(ex.number, ex.items.map((i) => ({ palette: i.work.palette, coverTone: i.work.coverTone })));
   const c: Ctx = {
-    doc, W, H, o, pos: n + 1, total: plan.length, url,
-    ink: dark ? "#f2f1ed" : "#111111", sub: dark ? "#8f8d86" : "#6f6b64", bg: dark ? "#121212" : "#EDEDEB", hair: dark ? "#2e2d2b" : "#d6d3cd",
-    titleFamily: "", pad, top: story ? 250 : wide ? 44 : pad, bottom: story ? 340 : wide ? 44 : pad, wide,
+    doc, o, pos: n + 1, total: plan.length, url, accent: theme.hex,
+    W, H, top: story ? Math.round(H * 0.12) : 0, h: story ? Math.round(H * 0.7) : H,
+    fg: dark ? "#f2f1ed" : "#111111", wk: dark ? "#8f8d86" : "#8a8882", hr: dark ? "#2b2b2a" : "#e7e4df", bg: dark ? "#121212" : "#ffffff",
+    pad: (W > H ? 5 : 8) * (W / 100), u: W / 100, square: W === H, wide: W > H,
   };
 
-  const f = coverFace(doc);
-  c.titleFamily = `"${f.latin}", "${f.hangul}"`;
-
-  let body: React.ReactElement;
-  let text = `${doc.title}${doc.subtitle}${doc.curator}Lecta Curation Curated by works more Link in bio of 0123456789 / +…${url}`;
+  let body: ReactElement;
+  let text = `${doc.title}${doc.curator}LECTA Lecta Curation Curated by works work more Link in bio of 0123456789 / +…${url}`;
   if (slide.kind === "cover") {
-    body = cover(c, ...(await coverPictures(ex, doc)));
+    const cov = doc.coverPage;
+    const photo = cov?.style !== "type" && cov?.style !== "index" && cov?.style !== "contents" && cov?.image?.src ? await picture(cov.image.src, ex.id, 1400) : null;
+    body = cover(c, photo);
   } else if (slide.kind === "work") {
     const item = doc.items[slide.index];
     text += `${item.title}${item.creator}${item.year}${item.medium}${itemNote(item)}`;
@@ -312,16 +348,9 @@ export async function curationSlide(ex: ExhibitionView, o: SlideOptions, n: numb
   }
 
   text += text.toUpperCase();
-  const fonts = (await Promise.all([
-    googleFont(f.latin, f.latinWeight, text), googleFont(f.hangul, f.hangulWeight, text),
-    googleFont("IBM Plex Mono", 500, text), googleFont("IBM Plex Sans KR", 400, text), googleFont("IBM Plex Sans KR", 500, text),
-    slide.kind === "end" ? googleFont("DM Serif Display", 400, "Lecta") : Promise.resolve(null),
-  ])).filter((x): x is Font => !!x);
+  const fonts = [
+    ...(await loadLocalFonts()),
+    ...(await Promise.all([googleFont("Hahmlet", 400, text), googleFont("Noto Sans KR", 400, text), googleFont("Noto Sans KR", 500, text)])).filter((x): x is Font => !!x),
+  ];
   return new ImageResponse(body, { width: W, height: H, fonts: fonts.length ? fonts : undefined });
-}
-
-async function coverPictures(ex: ExhibitionView, doc: CurationDocument): Promise<[Pic | null, Pic | null]> {
-  const cov = doc.coverPage;
-  const photo = cov?.style !== "type" && cov?.style !== "index" && cov?.image?.src ? await picture(cov.image.src, ex.id, 1400) : null;
-  return [photo, photo ? null : await picture(doc.items[0]?.cover?.src, ex.id, 400)];
 }

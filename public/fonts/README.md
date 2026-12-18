@@ -19,3 +19,4 @@ All faces here are free under the SIL Open Font License 1.1 and are listed on us
 Montagu Slab, Instrument Serif, Space Mono, Syne, Archivo and Gowun Batang load from Google Fonts. Hangul gothic is Pretendard.
 
 Licence texts for the faces added from their own repositories are in `licenses/`.
+- The .ttf copies of DINish and Karrik are for the share pictures (Satori reads no woff2).

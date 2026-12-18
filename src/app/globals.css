@@ -1332,7 +1332,14 @@ a:hover .cr-paper, a:focus-visible .cr-paper, .curation-mag:hover .cr-paper { tr
 .share-opts button:active { color: #000; }
 .share-opts button.on { color: var(--ink); font-weight: 500; }
 .share-opts button.on small { color: var(--grey); }
-.share-images-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--hair); font-size: 13.5px; }
+.share-images-rows { display: flex; flex-direction: column; }
+.share-images-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: 12px 0; border-top: 1px solid var(--hair); font-size: 13.5px; }
+.share-opts-small { gap: 16px; }
+.share-opts-small button { min-width: 0; }
+.share-toggle { position: relative; flex: none; width: 36px; height: 22px; padding: 0; border-radius: 11px; background: #d9d6d0; transition: background .2s var(--ease); }
+.share-toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .2s var(--ease); }
+.share-toggle.on { background: var(--ink); }
+.share-toggle.on::after { left: 17px; }
 .share-images-row small { display: block; font-size: 12px; color: var(--grey); }
 .share-images-actions { display: flex; flex-direction: column; gap: var(--sp-1); margin-top: auto; text-align: center; }
 .btn-soft { background: var(--soft); color: var(--ink); }

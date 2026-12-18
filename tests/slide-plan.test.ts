@@ -17,6 +17,7 @@ describe("slidePlan", () => {
   it("makes one picture for the cover alone, and cover plus list for the list", () => {
     expect(slidePlan(5, { ...o, compose: "cover" }, true)).toEqual([{ kind: "cover" }]);
     expect(slidePlan(5, { ...o, compose: "list", link: false }, true).map((s) => s.kind)).toEqual(["cover", "index"]);
+    expect(slidePlan(5, { ...o, layout: "list" }, true).map((s) => s.kind)).toEqual(["cover", "index", "end"]);
   });
   it("reads its own query back and ignores unknown values", () => {
     const q = new URLSearchParams(slideQuery({ ...o, ratio: "9x16", theme: "dark", link: false }));
