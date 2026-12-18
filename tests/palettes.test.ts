@@ -27,5 +27,5 @@ describe("cover colour backfill", () => {
     const later = await extractPalettes(1000, { db, sample, now: new Date(NOW.getTime() + 31 * DAY), pauseMs: 0 });
     expect(later).toEqual({ checked: 2, sampled: 0, failed: 2 });
     expect(new Set(tried)).toEqual(unreadable);
-  });
+  }, 30_000); // writes a palette for every seeded cover; CI takes 4-5s, right at vitest's 5s default
 });

@@ -18,6 +18,10 @@ export const user = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   isEditorial: boolean("is_editorial").notNull().default(false),
+  /** Editor ID shown as @handle on My rooms and the account page. Lower-case letters, digits and _; unique. */
+  handle: text("handle").unique(),
+  /** One line about the editor, shown on the account page. */
+  bio: text("bio"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -308,12 +312,35 @@ export const works = pgTable("works", {
   palette: jsonb("palette").$type<{ hex: string; weight: number }[]>(),
   /** When scripts/extract-palettes.ts last failed to read the artwork. It skips the work for a while after. */
   paletteFailedAt: ts("palette_failed_at"),
+  /** Wikidata item (Q...) this work was matched to by scripts/link-wikidata.ts, and how: "external_id" | "title_year_creator". */
+  wikidataId: text("wikidata_id"),
+  wikidataMatchedBy: text("wikidata_matched_by"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 }, (t) => [
   uniqueIndex("works_external_uq").on(t.externalSource, t.externalId).where(sql`${t.externalId} IS NOT NULL`),
   index("works_medium_idx").on(t.medium),
   index("works_expires_idx").on(t.metadataExpiresAt),
+  index("works_wikidata_idx").on(t.wikidataId),
+]);
+
+/**
+ * Relations between works from an outside knowledge source (Wikidata, CC0). Stored once, in one direction:
+ * BASED_ON (derivative → original), SOUNDTRACK_OF (album → film or series). Lineage reads both directions.
+ */
+export const workLinks = pgTable("work_links", {
+  id: text("id").primaryKey(),
+  fromWorkId: text("from_work_id").notNull().references(() => works.id, { onDelete: "cascade" }),
+  toWorkId: text("to_work_id").notNull().references(() => works.id, { onDelete: "cascade" }),
+  relation: text("relation").notNull(),
+  source: text("source").notNull(),
+  sourceProperty: text("source_property").notNull(),
+  confidence: real("confidence").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("work_links_uq").on(t.fromWorkId, t.toWorkId, t.relation),
+  index("work_links_from_idx").on(t.fromWorkId),
+  index("work_links_to_idx").on(t.toWorkId),
 ]);
 
 export const workTags = pgTable("work_tags", {
@@ -390,8 +417,18 @@ export const collections = pgTable("collections", {
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   isDefault: boolean("is_default").notNull().default(false),
+  /** Starred folders (at most three per person) stay in the My rooms tab row; null when not starred. */
+  pinnedAt: ts("pinned_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [index("collections_user_idx").on(t.userId)]);
+
+/** A profile photo the person uploaded, cropped to a square in the browser. Stored like curation assets. */
+export const userAvatars = pgTable("user_avatars", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+  mime: text("mime").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
 
 export const collectionItems = pgTable("collection_items", {
   collectionId: text("collection_id").notNull().references(() => collections.id, { onDelete: "cascade" }),
@@ -443,6 +480,45 @@ export const tasteSignals = pgTable("taste_signals", {
   origin: signalOriginEnum("origin").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
+
+/**
+ * Embeddings of the reasons people wrote (curator notes of PUBLIC exhibitions, editorial one-line reasons).
+ * Filled by scripts/embed-reasons.ts; the request path only reads work_reason_vectors.
+ */
+export const reasonEmbeddings = pgTable("reason_embeddings", {
+  id: text("id").primaryKey(),
+  workId: text("work_id").notNull().references(() => works.id, { onDelete: "cascade" }),
+  exhibitionId: text("exhibition_id").notNull().references(() => exhibitions.id, { onDelete: "cascade" }),
+  /** EXHIBITION_NOTE | EDITORIAL_REASON */
+  source: text("source").notNull(),
+  /** exhibition_items.id the text came from */
+  sourceId: text("source_id").notNull(),
+  text: text("text").notNull(),
+  textHash: text("text_hash").notNull(),
+  model: text("model").notNull(),
+  vector: jsonb("vector").$type<number[]>().notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("reason_embeddings_uq").on(t.sourceId, t.model), index("reason_embeddings_work_idx").on(t.workId)]);
+
+/** One unit-length mean reason vector per work and model. */
+export const workReasonVectors = pgTable("work_reason_vectors", {
+  workId: text("work_id").notNull().references(() => works.id, { onDelete: "cascade" }),
+  model: text("model").notNull(),
+  vector: jsonb("vector").$type<number[]>().notNull(),
+  reasonCount: integer("reason_count").notNull(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.workId, t.model] })]);
+
+/** Score weights per algorithm version. At most one row is active; the engine falls back to the built-in baseline. */
+export const recommendationModels = pgTable("recommendation_models", {
+  version: text("version").primaryKey(),
+  weights: jsonb("weights").$type<Record<string, number>>().notNull(),
+  metrics: jsonb("metrics").$type<Record<string, number | null>>().notNull().default({}),
+  sampleCount: integer("sample_count").notNull().default(0),
+  active: boolean("active").notNull().default(false),
+  note: text("note"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("recommendation_models_active_uq").on(t.active).where(sql`${t.active} = true`)]);
 
 export const recommendationEvents = pgTable("recommendation_events", {
   id: text("id").primaryKey(),

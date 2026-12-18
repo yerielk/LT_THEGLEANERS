@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, newId, type Db } from "../db";
 import { collectionItems, collections, exhibitions, likes, works } from "../schema";
@@ -177,6 +177,33 @@ export async function renameShelf(id: string, input: unknown, actor: Actor, db: 
   return { id: row.id, name: row.name };
 }
 
+export const MAX_STARRED_SHELVES = 3;
+
+/**
+ * Stars or unstars a folder. Starred folders stay in the My rooms tab row; a fourth star replaces the oldest one.
+ * Returns every starred folder id afterwards, oldest first.
+ */
+export async function pinShelf(id: string, pinned: boolean, actor: Actor, db: Db = getDb()): Promise<{ id: string; pinned: boolean; starred: string[]; unstarred: string | null }> {
+  const userId = requireUser(actor);
+  const [folder] = await db.select().from(collections).where(and(eq(collections.id, id), eq(collections.userId, userId)));
+  if (!folder) throw new LectaError("VALIDATION_ERROR", "No such folder");
+  let unstarred: string | null = null;
+  if (pinned && !folder.pinnedAt) {
+    const starred = await db.select({ id: collections.id }).from(collections)
+      .where(and(eq(collections.userId, userId), isNotNull(collections.pinnedAt))).orderBy(asc(collections.pinnedAt));
+    if (starred.length >= MAX_STARRED_SHELVES) {
+      unstarred = starred[0].id;
+      await db.update(collections).set({ pinnedAt: null }).where(and(eq(collections.id, unstarred), eq(collections.userId, userId)));
+    }
+    await db.update(collections).set({ pinnedAt: new Date() }).where(and(eq(collections.id, id), eq(collections.userId, userId)));
+  } else if (!pinned && folder.pinnedAt) {
+    await db.update(collections).set({ pinnedAt: null }).where(and(eq(collections.id, id), eq(collections.userId, userId)));
+  }
+  const after = await db.select({ id: collections.id }).from(collections)
+    .where(and(eq(collections.userId, userId), isNotNull(collections.pinnedAt))).orderBy(asc(collections.pinnedAt));
+  return { id, pinned, starred: after.map((row) => row.id), unstarred };
+}
+
 /** What the buttons need for one thing: is it liked, is it saved, and how many people like it. */
 export async function reactionState(targetType: TargetType, targetId: string, actor: Actor, db: Db = getDb()) {
   const total = await likeCount(targetType, targetId, db);
@@ -203,7 +230,7 @@ export async function curationLikeCounts(ids: string[], db: Db = getDb()): Promi
 }
 
 export interface LibraryView {
-  shelves: { id: string; name: string; isDefault: boolean; works: WorkView[]; curations: ExhibitionView[] }[];
+  shelves: { id: string; name: string; isDefault: boolean; pinnedAt: string | null; lastAddedAt: string; works: WorkView[]; curations: ExhibitionView[] }[];
   liked: { works: WorkView[]; curations: ExhibitionView[] };
 }
 
@@ -229,7 +256,8 @@ export async function getLibrary(actor: Actor, db: Db = getDb()): Promise<Librar
   const shelves = [];
   for (const shelf of shelfRows) {
     const items = await db.select().from(collectionItems).where(eq(collectionItems.collectionId, shelf.id)).orderBy(desc(collectionItems.createdAt));
-    shelves.push({ id: shelf.id, name: shelf.name, isDefault: shelf.isDefault, ...(await resolve(items, actor, db)) });
+    const lastAddedAt = (items[0]?.createdAt ?? shelf.createdAt).toISOString();
+    shelves.push({ id: shelf.id, name: shelf.name, isDefault: shelf.isDefault, pinnedAt: shelf.pinnedAt?.toISOString() ?? null, lastAddedAt, ...(await resolve(items, actor, db)) });
   }
   const likedRows = await db.select().from(likes).where(eq(likes.userId, actor.userId)).orderBy(desc(likes.createdAt)).limit(60);
   return { shelves, liked: await resolve(likedRows, actor, db) };

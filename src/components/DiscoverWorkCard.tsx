@@ -28,7 +28,9 @@ export function DiscoverWorkCard({ work, detailHref, tagLabels, activeTag, react
 
   function rememberListPosition(event: React.MouseEvent<HTMLAnchorElement>) {
     event.stopPropagation();
-    try { sessionStorage.setItem(DISCOVER_SCROLL_KEY, JSON.stringify({ href: `${location.pathname}${location.search}`, top: window.scrollY, at: Date.now() })); } catch { /* browser storage may be unavailable */ }
+    // workId and offset let the list put this card back where it sat in the viewport, even if the layout above it shifted
+    const offset = cardRef.current?.getBoundingClientRect().top;
+    try { sessionStorage.setItem(DISCOVER_SCROLL_KEY, JSON.stringify({ href: `${location.pathname}${location.search}`, top: window.scrollY, workId: work.id, offset, at: Date.now() })); } catch { /* browser storage may be unavailable */ }
   }
 
   async function toggleLike() {
@@ -46,7 +48,7 @@ export function DiscoverWorkCard({ work, detailHref, tagLabels, activeTag, react
     finally { setBusy(false); }
   }
 
-  return <article ref={cardRef} className="tile" data-medium={work.medium}>
+  return <article ref={cardRef} className="tile" data-medium={work.medium} data-work-id={work.id}>
     <div className="tile-art">
       <div className="tile-cover" data-pointer-over={pointerOver} onPointerEnter={(event) => setPointerOver(event.pointerType === "mouse")} onMouseLeave={() => setPointerOver(false)}>
         <WorkImage work={work} vt={`work-${work.id}`} />

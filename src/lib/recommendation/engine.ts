@@ -1,17 +1,23 @@
 import { getDb, newId, type Db } from "../db";
 import { recommendationEvents } from "../schema";
 import { allWorks, type WorkView } from "../services/works";
+import { getLineage, type LineageItem } from "../services/lineage";
 import { getExhibition } from "../services/exhibitions";
 import type { Actor } from "../services/actor";
 import { LectaError } from "../services/errors";
 import { recommendationRequestSchema, zodMessage, type RecommendationRequest } from "../validators";
 import { extractTagsFromText, resolveReasons, normalize, tagLabel, TAG_BY_KEY } from "./tags";
 import type { Medium } from "../data/catalog";
+import { MEDIUM_KO } from "../media";
+import { loadActiveModel } from "./weights";
+import { loadReasonVectors, reasonMatch, type ReasonMatch, type ReasonSentence } from "./reason-vectors";
+import { josa } from "../korean";
 
 /**
- * coldstart-v1: Collection → Work recommendation that works with zero behavioural data.
+ * Collection → Work recommendation that works with zero behavioural data.
  *
- *   score = 0.35*S + 0.25*W + 0.20*C + 0.10*D + 0.10*N      (weights renormalised over available features)
+ *   score = sum(weight_k * feature_k) over the available features, weights from the active model (see weights.ts),
+ *   renormalised over the available features.
  *
  *   S  semantic/context similarity: mean of (a) cosine between candidate tag vector and the seed works'
  *      averaged tag vector and (b) TF-IDF cosine between candidate text and seed + exhibition text.
@@ -19,17 +25,24 @@ import type { Medium } from "../data/catalog";
  *      Missing when no reasons are given.
  *   C  collection theme fit: overlap between tags found in the exhibition title/description/curator notes and the
  *      candidate's tags. Missing when that text yields no tags.
+ *   R  reason similarity: centred cosine of the closest pair of stored sentences, one written about a seed and one
+ *      about the candidate, rescaled to [0, 1] (0 below the quoting threshold, so a non-zero R always has its quote).
+ *      Missing when no seed or the candidate has a stored sentence.
  *   D  diversity: 1 − max tag-cosine to works already picked in this result (greedy MMR); same-creator penalty.
  *   N  novelty: cross-medium bonus (candidate medium not among the seeds) and a penalty for repeating a seed creator.
  *
+ *   A candidate that Wikidata links to a seed (its original, adaptation, spin-off, soundtrack or the work it scores)
+ *   gets LINEAGE_BONUS × link confidence on top, and the link as its first reason.
+ *
+ *   Candidates with no relevance signal (S below RELEVANCE_MIN_S, W, C, R all 0 or missing, no link) are left out
+ *   whenever any candidate has one, so a result can be shorter than `limit`; when none has, everything competes and
+ *   `fallbackUsed` says so.
+ *
  * Deterministic: no randomness, ties broken by workId.
  */
-export const ALGORITHM_VERSION = "coldstart-v1";
-const MEDIUM_KO: Record<Medium, string> = { FILM: "영화", SERIES: "시리즈", BOOK: "책", ALBUM: "앨범", TRACK: "곡", PERFORMANCE: "공연", EXHIBITION: "전시" };
-const WEIGHTS = { S: 0.35, W: 0.25, C: 0.2, D: 0.1, N: 0.1 } as const;
 
 export interface Reason {
-  type: "shared_theme" | "why_match" | "curation_context" | "cross_medium";
+  type: "shared_theme" | "why_match" | "curation_context" | "cross_medium" | "why_echo" | "lineage";
   tag?: string;
   tagLabel?: string;
   evidenceWorkId?: string;
@@ -47,7 +60,7 @@ export interface Recommendation {
   coverTone: string | null;
   artwork: WorkView["artwork"];
   score: number;
-  scoreBreakdown: { semantic: number; why: number | null; theme: number | null; diversity: number; discovery: number };
+  scoreBreakdown: { semantic: number; why: number | null; theme: number | null; reason: number | null; diversity: number; discovery: number; lineage: number | null };
   matchedTags: string[];
   reasons: Reason[];
   provenance: "curated_metadata";
@@ -57,17 +70,41 @@ export interface Recommendation {
 
 export interface RecommendationResult {
   recommendations: Recommendation[];
+  /** Version of the active weight model; pass it back as `modelVersion` when adding a recommended work. */
+  modelVersion: string;
+  /** Same as modelVersion, kept for older clients. */
   algorithmVersion: string;
   fallbackUsed: boolean;
   excludedSeedIds: string[];
   seeds: { workId: string; title: string; medium: Medium }[];
   appliedReasons: { key: string; label: string; from: string }[];
   collectionTags: { key: string; label: string; from: string }[];
+  lineage: LineageItem[];
 }
 
 type Vec = Map<string, number>;
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
+/** Added to the score of a candidate Wikidata links to a seed, times the link's confidence. */
+const LINEAGE_BONUS = 0.3;
+/** Below this S (tag cosine and TF-IDF cosine averaged) a candidate shares nothing worth naming with the seeds. */
+const RELEVANCE_MIN_S = 0.05;
+const WHO: Record<ReasonSentence["source"], string> = { EDITORIAL_REASON: "편집팀이", EXHIBITION_NOTE: "다른 큐레이터가" };
+/** Cuts at the last space before `n` so no word is split; the ellipsis says it goes on. */
+const clipText = (t: string, n: number) => {
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${space > n / 2 ? cut.slice(0, space) : cut}…`;
+};
+/** Tag labels that are modifiers (아련한, 색감이 좋은) rather than nouns (가족, 오래 남는 여운) need a noun after them. */
+const isModifier = (label: string) => /(한|운|인|은|는)$/.test(label) && !/여운$/.test(label);
+const asNoun = (label: string) => (isModifier(label) ? `${label} 작품` : label);
+/** The user's phrase already is the label (여운 / 오래 남는 여운): repeating it would say nothing. */
+const sameWords = (phrase: string, label: string) => {
+  const a = normalize(phrase), b = normalize(label);
+  return a === b || a.includes(b) || b.includes(a);
+};
 
 function tagVec(w: WorkView): Vec {
   return new Map(w.tags.map((t) => [t.key, t.weight]));
@@ -107,6 +144,8 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   const parsed = recommendationRequestSchema.safeParse(input);
   if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
   const req = parsed.data;
+  const model = await loadActiveModel(db);
+  const WEIGHTS = model.weights;
 
   const catalog = await allWorks(db);
   const byId = new Map(catalog.map((w) => [w.id, w]));
@@ -128,6 +167,12 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   if (missing.length) throw new LectaError("WORK_NOT_FOUND", `Unknown seed work id(s): ${missing.join(", ")}`, false, { missing });
   const seeds = seedIds.map((id) => byId.get(id)!);
 
+  // what people wrote about the seeds and the candidates; null when nothing is embedded yet
+  const reasonVectors = await loadReasonVectors(db);
+  // works Wikidata links to a seed (never the seeds themselves), best link per work
+  const lineage = await getLineage(seedIds, db, { exclude: req.excludedWorkIds ?? [] });
+  const linkOf = new Map(lineage.map((l) => [l.workId, l]));
+
   // seed profile: average tag vector, and which seed carries each tag most strongly (for evidence)
   const seedVec: Vec = new Map();
   const tagEvidence = new Map<string, { work: WorkView; weight: number }>();
@@ -148,8 +193,9 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   const seedMedia = new Set(seeds.map((s) => s.medium));
   const seedCreators = new Set(seeds.map((s) => normalize(s.creator)));
   const seedTitles = new Set(seeds.map((s) => normalize(s.title)));
-  // exclude seeds, explicit exclusions, incomplete metadata and adaptations of a seed (same title in another medium)
-  let pool = catalog.filter((w) => !excluded.has(w.id) && w.metadataStatus !== "INCOMPLETE" && !seedTitles.has(normalize(w.title)));
+  // exclude seeds, explicit exclusions, incomplete metadata and same-title works in another medium unless Wikidata
+  // links them to a seed (then they are the adaptation or original the reader is after)
+  let pool = catalog.filter((w) => !excluded.has(w.id) && w.metadataStatus !== "INCOMPLETE" && (!seedTitles.has(normalize(w.title)) || linkOf.has(w.id)));
   if (req.targetMedium) pool = pool.filter((w) => w.medium === req.targetMedium);
   if (!pool.length) throw new LectaError("RECOMMENDATION_EMPTY", "No catalog works left to recommend for these filters.");
 
@@ -161,21 +207,23 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   const queryVec = tfidf([...seeds.flatMap((s) => docs.get(s.id)!), ...tokens(collectionText)], idf);
 
   // ── 3. base features ─────────────────────────────────────────────────────
-  interface Cand { w: WorkView; vec: Vec; S: number; W: number | null; C: number | null; N: number }
+  interface Cand { w: WorkView; vec: Vec; S: number; W: number | null; C: number | null; R: ReasonMatch | null; N: number; L: LineageItem | null }
   const cands: Cand[] = pool.map((w) => {
     const vec = tagVec(w);
     const S = 0.5 * cosine(vec, seedVec) + 0.5 * cosine(tfidf(docs.get(w.id)!, idf), queryVec);
     const W = whyTags.length ? whyTags.reduce((acc, t) => acc + (vec.get(t.key) ?? 0), 0) / whyTags.length : null;
     const C = collectionTags.length ? collectionTags.reduce((acc, t) => acc + (vec.get(t.key) ?? 0), 0) / collectionTags.length : null;
+    const R = reasonVectors ? reasonMatch(reasonVectors, seedIds, w.id) : null;
     let N = seedMedia.has(w.medium) ? 0.4 : 1;
     if (seedCreators.has(normalize(w.creator))) N -= 0.3;
-    return { w, vec, S, W, C, N: Math.max(0, N) };
+    return { w, vec, S, W, C, R, N: Math.max(0, N), L: linkOf.get(w.id) ?? null };
   });
 
   // ── 4. greedy MMR selection with renormalised weights ────────────────────
-  const picked: { c: Cand; D: number; score: number }[] = [];
-  const remaining = [...cands];
+  const related = cands.filter((c) => c.S >= RELEVANCE_MIN_S || (c.W ?? 0) > 0 || (c.C ?? 0) > 0 || (c.R?.score ?? 0) > 0 || c.L);
+  const remaining = related.length ? related : [...cands];
   const limit = Math.min(req.limit ?? 3, remaining.length);
+  const picked: { c: Cand; D: number; score: number }[] = [];
   while (picked.length < limit) {
     let best: { c: Cand; D: number; score: number } | null = null;
     for (const c of remaining) {
@@ -185,8 +233,10 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       const parts: [number, number][] = [[WEIGHTS.S, c.S], [WEIGHTS.D, D], [WEIGHTS.N, c.N]];
       if (c.W !== null) parts.push([WEIGHTS.W, c.W]);
       if (c.C !== null) parts.push([WEIGHTS.C, c.C]);
+      if (c.R !== null) parts.push([WEIGHTS.R, c.R.score]);
       const wsum = parts.reduce((a, [w]) => a + w, 0);
-      const score = parts.reduce((a, [w, v]) => a + w * v, 0) / wsum;
+      let score = parts.reduce((a, [w, v]) => a + w * v, 0) / wsum;
+      if (c.L) score = Math.min(1, score + LINEAGE_BONUS * c.L.confidence);
       if (!best || score > best.score + 1e-12 || (Math.abs(score - best.score) <= 1e-12 && c.w.id < best.c.w.id)) best = { c, D, score };
     }
     picked.push(best!);
@@ -194,8 +244,24 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   }
 
   // ── 5. explanations grounded in WorkTag rows and user input ──────────────
-  const recs: Recommendation[] = picked.map(({ c, D, score }) => {
+  const recs: Recommendation[] = [];
+  for (const { c, D, score } of picked) {
     const reasons: Reason[] = [];
+    // the Wikidata link to a seed: the adaptation, original, spin-off or soundtrack the reader may be after
+    if (c.L) {
+      reasons.push({ type: "lineage", evidenceWorkId: c.L.viaWorkId, evidenceWorkTitle: c.L.viaTitle, text: c.L.text });
+    }
+    // the sentence someone wrote about this work that most resembles a sentence written about a seed, with who wrote them
+    const pair = c.R?.pair;
+    if (pair) {
+      const seedTitle = byId.get(pair.seed.workId)?.title ?? "";
+      const mine = `"${clipText(pair.candidate.text, 60)}"`, theirs = `"${clipText(pair.seed.text, 60)}"`;
+      const seedSide = WHO[pair.seed.source] === WHO[pair.candidate.source] ? "" : `${WHO[pair.seed.source]} `;
+      reasons.push({
+        type: "why_echo", evidenceWorkId: pair.seed.workId, evidenceWorkTitle: seedTitle, evidenceText: pair.candidate.text,
+        text: `${WHO[pair.candidate.source]} 「${c.w.title}」에 남긴 ${mine}${josa(mine, "은/는")} ${seedSide}「${seedTitle}」에 남긴 ${theirs}${josa(theirs, "와/과")} 닮았다`,
+      });
+    }
     const shared = c.w.tags
       .filter((t) => seedVec.has(t.key))
       .map((t) => ({ key: t.key, contrib: t.weight * (seedVec.get(t.key) ?? 0) }))
@@ -204,25 +270,29 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       const ev = tagEvidence.get(s.key)!;
       reasons.push({
         type: "shared_theme", tag: s.key, tagLabel: tagLabel(s.key), evidenceWorkId: ev.work.id, evidenceWorkTitle: ev.work.title,
-        text: `「${ev.work.title}」에서 이어지는 ${tagLabel(s.key)}`,
+        text: isModifier(tagLabel(s.key)) ? `「${ev.work.title}」처럼 ${tagLabel(s.key)} 작품` : `「${ev.work.title}」에서 이어지는 ${tagLabel(s.key)}`,
       });
     }
     for (const t of whyTags) {
       if (c.vec.has(t.key) && reasons.filter((r) => r.type === "why_match").length < 1) {
-        reasons.push({ type: "why_match", tag: t.key, tagLabel: tagLabel(t.key), evidenceText: t.phrase, text: `좋아한 이유 "${t.phrase}"와 닮은 ${tagLabel(t.key)}` });
+        const label = tagLabel(t.key);
+        const text = sameWords(t.phrase, label) ? `좋아한 이유 "${t.phrase}" 그대로` : `좋아한 이유 "${t.phrase}"${josa(t.phrase, "와/과")} 닮은 ${asNoun(label)}`;
+        reasons.push({ type: "why_match", tag: t.key, tagLabel: label, evidenceText: t.phrase, text });
       }
     }
     for (const t of collectionTags) {
       if (c.vec.has(t.key) && !reasons.some((r) => r.tag === t.key)) {
-        reasons.push({ type: "curation_context", tag: t.key, tagLabel: tagLabel(t.key), evidenceText: t.phrase, text: `큐레이션 문구 "${t.phrase}"와 닿는 ${tagLabel(t.key)}` });
+        const label = tagLabel(t.key);
+        const text = sameWords(t.phrase, label) ? `큐레이션 문구 "${t.phrase}"에 닿는 작품` : `큐레이션 문구 "${t.phrase}"${josa(t.phrase, "와/과")} 닿는 ${asNoun(label)}`;
+        reasons.push({ type: "curation_context", tag: t.key, tagLabel: label, evidenceText: t.phrase, text });
         break;
       }
     }
     if (!seedMedia.has(c.w.medium)) {
-      reasons.push({ type: "cross_medium", text: `이 큐레이션에 아직 없는 ${MEDIUM_KO[c.w.medium]}` });
+      reasons.push({ type: "cross_medium", text: req.exhibitionId ? `이 큐레이션에 아직 없는 ${MEDIUM_KO[c.w.medium]}` : `고른 작품들에 없던 ${MEDIUM_KO[c.w.medium]}` });
     }
     const groundedReasons = reasons.filter((r) => r.type !== "cross_medium").length;
-    return {
+    recs.push({
       workId: c.w.id,
       title: c.w.title,
       creator: c.w.creator,
@@ -231,31 +301,36 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       coverTone: c.w.coverTone,
       artwork: c.w.artwork,
       score: round(score),
-      scoreBreakdown: { semantic: round(c.S), why: c.W === null ? null : round(c.W), theme: c.C === null ? null : round(c.C), diversity: round(D), discovery: round(c.N) },
+      scoreBreakdown: {
+        semantic: round(c.S), why: c.W === null ? null : round(c.W), theme: c.C === null ? null : round(c.C), reason: c.R === null ? null : round(c.R.score),
+        diversity: round(D), discovery: round(c.N), lineage: c.L ? round(c.L.confidence) : null,
+      },
       matchedTags: shared.map((s) => s.key),
       reasons,
       provenance: "curated_metadata",
       source: c.w.source.name,
       confidenceLabel: groundedReasons >= 2 && score >= 0.4 ? "editorially_matched" : "exploratory",
-    };
-  });
+    });
+  }
 
   const fallbackUsed = recs.length > 0 && recs.every((r) => r.matchedTags.length === 0);
 
   if (opts.log !== false && recs.length) {
     await db.insert(recommendationEvents).values(recs.map((r) => ({
       id: newId("rev"), userId: actor.userId, exhibitionId: req.exhibitionId ?? null, seedWorkIds: seedIds, candidateWorkId: r.workId,
-      score: r.score, scoreBreakdown: r.scoreBreakdown, modelVersion: ALGORITHM_VERSION, action: "EXPOSED" as const,
+      score: r.score, scoreBreakdown: r.scoreBreakdown, modelVersion: model.version, action: "EXPOSED" as const,
     })));
   }
 
   return {
     recommendations: recs,
-    algorithmVersion: ALGORITHM_VERSION,
+    modelVersion: model.version,
+    algorithmVersion: model.version,
     fallbackUsed,
     excludedSeedIds: [...excluded],
     seeds: seeds.map((s) => ({ workId: s.id, title: s.title, medium: s.medium })),
     appliedReasons: whyTags.map((t) => ({ key: t.key, label: tagLabel(t.key), from: t.phrase })),
     collectionTags: collectionTags.map((t) => ({ key: t.key, label: tagLabel(t.key), from: t.phrase })),
+    lineage: lineage.slice(0, 6),
   };
 }

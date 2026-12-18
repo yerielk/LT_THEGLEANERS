@@ -328,7 +328,7 @@ export async function addItem(id: string, input: unknown, actor: Actor, db: Db =
   const userId = requireWriter(actor);
   const row = await rowOrThrow(db, id);
   if (row.ownerId !== userId) throw new LectaError("FORBIDDEN", "Only the owner can add works to this exhibition.");
-  const { workId, curatorNote, fromRecommendation, score } = parsed.data;
+  const { workId, curatorNote, fromRecommendation, score, modelVersion } = parsed.data;
   await assertWorksExist(db, [workId]);
   const [dup] = await db.select({ id: exhibitionItems.id }).from(exhibitionItems).where(and(eq(exhibitionItems.exhibitionId, id), eq(exhibitionItems.workId, workId)));
   if (dup) throw new LectaError("CONFLICT", "This work is already in the exhibition.");
@@ -344,7 +344,7 @@ export async function addItem(id: string, input: unknown, actor: Actor, db: Db =
         .where(and(eq(exhibitionItems.exhibitionId, id), ne(exhibitionItems.workId, workId))).orderBy(asc(exhibitionItems.position));
       await tx.insert(recommendationEvents).values({
         id: newId("rev"), userId, exhibitionId: id, seedWorkIds: seeds.map((s) => s.workId), candidateWorkId: workId,
-        score: score ?? 0, scoreBreakdown: {}, modelVersion: "coldstart-v1", action: "ADDED",
+        score: score ?? 0, scoreBreakdown: {}, modelVersion: modelVersion ?? "unknown", action: "ADDED",
       });
       await tx.insert(tasteSignals).values({ id: newId("sig"), userId, workId, exhibitionId: id, signalType: "RECOMMENDATION_ADDED", origin: "USER_EXPLICIT" });
     }

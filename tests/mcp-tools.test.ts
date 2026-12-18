@@ -16,6 +16,8 @@ import { resolveWorkRequest } from "../src/lib/services/work-requests";
 import { createShelf, toggleSave } from "../src/lib/services/library";
 import { resetRateLimits } from "../src/lib/rate-limit";
 import { maxRequestYear } from "../src/lib/services/work-requests";
+import { replaceWikidataLinks } from "../src/lib/services/lineage";
+import { getDb } from "../src/lib/db";
 import { stamp, type ExternalProvider, type ExternalWork } from "../src/lib/external/types";
 
 const agent: Actor = { userId: DEMO_USER.id, kind: "agent", label: "agent (demo)" };
@@ -348,5 +350,33 @@ describe("MCP tools for shaping a curation and reading taste", () => {
     expect(ok(await call(client, "get_my_library")).untrustedText).toBeDefined();
     expect(ok(await call(client, "list_my_exhibitions")).untrustedText).toBeDefined();
     expect(ok(await call(client, "add_to_exhibition", { exhibitionId: id, workId: "w_film_burning", approvedByHuman: true })).untrustedText).toBeDefined();
+  });
+});
+
+describe("MCP lineage", () => {
+  const pachinko = () => replaceWikidataLinks([{ fromWorkId: "w_series_pachinko", toWorkId: "w_book_pachinko", relation: "BASED_ON", sourceProperty: "P144", confidence: 1 }], getDb());
+
+  it("lists get_work_lineage", async () => {
+    const { tools } = await (await connect(anon)).listTools();
+    expect(tools.map((t) => t.name)).toContain("get_work_lineage");
+  });
+
+  it("get_work_lineage returns the original with a lowercase medium", async () => {
+    await pachinko();
+    const r = await call(await connect(anon), "get_work_lineage", { workId: "w_series_pachinko" });
+    expect(r.isError).toBe(false);
+    expect(r.data.work_id).toBe("w_series_pachinko");
+    expect(r.data.lineage).toHaveLength(1);
+    expect(r.data.lineage[0]).toMatchObject({ work_id: "w_book_pachinko", medium: "book", kind: "original", via_work_id: "w_series_pachinko" });
+  });
+
+  it("recommend_for_exhibition carries lineage", async () => {
+    await pachinko();
+    const client = await connect(agent);
+    const made = await call(client, "create_exhibition_draft", { title: "파친코 저녁", workIds: ["w_series_pachinko", "w_film_burning"], approvedByHuman: true });
+    expect(made.isError, JSON.stringify(made.data)).toBe(false);
+    const r = await call(client, "recommend_for_exhibition", { exhibitionId: made.data.exhibitionId });
+    expect(r.isError).toBe(false);
+    expect(r.data.lineage[0].work_id).toBe("w_book_pachinko");
   });
 });
