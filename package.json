@@ -19,6 +19,7 @@
     "catalog:refresh": "tsx scripts/refresh-works.ts",
     "catalog:dedupe": "tsx scripts/dedupe-works.ts",
     "tags:backfill": "tsx scripts/backfill-tags.ts",
+    "weights:fit": "tsx scripts/fit-weights.ts",
     "palettes:extract": "tsx scripts/extract-palettes.ts",
     "ch:up": "docker compose --profile analytics up -d --wait clickhouse",
     "ch:load": "tsx scripts/clickhouse-load.ts",
