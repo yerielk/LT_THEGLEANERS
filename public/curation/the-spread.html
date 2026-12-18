@@ -128,6 +128,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wk-cv .cv{box-shadow:none}
 .wk-t>.tx+.tx{margin-top:.9em}
 .wk-t>:first-child{margin-top:0}
+/* longer writing runs in two fixed columns across 4 to 12: the row starts in the same place, only the count of
+   columns is set by length (one or two, never more) */
+.wk-t.two{grid-column:4/13;column-count:2;column-gap:48px;column-rule:1px solid var(--rule)}
+.wk-t.two>.tf,.wk-t.two>.pull{break-inside:avoid}
+.wk-t.two>.tx p{break-inside:auto}
 /* quote: the line takes the stage's place; head and reading row stay where they are */
 .k-quote{background:var(--field);color:var(--on-field);--rule:color-mix(in srgb,var(--on-field) 30%,transparent)}
 .k-quote>.rl,.k-quote>.rr,.k-quote>.pn,.k-quote .wm{color:var(--on-field)}
@@ -170,6 +175,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .wk-b{display:flex;flex-direction:column;gap:32px}
   .wk-side{order:3}
   #app .wk-t .tx p{text-align:left}
+  .wk-t.two{column-count:1}
   .arow{--cols:2!important}
   .pgs>.rl,.pgs>.rr{display:none}
 }
@@ -235,7 +241,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (q && qAt >= paras.length) out.push(q);
     while (f < figs.length) out.push(figs[f++]);
     var why = it.reason ? '<p class="wk-why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</p>' : '';
-    var txt = out.length ? '<div class="wk-t">' + out.join('') + '</div>' : '';
+    var txt = out.length ? '<div class="wk-t' + (paras.join('').length > 300 ? ' two' : '') + '">' + out.join('') + '</div>' : '';
     var small = it.scenes.length && it.cover.src ? '<a class="wk-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '96px', ch: '96px' }) + '</a>' : '';
     return '<div class="wk-b' + (why ? '' : ' solo') + '" data-r="up" data-d="120ms">' + why + txt + '<div class="wk-side">' + small + meta(it) + '</div></div>';
   }
