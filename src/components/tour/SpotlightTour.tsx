@@ -168,6 +168,8 @@ export function SpotlightTour({ tourId, userId, steps, frame: iframe, justMade, 
   useEffect(() => {
     if (!open) return;
     const before = document.activeElement as HTMLElement | null;
+    // give focus back only to keyboard users: after a click it would draw a focus ring around what was clicked
+    const byKeyboard = !!before?.matches(":focus-visible");
     const overlay = root.current;
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return;
@@ -193,7 +195,7 @@ export function SpotlightTour({ tourId, userId, steps, frame: iframe, justMade, 
       document.removeEventListener("keydown", onKey, true);
       overlay?.removeEventListener("wheel", hold);
       overlay?.removeEventListener("touchmove", hold);
-      before?.focus?.({ preventScroll: true });
+      if (byKeyboard) before?.focus({ preventScroll: true });
     };
   }, [open, close, next]);
 
