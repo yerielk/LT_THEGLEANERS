@@ -14,7 +14,7 @@ describe("custom cover (the author's own finished cover image)", () => {
   });
 
   it("falls back to the typographic card until an image is uploaded", () => {
-    expect(cardCover({ style: "custom", image: null })).toEqual({ style: "type", image: null });
+    expect(cardCover({ style: "custom", image: null })).toMatchObject({ style: "swatch", image: null });
   });
 
   it("leaves the photo cover unchanged", () => {
@@ -28,7 +28,7 @@ describe("photo shown alone on the card (plain)", () => {
     expect(cardCover({ style: "photo", plain: true, image: { src } })).toEqual({ style: "custom", image: src });
   });
   it("keeps the typographic card when there is no photo", () => {
-    expect(cardCover({ style: "photo", plain: true, image: null })).toEqual({ style: "type", image: null });
+    expect(cardCover({ style: "photo", plain: true, image: null })).toMatchObject({ style: "swatch", image: null });
   });
   it("is stored on the cover setting", () => {
     expect(coverPageSchema.parse({ style: "photo", plain: true, image: { src } }).plain).toBe(true);

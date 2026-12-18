@@ -28,7 +28,8 @@ export const COVER_STYLES = ["template", "editorial", "specimen", "typeset", "co
  * with no title or labels laid over it, on the cover page, the curation card and the link preview.
  * search sets the title as if typed into a search field, a caret blinking in the cover colour; swatch is a colour
  * reference card, a chip of the cover colour above a band with its code and the title. Both come in white or dark (mode),
- * in a colour recommended from the works unless the author typed a code (color).
+ * in a colour recommended from the works unless the author typed a code (color). Without a photo, the card outside is
+ * always one of these two, whatever the cover page is (see card-cover.ts).
  * "template" keeps the template's opening with no extra page. poster/field/vertical are older styles, shown as type or photo.
  */
 export const coverPageSchema = z.object({
@@ -44,6 +45,9 @@ export const coverPageSchema = z.object({
   mode: z.enum(["light", "dark"]).optional(),
   /** search and swatch: the cover colour as #RRGGBB. Unset, the first colour recommended from the works. */
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  /** The card outside (home, search, link preview) when there is no photo: always search or swatch. Unset, the cover
+   *  page's own when it is one of the two, otherwise one picked by the curation's number. */
+  outer: z.enum(["search", "swatch"]).optional(),
   palette: paletteSchema.nullable().default(null),
 });
 /**

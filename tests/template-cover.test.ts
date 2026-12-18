@@ -6,9 +6,19 @@ import { TITLE_STEPS, fitTitle } from "../src/lib/curation/title-fit";
 
 describe("search and swatch covers", () => {
   it("reads the template, mode and colour for the card", () => {
-    expect(cardCover({ style: "search" })).toEqual({ style: "search", image: null, mode: "light", color: null });
+    expect(cardCover({ style: "search" }, 2)).toEqual({ style: "search", image: null, mode: "light", color: null });
     expect(cardCover({ style: "swatch", mode: "dark", color: "#D84315" })).toEqual({ style: "swatch", image: null, mode: "dark", color: "#D84315" });
     expect(cardCover({ style: "swatch", color: "red" }).color).toBeNull();
+  });
+  it("shows search or swatch outside whenever there is no photo, whatever the cover page is", () => {
+    expect(cardCover(null, 3).style).toBe("search");
+    expect(cardCover(null, 4).style).toBe("swatch");
+    expect(cardCover({ style: "template" }, 1).style).toBe("search");
+    expect(cardCover({ style: "photo", image: null }, 2).style).toBe("swatch");
+    expect(cardCover({ style: "editorial" }, 2).style).toBe("swatch");
+    expect(cardCover({ style: "type", outer: "search" }, 2).style).toBe("search");
+    expect(cardCover({ style: "swatch", outer: "search" }, 1).style).toBe("swatch");
+    expect(cardCover({ style: "typeset", image: { src: "/x" } }).style).toBe("photo");
   });
   it("never shows an uploaded photo on a type only cover", () => {
     expect(cardCover({ style: "search", plain: true, image: { src: "/api/curation-assets/a" } }).style).toBe("search");

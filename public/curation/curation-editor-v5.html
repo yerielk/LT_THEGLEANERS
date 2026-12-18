@@ -282,6 +282,41 @@ select.ul{appearance:none;-webkit-appearance:none;background:transparent url("da
 .chex span{padding:0 2px 0 12px;color:var(--mute)}
 .chex input{flex:1;min-width:0;height:100%;border:0;background:none;font-family:inherit;font-size:14px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;outline:0}
 .chex:focus-within{outline:2px solid var(--ink,#111);outline-offset:2px}
+/* the outside card preview: the same card as on the site (globals.css .cc-search / .cc-swatch) */
+.outer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line,#e7e4df)}
+.outer-pv{width:200px;margin:12px 0 4px}
+.outer-pv .cs-ttl{margin:0}
+.cs-card { --pad: 8cqw; position: relative; display: block; width: 100%; aspect-ratio: 1; container-type: inline-size; overflow: hidden; padding: 0; background: var(--cs-bg); color: var(--cs-fg); font-family: "Pretendard Variable", Pretendard, sans-serif; }
+.cs-card.cs-light { --cs-bg: #fff; --cs-fg: #111; --cs-wk: #8a8882; --cs-hair: #e7e4df; box-shadow: inset 0 0 0 1px var(--cs-hair); }
+.cs-card.cs-dark { --cs-bg: #121212; --cs-fg: #f2f1ed; --cs-wk: #8f8d86; --cs-hair: #2b2b2a; }
+.cs-card .cs-box { position: absolute; left: var(--pad); right: var(--pad); overflow: hidden; }
+.cs-card .cs-ttl { display: block; font: 440 var(--fs)/1.14 "Hahmlet", "Pretendard Variable", Pretendard, serif; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.cs-card .cs-ttl .lat { font-family: "Bagnard", serif; font-size: 1.06em; letter-spacing: -.015em; }
+.cs-card .cs-cur { position: absolute; left: var(--pad); bottom: var(--pad); margin: 0; font: 450 2.9cqw/1.2 "Pretendard Variable", Pretendard, sans-serif; white-space: nowrap; overflow: hidden; max-width: 60cqw; text-overflow: ellipsis; }
+.cs-card .cs-cur .lat { font-family: "Karrik", sans-serif; font-size: 1.05em; }
+.cs-card .cs-cb { margin-right: 1.6cqw; font: 400 2.2cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-search .cs-field { position: absolute; left: var(--pad); right: var(--pad); top: var(--pad); height: 11cqw; display: flex; align-items: center; gap: 2.4cqw; border-bottom: .3cqw solid var(--cs-fg); }
+.cc-search .cs-field svg { flex: none; width: 4.2cqw; height: 4.2cqw; }
+.cc-search .cs-q { flex: 1; font: 400 2.4cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-search .cs-k { font: 400 2.2cqw/1 "DINish", sans-serif; color: var(--cs-wk); }
+.cc-search .cs-box { top: 26cqw; bottom: calc(var(--pad) + 13cqw); }
+.cc-search .cs-caret { display: inline-block; width: .05em; height: .92em; margin-left: .07em; vertical-align: -.12em; background: var(--c); animation: cs-blink 1.1s steps(1) infinite; }
+@keyframes cs-blink { 50% { opacity: 0; } }
+.cc-search .cs-res { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(var(--pad) + 6.5cqw); margin: 0; display: flex; justify-content: space-between; padding-top: 2.6cqw; border-top: 1px solid var(--cs-hair); font: 400 2.2cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-search .cs-res b { font-weight: 700; color: var(--cs-fg); }
+.cc-swatch .cs-chip { position: absolute; left: 0; right: 0; top: 0; height: 50%; background: var(--c); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+.cc-swatch.cs-light .cs-chip { left: 3.2cqw; right: 3.2cqw; top: 3.2cqw; }
+.cc-swatch .cs-code { position: absolute; left: var(--pad); top: calc(50% + 4.4cqw); margin: 0; font: 700 2.5cqw/1 "DINish", sans-serif; letter-spacing: .12em; }
+.cc-swatch .cs-code span { margin-left: 1.8cqw; font-weight: 400; letter-spacing: .06em; color: var(--cs-wk); }
+.cc-swatch .cs-box { top: calc(50% + 10.5cqw); bottom: calc(var(--pad) + 5.5cqw); }
+.cc-swatch.cs-light .cs-code { top: calc(50% + 7.4cqw); }
+.cc-swatch.cs-light .cs-box { top: calc(50% + 13.5cqw); }
+.cc-swatch .cs-n { position: absolute; right: var(--pad); bottom: var(--pad); margin: 0; font: 400 2.2cqw/1 "DINish", sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cs-wk); }
+.cc-swatch:hover .cs-chip { transform: translateY(-1.5cqw); }
+@media (prefers-reduced-motion: reduce) { .cc-search .cs-caret { animation: none; } .cs-card :is(.cs-ttl, .cs-chip) { transition: none; } }
+.cs-card .cs-ttl { margin: 0; color: inherit; text-transform: none; }
+.cs-card.cc-search:hover .cs-ttl { transform: translateY(-1.5cqw); }
+
 .ccs{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:12.5px;color:var(--mute)}
 .ccs .cc{display:flex;align-items:center;gap:8px;padding:6px 0}
 .ccs i{width:16px;height:16px;flex:none;outline:1px solid rgba(20,23,28,.12);outline-offset:-1px}
@@ -576,7 +611,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
       typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
-      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, plain: S.coverPage.image && S.coverPage.plain ? true : undefined, mode: S.coverPage.mode === 'dark' ? 'dark' : undefined, color: /^#[0-9a-fA-F]{6}$/.test(S.coverPage.color || '') ? S.coverPage.color.toUpperCase() : undefined, palette: S.coverPage.palette || null } : null,
+      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, plain: S.coverPage.image && S.coverPage.plain ? true : undefined, mode: S.coverPage.mode === 'dark' ? 'dark' : undefined, color: /^#[0-9a-fA-F]{6}$/.test(S.coverPage.color || '') ? S.coverPage.color.toUpperCase() : undefined, outer: S.coverPage.outer === 'search' || S.coverPage.outer === 'swatch' ? S.coverPage.outer : undefined, palette: S.coverPage.palette || null } : null,
       card: cardOut(), number: window.LECTA_NUMBER || 0, page: S.page && (S.page.tone || S.page.face) ? { tone: S.page.tone || undefined, face: S.page.face || undefined } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
@@ -889,13 +924,68 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       '<label class="chex"><i style="background:' + esc(pick || '#fff') + '"></i><span>#</span><input type="text" inputmode="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="컬러 코드" placeholder="455A64" value="' + esc(pick.replace('#', '').toUpperCase()) + '" data-chex></label></div>' +
       '<p class="hint" data-chex-hint>' + (name ? (exact ? esc(name.name) + '예요.' : '가장 가까운 Material 색은 ' + esc(name.name) + ' (' + esc(name.hex) + ')예요.') : '') + ' 컬러 코드를 직접 넣으면 그 색이 그대로 들어가요.' + (cp.color ? ' <button class="tx lnk" type="button" data-act="ccolor" data-v="">추천 색으로 되돌리기</button>' : '') + '</p>';
   }
+  /* The card outside (home, search, link preview). With no photo it is always the search or the swatch cover: the
+     cover page's own when it is one of the two, otherwise the author's pick here (outer), otherwise one by number. */
+  function defaultTemplate() { return Math.abs((window.LECTA_NUMBER || 0) | 0) % 2 ? 'search' : 'swatch'; }
+  function outerKind() { var st = coverStyle(), cp = S.coverPage || {}; return st === 'search' || st === 'swatch' ? st : (cp.outer === 'search' || cp.outer === 'swatch' ? cp.outer : defaultTemplate()); }
+  function photoOutside() { var cp = S.coverPage || {}, st = coverStyle(); return !!(cp.image && cp.image.src) && ['type', 'index', 'search', 'swatch'].indexOf(st) < 0; }
+  function outerRows() {
+    var st = coverStyle(), inner = st === 'search' || st === 'swatch';
+    var head = '<div class="outer"><span class="cap" id="lab-out">Outside card</span><p class="hint">홈과 검색에서 보이는 카드예요. ' +
+      (photoOutside() ? '지금은 올린 사진이 들어가요. 사진을 지우면 아래 카드로 보여요.' : (inner ? '표지와 같은 모양으로 보여요.' : '사진을 올리지 않으면 검색창이나 컬러칩 중 하나로 보여요.')) + '</p>' +
+      '<div class="outer-pv" aria-hidden="true">' + outerCardHtml() + '</div>';
+    var shape = inner ? '' : segRow('형태', 'outer', [['search', '검색창'], ['swatch', '컬러칩']], outerKind()).replace(/data-act="card"/g, 'data-act="couter"');
+    return head + shape + coverTplRow() + '</div>';
+  }
+  var TSTEPS = { search: [24, 20, 17, 14.5, 12.5, 11, 9.6, 8.4, 7.4], swatch: [15, 13, 11.2, 9.8, 8.6, 7.6, 6.8, 6, 5.4] };
+  function mixLat(t) { return String(t).split(/([A-Za-z0-9][A-Za-z0-9 .,'’&:()\-]*[A-Za-z0-9.)]|[A-Za-z0-9])/).map(function (x, i) { return i % 2 ? '<span class="lat">' + esc(x) + '</span>' : esc(x); }).join(''); }
+  function caretFor(hex, dark) {
+    var P = window.LectaPalette, n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255], y = P && P.luminance ? P.luminance(c) : 0.2;
+    var to = function (t, k) { return 'rgb(' + c.map(function (v) { return Math.round(v + (t - v) * k); }).join(',') + ')'; };
+    return dark && y < 0.12 ? to(255, 0.55) : (!dark && y > 0.6 ? to(0, 0.45) : hex);
+  }
+  function outerCardHtml() {
+    loadCardFonts();
+    var cp = S.coverPage || {}, kind = outerKind(), mode = cp.mode === 'dark' ? 'dark' : 'light', recs = S.coverRecs || [];
+    var color = /^#[0-9a-fA-F]{6}$/.test(cp.color || '') ? cp.color.toUpperCase() : (recs[0] ? recs[0].hex : '#455A64');
+    var n = S.works.length, tt = S.title || 'Untitled', count = n + (n === 1 ? ' work' : ' works');
+    var cur = S.curator ? '<p class="cs-cur"><span class="cs-cb">Curated by</span>' + mixLat(S.curator) + '</p>' : '';
+    if (kind === 'search') return '<div class="cs-card cc-search cs-' + mode + '" style="--c:' + caretFor(color, mode === 'dark') + '"><div class="cs-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="cs-q">Lecta</span><span class="cs-k">↵</span></div>' +
+      '<div class="cs-box"><p class="cs-ttl" data-steps="search">' + mixLat(tt) + '<span class="cs-caret"></span></p></div><p class="cs-res"><span>Curation</span><span><b>' + n + '</b> ' + (n === 1 ? 'work' : 'works') + '</span></p>' + cur + '</div>';
+    var P = window.LectaPalette, name = P ? P.materialName(color) : '';
+    return '<div class="cs-card cc-swatch cs-' + mode + '" style="--c:' + esc(color) + '"><span class="cs-chip"></span><p class="cs-code">LECTA ' + esc(color.slice(1)) + (name ? '<span>' + esc(name) + '</span>' : '') + '</p>' +
+      '<div class="cs-box"><p class="cs-ttl" data-steps="swatch">' + mixLat(tt) + '</p></div>' + cur + '<p class="cs-n">' + count + '</p></div>';
+  }
+  /* the largest step at which the title fits, at most two lines per two words (as on the site and the cover page) */
+  function fitOuter() {
+    document.querySelectorAll('.outer-pv .cs-ttl').forEach(function (el) {
+      var box = el.parentNode, steps = TSTEPS[el.getAttribute('data-steps')]; if (!box.clientWidth) return;
+      var words = (el.textContent || '').trim().split(/\s+/).length, maxLines = Math.max(2, Math.ceil(words / 2));
+      for (var k = 0; k < steps.length; k++) {
+        el.style.setProperty('--fs', steps[k] + 'cqw');
+        var ok = el.scrollHeight <= box.clientHeight + 1 && el.scrollWidth <= box.clientWidth + 1;
+        if (ok && k < steps.length - 1 && Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)) > maxLines) ok = false;
+        if (ok) return;
+      }
+    });
+  }
+  var cardFonts = false;
+  function loadCardFonts() {
+    if (cardFonts) return; cardFonts = true;
+    var ff = function (fam, file, w, fmt) { return "@font-face{font-family:'" + fam + "';src:url(/fonts/" + file + ") format('" + (fmt || 'woff2') + "');font-weight:" + (w || 400) + ';font-display:swap}'; };
+    var st = document.createElement('style');
+    st.textContent = [ff('Bagnard', 'Bagnard.otf', 400, 'opentype'), ff('DINish', 'DINish-Regular.woff2'), ff('DINish', 'DINish-Bold.woff2', 700), ff('Karrik', 'Karrik-Regular.woff2')].join('');
+    document.head.appendChild(st);
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = GF + 'family=Hahmlet:wght@300..800'; document.head.appendChild(l);
+    if (document.fonts) document.fonts.ready.then(fitOuter);
+  }
   function setCoverField(k, v) { S.coverPage = Object.assign({ style: coverStyle(), seed: 0, image: null, palette: null }, S.coverPage || {}); if (v === '' || v == null) delete S.coverPage[k]; else S.coverPage[k] = v; }
   function setCoverImage(file) {
     if (!file || !/^image\//.test(file.type)) return;
     readImage(file, 2400).then(function (r) {
       if (!r) return;
       var cur = coverStyle(), style = cur === 'typeset' || cur === 'collage' || cur === 'photoindex' || cur === 'custom' ? cur : 'photo';
-      S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, palette: null };
+      S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: null };
       S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
     });
   }
@@ -978,7 +1068,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     var ex = excerpt(S.intro, 160);
     return '<div class="d-h"><span class="cap">00 / Cover</span><h2 class="d-title ' + hk(S.title) + '">' + esc(S.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-tpl">Template</span><div class="tpl" role="radiogroup" aria-labelledby="lab-tpl">' + tplRows() + '</div></section>' +
-      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + (coverStyle() === 'search' || coverStyle() === 'swatch' ? coverTplRow() : '') + (['photo', 'custom', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
+      '<section class="d-sec"><span class="cap" id="lab-cv">Cover page</span><div class="lay" role="radiogroup" aria-labelledby="lab-cv">' + coverRows() + '</div><p class="hint">' + esc(coverHint()) + '</p>' + (coverStyle() === 'editorial' ? coverEnRow() : '') + (['type', 'index', 'photoindex', 'typeset', 'collage', 'photo', 'specimen'].indexOf(coverStyle()) > -1 ? coverFontRow() : '') + (coverStyle() === 'typeset' || coverStyle() === 'collage' ? coverColorRow() : '') + outerRows() + (['photo', 'custom', 'photoindex', 'typeset', 'collage'].indexOf(coverStyle()) > -1 ? coverImageTile() : '') + '</section>' + pageSection() + typeSection() +
       '<section class="d-sec"><span class="cap" id="lab-wall">Wall color</span><div class="chips" id="chips" role="radiogroup" aria-labelledby="lab-wall">' + chipRow() + '</div><p class="hint">표지에서 뽑은 색이에요. 고르지 않으면 첫 작품의 색을 따라요.</p></section>' +
       '<section class="d-sec"><span class="cap">Introduction</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '소개가 아직 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 제목과 소개 쓰기</button></p></section>';
   }
@@ -1038,6 +1128,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   function detFocusedField() { var a = document.activeElement; return a && $('#det').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
   function renderDetails() {
     if (S.mode !== 'design') return;
+    requestAnimationFrame(fitOuter);
     var el = $('#det'), w = selWork(), same = el.getAttribute('data-for') === S.sel, top = el.scrollTop, a = document.activeElement, key = null;
     if (a && el.contains(a)) key = a.getAttribute('data-act') ? '[data-act="' + a.getAttribute('data-act') + '"]' + (a.getAttribute('data-v') ? '[data-v="' + a.getAttribute('data-v') + '"]' : '') : (a.getAttribute('data-f') ? '[data-f="' + a.getAttribute('data-f') + '"]' : null);
     el.innerHTML = w ? detWork(w) : detCover(); lockCatalogFields();
@@ -1418,10 +1509,11 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'trole') { S.typeRole = v; renderDetails(); }
     else if (act === 'tprop') setRole(a.getAttribute('data-k'), v);
     else if (act === 'treset') setRole(null);
-    else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
-    else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
+    else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
     else if (act === 'cmode') { setCoverField('mode', v === 'dark' ? 'dark' : ''); S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'ccolor') { setCoverField('color', v ? v.toUpperCase() : ''); S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'couter') { setCoverField('outer', v === 'search' || v === 'swatch' ? v : ''); renderDetails(); autosave(); }
     else if (act === 'cplain') { if (S.coverPage) S.coverPage.plain = v === 'hide'; renderDetails(); push(); autosave(); }
     else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cfont') { var R0 = JSON.parse(JSON.stringify(roles())), o0 = R0.coverTitle || {}; if (v) o0.font = v; else delete o0.font; if (Object.keys(o0).length) R0.coverTitle = o0; else delete R0.coverTitle; S.typo = Object.keys(R0).length ? { roles: R0 } : null; S.focusPending = true; renderDetails(); push(); autosave(); }
@@ -1486,6 +1578,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       var hint = document.querySelector('[data-chex-hint]'), nm = window.LectaPalette && window.LectaPalette.nearestPlain(hx);
       if (hint && nm) hint.textContent = (nm.hex === hx ? nm.name + '예요.' : '가장 가까운 Material 색은 ' + nm.name + ' (' + nm.hex + ')예요.') + ' 컬러 코드를 직접 넣으면 그 색이 그대로 들어가요.';
       document.querySelectorAll('.csw button').forEach(function (b) { var on = b.getAttribute('data-v').toUpperCase() === hx; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+      var pv = document.querySelector('.outer-pv'); if (pv) { pv.innerHTML = outerCardHtml(); fitOuter(); }
       push(); autosave(); return;
     }
     if (t.hasAttribute('data-rich')) {
@@ -1798,7 +1891,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     S.title = d.title || ''; S.subtitle = d.subtitle || ''; S.intro = d.intro || ''; S.curator = d.curator || ''; S.accent = d.accentIndex != null ? d.accentIndex : null;
     var tr = d.typography ? rolesFrom(d.typography) : {};
     S.typo = Object.keys(tr).length ? { roles: tr } : null;
-    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, plain: !!d.coverPage.plain, mode: d.coverPage.mode === 'dark' ? 'dark' : undefined, color: d.coverPage.color || undefined, palette: d.coverPage.palette || null } : null;
+    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, plain: !!d.coverPage.plain, mode: d.coverPage.mode === 'dark' ? 'dark' : undefined, color: d.coverPage.color || undefined, outer: d.coverPage.outer || undefined, palette: d.coverPage.palette || null } : null;
     S.card = d.card && typeof d.card === 'object' ? JSON.parse(JSON.stringify(d.card)) : null;
     S.page = d.page && typeof d.page === 'object' ? { tone: d.page.tone, face: d.page.face } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;

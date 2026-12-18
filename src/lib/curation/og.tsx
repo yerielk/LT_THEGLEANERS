@@ -116,7 +116,7 @@ export async function curationOgImage(ex: ExhibitionView): Promise<ImageResponse
       );
     }
   }
-  const face = cardCover(cover);
+  const face = cardCover(cover, ex.number);
   if (face.style === "search" || face.style === "swatch") return templateImage(ex, doc, face, headers);
   // the same choice the templates make: the author's photo when there is one, otherwise the typographic cover
   const uploaded = cover?.style !== "type" && cover?.style !== "index" && cover?.image?.src ? await uploadedImage(cover.image.src, ex.id) : null;
