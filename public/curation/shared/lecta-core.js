@@ -407,12 +407,12 @@
      - No work covers on the cover page and no pictures beside work titles. Colour comes from the works' palettes.
      - Separators are spaces and numbers, not slashes. The curator is a small "curated by" label, no box.
      - Lists are capped and end in "+N", so 1 work and 64 works both sit inside the page. */
-  L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'index', 'photoindex', 'photo'];
+  L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'contents', 'index', 'photoindex', 'photo'];
   /* which cover a stored setting gives: none for 'template', the photo cover only when there is a photo */
   L.coverStyle = function (cp0) {
     if (cp0 && cp0.style === 'template') return null;
     var img = !!(cp0 && cp0.image && cp0.image.src);
-    if (cp0 && (cp0.style === 'editorial' || cp0.style === 'specimen' || cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
+    if (cp0 && (cp0.style === 'editorial' || cp0.style === 'specimen' || cp0.style === 'typeset' || cp0.style === 'collage' || cp0.style === 'type' || cp0.style === 'contents' || cp0.style === 'index' || cp0.style === 'photoindex')) return cp0.style;
     return img ? 'photo' : 'type';
   };
   var HAHMLET = GF + 'family=Hahmlet:wght@100..900';
@@ -764,6 +764,30 @@
       var head = '<header class="lc-ih" data-r="up"><h1 class="lc-iht ' + hk + '">' + E(tt) + '</h1>' + sub.replace(' data-r="up" data-d="160ms"', '') + '</header>';
       return open + layers + tags + head + '<nav class="lc-fill" data-r="up" data-d="120ms" aria-label="Works"><div class="lc-run">' + rows.join(' ') + ' ' + more(n, list.length) + '</div></nav></section>';
     }
+    if (cp.style === 'contents') {
+      /* contents: white space, the title large on the left, the works as a table of contents on the right. Hovering a
+         work shows its cover between the two. With an uploaded photo the photo is the whole background instead, and
+         no cover is shown. */
+      var capC = Math.max(3, Math.min(8, Math.floor(((root.innerWidth || 1200) < 760 ? 900 : (root.innerHeight || 800)) / 96) - 1));
+      var listC = ex.items.slice(0, n > capC ? capC - 1 : capC);
+      var bxC = L.coverBox(0.46, 0.4);
+      var lsC = L.coverLines(tt, { W: bxC.W, H: bxC.H, lh: hk ? 1.1 : 0.92, latin: 0.42, max: 5, cap: 220 });
+      var rowsC = listC.map(function (it, i) {
+        return '<a class="lc-ci" href="#s-' + i + '" data-ri="' + i + '"><span class="n">' + L.pad(i + 1) + '</span><span class="t ' + L.hk(it.title) + '">' + E(it.title) + '</span>' +
+          (it.creator ? '<span class="c ' + L.hk(it.creator) + '">' + E(it.creator) + '</span>' : '') + '</a>';
+      }).join('') + (n > listC.length ? '<a class="lc-cmore" href="#s-' + listC.length + '">+' + (n - listC.length) + ' more</a>' : '');
+      var heroI = hero ? Math.max(0, listC.indexOf(hero)) : 0;
+      var pvC = src ? '<div class="lc-bg" aria-hidden="true"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></div>' :
+        '<div class="lc-pv" aria-hidden="true">' + listC.map(function (it, i) {
+          var m = pic(it); return m ? '<figure data-fi="' + i + '"' + (i === heroI ? ' class="on"' : '') + '><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false"></figure>' : '';
+        }).join('') + '</div>';
+      return '<section class="lc lc-contents' + (src ? ' lc-cphoto' : '') + '" id="lc-cover" data-spread="cover / contents">' + pvC +
+        '<div class="lc-cl"><p class="lc-ceb" data-r="up"><span>Lecta</span><span>' + (ex.number ? 'Curation No. ' + ex.number : 'Curation') + '</span></p>' +
+        '<div class="lc-cmid"><h1 class="lc-ct ' + hk + '" data-fit="40" aria-label="' + E(tt) + '" data-r="up" data-d="80ms">' + lsC.map(function (l) { return '<span class="lc-w" aria-hidden="true">' + E(l) + '</span>'; }).join('') + '</h1>' +
+        (ex.subtitle ? '<p class="lc-csub ' + L.hk(ex.subtitle) + '" data-r="up" data-d="160ms">' + L.rich(ex.subtitle) + '</p>' : '') + '</div>' +
+        '<p class="lc-cby">' + (ex.curator ? L.coverBy(ex) + '<span>' : '<span>') + n + (n === 1 ? ' work' : ' works') + '</span></p></div>' +
+        '<nav class="lc-cix" aria-label="Works">' + rowsC + '</nav></section>';
+    }
     /* type: the title centred and as large as the page allows, the subtitle under it, and the works as one
        centred run of titles at the foot. No pictures: the type carries the page. */
     var shown = ex.items.slice(0, n > 14 ? 13 : 14);
@@ -804,14 +828,14 @@
     }
     if (!L._fitBound) { L._fitBound = true; var tm; root.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { var cv = document.querySelector('#lc-cover'); if (cv && cv._fit) cv._fit(); }, 120); }); }
     c._fit = fit;
-    [].forEach.call(c.querySelectorAll('.lc-ri,.lc-fi[data-ri]'), function (a) {
+    [].forEach.call(c.querySelectorAll('.lc-ri,.lc-fi[data-ri],.lc-ci'), function (a) {
       var on = function () { c.classList.add('hov'); if (fl) show(a.getAttribute('data-ri')); };
       a.addEventListener('mouseenter', on); a.addEventListener('focus', on);
     });
-    var fl = c.querySelector('.lc-bgs');
+    var fl = c.querySelector('.lc-bgs,.lc-pv');
     var show = function (i) { [].forEach.call(fl.children, function (f) { f.classList.toggle('on', f.getAttribute('data-fi') === String(i)); }); };
     var rest = fl && fl.querySelector('.on') ? fl.querySelector('.on').getAttribute('data-fi') : null;
-    var reb = c.querySelector('.lc-rebus,.lc-fill,.ts-main');
+    var reb = c.querySelector('.lc-rebus,.lc-fill,.ts-main,.lc-cix');
     if (reb) reb.addEventListener('mouseleave', function () { c.classList.remove('hov'); if (fl) show(rest != null ? rest : -1); });
   };
   /* after a cover, each work page carries a magazine's furniture: a running head with the curation's name, the
@@ -919,7 +943,7 @@
     });
     /* the curation's own cover page: a style, and optionally an image the author uploads */
     var cp0 = external ? ex0.coverPage : null, cst = external ? L.coverStyle(cp0) : null, cp = cst ? {
-      style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, en: cp0 && cp0.en ? String(cp0.en) : '', tone: cp0 && cp0.tone ? String(cp0.tone) : '', image: (cst === 'photo' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
+      style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, en: cp0 && cp0.en ? String(cp0.en) : '', tone: cp0 && cp0.tone ? String(cp0.tone) : '', image: (cst === 'photo' || cst === 'contents' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
       palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null
     } : null;
     var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {

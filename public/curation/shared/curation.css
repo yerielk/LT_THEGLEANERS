@@ -61,7 +61,7 @@
 .lc .lc-w{display:block;width:max-content;max-width:none;white-space:nowrap}
 .lc .lc-ch{display:inline-block;transition:font-weight .5s var(--ease-out),font-stretch .5s var(--ease-out),transform .5s var(--ease-out)}
 @media (hover:hover){.lc .lc-ch:hover{font-weight:200;font-stretch:118%;transform:translateY(-.04em)}.lc .lc-ch:hover+.lc-ch,.lc .lc-ch:has(+.lc-ch:hover){font-weight:450;font-stretch:90%}}
-.lc .lc-sub{margin:0;font:400 13px/1.55 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.01em;max-width:34rem}
+.lc .lc-sub{margin:0;font:400 13px/1.55 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.01em;max-width:34rem;text-wrap:balance;word-break:keep-all}
 .lc .lc-sub.hk{font-family:"IBM Plex Mono","Pretendard Variable","Pretendard",monospace;line-height:1.7}
 .lc .lc-more{font:500 .42em/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.02em;vertical-align:.35em;opacity:.7;white-space:nowrap}
 
@@ -76,6 +76,38 @@
 .lc-type .lc-ri sup{font:500 .36em/1 "IBM Plex Mono",ui-monospace,monospace;vertical-align:1.5em;margin-left:.15em;letter-spacing:0}
 .lc-type.hov .lc-ri{color:var(--dim)}
 .lc-type.hov .lc-ri:hover,.lc-type.hov .lc-ri:focus-visible{color:#111;outline:none}
+
+/* contents: white space, the title large on the left, a table of contents on the right, the hovered work's cover
+   between them. With an uploaded photo the photo fills the page behind and no cover is shown */
+.lc-contents{height:100svh;min-height:560px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter,24px);align-items:center;padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(32px,6svh,64px);background:#fff;color:#14171C}
+.lc-cl{grid-column:1/7;grid-row:1;align-self:stretch;min-width:0;display:grid;grid-template-rows:auto 1fr auto}
+.lc-ceb{margin:0;display:flex;gap:24px;font:500 13px/1 var(--sans,var(--font-curation-sans));color:#757575}
+.lc-cmid{align-self:center;min-width:0}
+.lc .lc-ct{margin:0;min-width:0;font-family:"Instrument Serif",var(--kd);font-weight:400;line-height:.92;letter-spacing:-.02em}
+.lc .lc-ct.hk{font-weight:500;line-height:1.1;letter-spacing:-.02em;word-spacing:.04em}
+.lc-csub{margin:24px 0 0;max-width:28em;font:400 clamp(15px,1.3vw,18px)/1.7 "Pretendard Variable","Pretendard",var(--sans,sans-serif);color:#757575;word-break:keep-all;text-wrap:balance}
+.lc-cby{margin:0;display:flex;gap:24px;font:400 13px/1.4 var(--sans,var(--font-curation-sans));color:#757575}
+.lc-cby .lc-by i{opacity:1}.lc-cby .lc-by b{color:#14171C}
+.lc-pv{grid-column:7/10;grid-row:1;position:relative;height:min(52svh,520px)}
+.lc-pv figure{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s ease}
+.lc-pv figure.on{opacity:1}
+.lc-pv img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.lc-cix{grid-column:10/13;grid-row:1;min-width:0;display:grid;gap:clamp(16px,2.6svh,32px)}
+.lc-ci{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:16px;color:inherit;text-decoration:none;transition:opacity .35s ease}
+.lc-ci .n{grid-row:1/3;font:400 13px/2.2 var(--sans,var(--font-curation-sans));color:#757575;font-variant-numeric:tabular-nums}
+.lc-ci .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 clamp(20px,1.9vw,30px)/1.15 "Instrument Serif",var(--kd);letter-spacing:-.01em}
+.lc-ci .t.hk{font-size:clamp(17px,1.6vw,25px);font-weight:400;line-height:1.37;letter-spacing:-.02em}
+.lc-ci .c{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px;font:400 14px/1.35 var(--sans,var(--font-curation-sans));color:#757575}
+.lc-cmore{padding-left:56px;font:400 13px/1 var(--sans,var(--font-curation-sans));color:#757575;text-decoration:none}
+.lc-contents.hov .lc-ci{opacity:.38}.lc-contents .lc-ci:hover,.lc-contents .lc-ci:focus-visible{opacity:1;outline:none}
+.lc-cphoto{color:#fff;background:#111}
+.lc-cphoto .lc-bg{position:absolute;inset:0;overflow:hidden}
+.lc-cphoto .lc-bg img{display:block;width:100%;height:100%;object-fit:cover}
+.lc-cphoto .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(10,10,10,.4)}
+.lc-cphoto>:not(.lc-bg){position:relative;z-index:1}
+.lc-cphoto .lc-cix{grid-column:9/13}
+.lc-cphoto :is(.lc-ceb,.lc-csub,.lc-cby,.lc-ci .n,.lc-ci .c,.lc-cmore){color:rgba(255,255,255,.72)}.lc-cphoto .lc-cby .lc-by b{color:#fff}
+@media (max-width:760px){.lc-contents{height:auto;min-height:100svh;grid-template-columns:minmax(0,1fr);row-gap:48px;align-content:center}.lc-cl,.lc-cix,.lc-cphoto .lc-cix{grid-column:1/-1;grid-row:auto}.lc-cl{row-gap:32px}.lc-pv{display:none}.lc-ci .t{font-size:22px}.lc-ci .t.hk{font-size:19px}}
 
 /* index and photo index: the page filled with the works' titles */
 .lc-index,.lc-photoindex{height:100svh;min-height:520px;display:flex;flex-direction:column;gap:clamp(8px,2svh,24px);padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(24px,4svh,48px)}
@@ -114,7 +146,7 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 .ts-line>span{display:inline-block;white-space:nowrap;line-height:.8;padding-block:.02em}
 .lc-typeset .ts-line .lc-t{font-family:"Archivo","Pretendard Variable","Pretendard",sans-serif;font-weight:800;font-stretch:64%;letter-spacing:-.025em}
 .lc-typeset .ts-line .lc-t.hk{letter-spacing:-.02em;line-height:.98;word-spacing:.04em}
-.ts-row{flex:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter,24px);align-items:baseline;padding-top:clamp(4px,.8svh,8px);box-shadow:0 -1px 0 var(--c-sub)}
+.ts-row{flex:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter,24px);align-items:baseline;padding-top:clamp(4px,.8svh,8px)}
 .ts-cell{min-width:0;overflow:hidden}
 .ts-wt{display:block;color:inherit;text-decoration:none;transition:opacity .35s ease,color .35s ease}
 .ts-wt>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:300 clamp(16px,2vw,30px)/1.15 "Jost","Pretendard Variable","Pretendard",sans-serif;letter-spacing:-.01em}
@@ -275,7 +307,7 @@ html{font-synthesis-style:none}
 .lc-edspec.sp-kr .ed-sp{row-gap:.04em}
 .lc-edspec.sp-kr .ed-sp2{margin-top:0}
 .lc-edspec.sp-one .ed-spl{justify-self:center}
-.lc-edspec .ed-spsub{grid-row:2;justify-self:end;width:240px;margin:16px 0 0;font:400 11px/1.6 'Space Mono',monospace;color:#757575;text-align:right}
+.lc-edspec .ed-spsub{grid-row:2;justify-self:end;width:auto;max-width:min(36rem,60%);text-wrap:balance;word-break:keep-all;margin:16px 0 0;font:400 11px/1.6 'Space Mono',monospace;color:#757575;text-align:right}
 .lc-edspec .ed-spsub.hk{font-family:'Space Mono','Pretendard Variable',Pretendard,monospace;line-height:1.7}
 .lc-edspec .ed-bot{grid-row:4;grid-template-columns:repeat(12,minmax(0,1fr))}
 .lc-edspec .ed-intro{grid-column:1 / span 4}
