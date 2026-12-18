@@ -745,6 +745,10 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     { id: 'avara', name: 'Avara', stack: "'Avara','Pretendard Variable','Pretendard',serif", self: true },
     { id: 'herbiflora', name: 'Herbiflora', stack: "'Herbiflora','Pretendard Variable','Pretendard',serif", self: true },
     { id: 'dinish', name: 'DINish', stack: "'DINish','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'nanook', name: 'Nanook', stack: "'Nanook','Pretendard Variable','Pretendard',serif", self: true },
+    { id: 'panamera', name: 'Panamera', stack: "'Panamera','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'rumeur', name: 'Rumeur', stack: "'Rumeur','Pretendard Variable','Pretendard',sans-serif", self: true },
+    { id: 'banquise', name: 'Banquise', stack: "'Banquise','Pretendard Variable','Pretendard',sans-serif", self: true },
     { id: 'syne', name: 'Syne', stack: "'Syne','Pretendard Variable','Pretendard',sans-serif", gf: 'Syne' },
     { id: 'youngserif', name: 'Young Serif', stack: "'Young Serif','Pretendard Variable','Pretendard',serif", gf: 'Young+Serif' },
     { id: 'cormorant', name: 'Cormorant', stack: "'Cormorant','Pretendard Variable','Pretendard',serif", gf: 'Cormorant' },
@@ -794,7 +798,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     if (fontsLoaded) return; fontsLoaded = true;
     var ff = function (fam, file, w, fmt) { return "@font-face{font-family:'" + fam + "';src:url(/fonts/" + file + ") format('" + (fmt || 'woff2') + "');font-weight:" + (w || 400) + ';font-display:swap}'; };
     var st = document.createElement('style');
-    st.textContent = [ff('Karrik', 'Karrik-Regular.woff2'), ff('Avara', 'avara-black.woff2', 900), ff('Herbiflora', 'Herbiflora.ttf', 400, 'truetype'), ff('DINish', 'DINish-Bold.woff2', 700)].join('');
+    st.textContent = [ff('Karrik', 'Karrik-Regular.woff2'), ff('Avara', 'avara-black.woff2', 900), ff('Herbiflora', 'Herbiflora.ttf', 400, 'truetype'), ff('DINish', 'DINish-Bold.woff2', 700), ff('Nanook', 'Nanook-Bold.otf', '700', 'opentype'), ff('Panamera', 'Panamera-Variable.woff2', '100 900', 'woff2'), ff('Rumeur', 'Rumeur.otf', '400', 'opentype'), ff('Banquise', 'Banquise-Regular.woff', '400', 'woff')].join('');
     document.head.appendChild(st);
     /* tile samples only need these glyphs, so the request stays small */
     var fam = FACES.filter(function (f) { return f.gf; }).map(function (f) { return 'family=' + f.gf; }).concat(['family=Nanum+Myeongjo:wght@400;700', 'family=Gowun+Batang', 'family=Noto+Serif+KR', 'family=Black+Han+Sans', 'family=IBM+Plex+Sans+KR']);
@@ -887,7 +891,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   /* the typographic covers' three Material colours, as the template chose them, and a button for another set */
   /* the cover title's face, from the usemodify.com selection; the same setting as Typography > 표지 제목 */
-  var COVER_FACES = ['karrik', 'avara', 'herbiflora', 'dinish', 'syne', 'archivo', 'montagu', 'instrument', 'youngserif', 'cormorant', 'playfair', 'ebgaramond', 'jost', 'barlow', 'chivo', 'spacemono', 'sometype', 'blackhan', 'dohyeon', 'gasoek', 'bagel', 'orbit', 'hahmlet', 'songmyung', 'diphylleia', 'nanumpen'];
+  var COVER_FACES = ['karrik', 'avara', 'herbiflora', 'dinish', 'syne', 'archivo', 'montagu', 'instrument', 'youngserif', 'cormorant', 'playfair', 'ebgaramond', 'jost', 'barlow', 'chivo', 'spacemono', 'sometype', 'nanook', 'panamera', 'rumeur', 'banquise', 'blackhan', 'dohyeon', 'gasoek', 'bagel', 'orbit', 'hahmlet', 'songmyung', 'diphylleia', 'nanumpen'];
   function coverFontRow() {
     loadEditorFonts();
     var R = roles(), cur = (R.coverTitle && R.coverTitle.font) || '';
