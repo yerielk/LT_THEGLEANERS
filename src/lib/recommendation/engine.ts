@@ -10,6 +10,7 @@ import { extractTagsFromText, resolveReasons, normalize, tagLabel, TAG_BY_KEY } 
 import type { Medium } from "../data/catalog";
 import { MEDIUM_KO } from "../media";
 import { loadActiveModel } from "./weights";
+import { closestReasonPair, cosineF64, loadReasonVectors, meanVector } from "./reason-vectors";
 
 /**
  * Collection → Work recommendation that works with zero behavioural data.
@@ -23,6 +24,8 @@ import { loadActiveModel } from "./weights";
  *      Missing when no reasons are given.
  *   C  collection theme fit: overlap between tags found in the exhibition title/description/curator notes and the
  *      candidate's tags. Missing when that text yields no tags.
+ *   R  reason similarity: cosine between the candidate's stored reason vector (what people wrote about it) and the
+ *      mean of the seeds' reason vectors. Missing when no seed or the candidate has one (see reason-vectors.ts).
  *   D  diversity: 1 − max tag-cosine to works already picked in this result (greedy MMR); same-creator penalty.
  *   N  novelty: cross-medium bonus (candidate medium not among the seeds) and a penalty for repeating a seed creator.
  *
@@ -30,7 +33,7 @@ import { loadActiveModel } from "./weights";
  */
 
 export interface Reason {
-  type: "shared_theme" | "why_match" | "curation_context" | "cross_medium";
+  type: "shared_theme" | "why_match" | "curation_context" | "cross_medium" | "why_echo";
   tag?: string;
   tagLabel?: string;
   evidenceWorkId?: string;
@@ -70,6 +73,9 @@ export interface RecommendationResult {
 type Vec = Map<string, number>;
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
+/** A quoted reason sentence must at least resemble the seed's; below this the echo is noise. */
+const WHY_ECHO_MIN = 0.45;
+const clipText = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
 function tagVec(w: WorkView): Vec {
   return new Map(w.tags.map((t) => [t.key, t.weight]));
@@ -132,6 +138,10 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   if (missing.length) throw new LectaError("WORK_NOT_FOUND", `Unknown seed work id(s): ${missing.join(", ")}`, false, { missing });
   const seeds = seedIds.map((id) => byId.get(id)!);
 
+  // what people wrote about the seeds, as one vector; null when none of them has a reason vector yet
+  const reasonVectors = await loadReasonVectors(db);
+  const seedReasonVec = reasonVectors ? meanVector(seeds.map((s) => reasonVectors.byWork.get(s.id)).filter((v): v is Float64Array => !!v)) : null;
+
   // seed profile: average tag vector, and which seed carries each tag most strongly (for evidence)
   const seedVec: Vec = new Map();
   const tagEvidence = new Map<string, { work: WorkView; weight: number }>();
@@ -165,15 +175,17 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   const queryVec = tfidf([...seeds.flatMap((s) => docs.get(s.id)!), ...tokens(collectionText)], idf);
 
   // ── 3. base features ─────────────────────────────────────────────────────
-  interface Cand { w: WorkView; vec: Vec; S: number; W: number | null; C: number | null; N: number }
+  interface Cand { w: WorkView; vec: Vec; S: number; W: number | null; C: number | null; R: number | null; N: number }
   const cands: Cand[] = pool.map((w) => {
     const vec = tagVec(w);
     const S = 0.5 * cosine(vec, seedVec) + 0.5 * cosine(tfidf(docs.get(w.id)!, idf), queryVec);
     const W = whyTags.length ? whyTags.reduce((acc, t) => acc + (vec.get(t.key) ?? 0), 0) / whyTags.length : null;
     const C = collectionTags.length ? collectionTags.reduce((acc, t) => acc + (vec.get(t.key) ?? 0), 0) / collectionTags.length : null;
+    const candReasonVec = seedReasonVec ? reasonVectors!.byWork.get(w.id) : undefined;
+    const R = seedReasonVec && candReasonVec ? Math.max(0, cosineF64(seedReasonVec, candReasonVec)) : null;
     let N = seedMedia.has(w.medium) ? 0.4 : 1;
     if (seedCreators.has(normalize(w.creator))) N -= 0.3;
-    return { w, vec, S, W, C, N: Math.max(0, N) };
+    return { w, vec, S, W, C, R, N: Math.max(0, N) };
   });
 
   // ── 4. greedy MMR selection with renormalised weights ────────────────────
@@ -189,6 +201,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       const parts: [number, number][] = [[WEIGHTS.S, c.S], [WEIGHTS.D, D], [WEIGHTS.N, c.N]];
       if (c.W !== null) parts.push([WEIGHTS.W, c.W]);
       if (c.C !== null) parts.push([WEIGHTS.C, c.C]);
+      if (c.R !== null) parts.push([WEIGHTS.R, c.R]);
       const wsum = parts.reduce((a, [w]) => a + w, 0);
       const score = parts.reduce((a, [w, v]) => a + w * v, 0) / wsum;
       if (!best || score > best.score + 1e-12 || (Math.abs(score - best.score) <= 1e-12 && c.w.id < best.c.w.id)) best = { c, D, score };
@@ -198,8 +211,19 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   }
 
   // ── 5. explanations grounded in WorkTag rows and user input ──────────────
-  const recs: Recommendation[] = picked.map(({ c, D, score }) => {
+  const recs: Recommendation[] = [];
+  for (const { c, D, score } of picked) {
     const reasons: Reason[] = [];
+    // the sentence someone wrote about this work that most resembles a sentence written about a seed
+    if (c.R !== null && reasonVectors) {
+      const pair = await closestReasonPair(db, reasonVectors.model, seedIds, c.w.id);
+      if (pair && pair.similarity >= WHY_ECHO_MIN) {
+        reasons.push({
+          type: "why_echo", evidenceWorkId: pair.seedWorkId, evidenceWorkTitle: pair.seedTitle, evidenceText: pair.candidateText,
+          text: `「${c.w.title}」에 남긴 "${clipText(pair.candidateText, 60)}"는 「${pair.seedTitle}」의 "${clipText(pair.seedText, 60)}"와 닮았다`,
+        });
+      }
+    }
     const shared = c.w.tags
       .filter((t) => seedVec.has(t.key))
       .map((t) => ({ key: t.key, contrib: t.weight * (seedVec.get(t.key) ?? 0) }))
@@ -226,7 +250,7 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       reasons.push({ type: "cross_medium", text: `이 큐레이션에 아직 없는 ${MEDIUM_KO[c.w.medium]}` });
     }
     const groundedReasons = reasons.filter((r) => r.type !== "cross_medium").length;
-    return {
+    recs.push({
       workId: c.w.id,
       title: c.w.title,
       creator: c.w.creator,
@@ -235,14 +259,14 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
       coverTone: c.w.coverTone,
       artwork: c.w.artwork,
       score: round(score),
-      scoreBreakdown: { semantic: round(c.S), why: c.W === null ? null : round(c.W), theme: c.C === null ? null : round(c.C), reason: null, diversity: round(D), discovery: round(c.N) },
+      scoreBreakdown: { semantic: round(c.S), why: c.W === null ? null : round(c.W), theme: c.C === null ? null : round(c.C), reason: c.R === null ? null : round(c.R), diversity: round(D), discovery: round(c.N) },
       matchedTags: shared.map((s) => s.key),
       reasons,
       provenance: "curated_metadata",
       source: c.w.source.name,
       confidenceLabel: groundedReasons >= 2 && score >= 0.4 ? "editorially_matched" : "exploratory",
-    };
-  });
+    });
+  }
 
   const fallbackUsed = recs.length > 0 && recs.every((r) => r.matchedTags.length === 0);
 
