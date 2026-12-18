@@ -121,6 +121,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wk-t .tf .cvw{display:block}
 /* once the author adds photos the cover stays, small, above the colophon */
 .wk-cv{display:block;width:96px;cursor:zoom-in}
+.wk-g.solo .wk-p{justify-self:center;width:var(--pw)}
+.wk-g.solo .wk-a{grid-row:2;grid-column:1/13;justify-self:center;width:var(--pw);max-width:100%}
 .wk-t>.tx+.tx{margin-top:.9em}
 .wk-t>:first-child{margin-top:0}
 /* longer writing under a wide picture runs in two columns across 4 to 12 */
@@ -248,7 +250,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       '<div class="wk-t' + (long ? ' two' : '') + (o.noPic ? ' side' : '') + '">' + out.join('') + '</div>';
     var why = it.reason ? '<p class="wk-why ' + L.hk(it.reason) + '">' + L.rich(it.reason) + '</p>' : '';
     var small = it.scenes.length && it.cover.src ? '<a class="wk-cv" data-lbc="' + it.index + '">' + L.cover(it, { cw: '96px', ch: '96px' }) + '</a>' : '';
-    return '<div class="wk-g" data-r="up" data-d="60ms"><div class="wk-a">' + why + small + meta(it) + '</div>' + picHTML + txt + '</div>';
+    return '<div class="wk-g" data-r="up" data-d="60ms" data-n="' + n + '" data-len="' + paras.join('').length + '"><div class="wk-a">' + why + small + meta(it) + '</div>' + picHTML + txt + '</div>';
   }
   function page(kind) {
     return function (it, i, pl, ex) {
@@ -309,6 +311,33 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       app.innerHTML = '<header class="top"><a class="brand" href="#top">Lecta</a><div class="topr"><span id="cnt"></span><button type="button" data-index>Index</button></div></header>' +
         openingHTML(ex) + L.editorsNote(ex) + items.map(function (it, i) { return SCENE[plan[i].type](it, i, plan[i], ex); }).join('') + afterHTML(ex) +
         '<div class="lb" id="lb" aria-hidden="true"><img referrerpolicy="no-referrer" alt=""><div class="lc"></div><button class="x" type="button" data-lbx>Close</button><button class="p" type="button" data-lbp>Previous</button><button class="nx" type="button" data-lbn>Next</button></div>';
+
+      /* the writing follows the picture: measure how many columns the picture really fills (a tall one stops at
+         the screen's height and comes out narrower than its span), then set the note beside it when at least three
+         columns are left (four for longer notes), or under it when not */
+      function fitGrids() {
+        if (window.innerWidth <= 900) return;
+        [].forEach.call(app.querySelectorAll('.wk-g[data-n]'), function (g) {
+          var p = g.querySelector('.wk-p'), t = g.querySelector('.wk-t'), n = +g.getAttribute('data-n'); if (!p || !n) return;
+          var gap = parseFloat(getComputedStyle(g).columnGap) || 24, col = (g.clientWidth - gap * 11) / 12;
+          p.style.gridColumn = '4 / span ' + n;
+          var cv = p.querySelector('.cv'), w = cv ? cv.getBoundingClientRect().width : 0; if (!w || col <= 0) return;
+          var used = Math.max(1, Math.min(n, Math.ceil((w + gap) / (col + gap) - 0.02)));
+          p.style.gridColumn = '4 / span ' + used;
+          /* nothing written: the picture sits on the page's centre line, the reason and colophon under its left edge */
+          g.classList.toggle('solo', !t);
+          if (!t) { p.style.gridColumn = '1 / 13'; g.style.setProperty('--pw', Math.round(w) + 'px'); return; }
+          var len = +g.getAttribute('data-len'), left = 9 - used, beside = left >= (len > 300 ? 4 : 3);
+          t.classList.toggle('side', beside);
+          t.classList.toggle('two', !beside && len > 300);
+          t.style.gridColumn = beside ? (4 + used) + ' / 13' : '';
+        });
+      }
+      var fitTick = 0, schedule = function () { if (!fitTick) fitTick = requestAnimationFrame(function () { fitTick = 0; fitGrids(); }); };
+      schedule();
+      app.addEventListener('load', schedule, true);
+      window.addEventListener('resize', schedule);
+      L.onCleanup(function () { window.removeEventListener('resize', schedule); app.removeEventListener('load', schedule, true); });
 
       var cnt = document.getElementById('cnt');
       L.spy([].slice.call(app.querySelectorAll('.pgs')), function (el) { cnt.textContent = pad(+el.getAttribute('data-i') + 1) + ' / ' + pad(items.length); }, '-42% 0px -42% 0px');

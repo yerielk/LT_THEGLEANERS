@@ -999,7 +999,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     return '<div class="d-h"><span class="cap" id="d-num">' + pad(i + 1) + ' / ' + pad(S.works.length) + '</span><h2 class="d-title ' + hk(w.title) + '" id="d-title">' + esc(w.title || 'Untitled') + '</h2></div>' +
       '<section class="d-sec"><span class="cap" id="lab-lay">Layout</span><div class="lay" role="radiogroup" aria-labelledby="lab-lay">' + lay + '</div><p class="hint">' + esc(layHint) + '</p></section>' +
       (S.template === 'the-spread' ? '<section class="d-sec"><span class="cap" id="lab-size">Picture size</span><input class="sz-r" type="range" min="2" max="9" step="1" value="' + (w.size || 5) + '" data-f="size" aria-labelledby="lab-size">' +
-        '<p class="hint" id="sz-h">' + (w.size ? '사진이 ' + w.size + '칸을 써요. ' + (w.size <= 6 ? '글이 사진 옆에 놓여요.' : '글은 사진 아래에 놓여요.') + ' <button class="tx lnk" type="button" data-act="size-auto">자동으로</button>' : '자동: 레이아웃에 맞춰 정해요. 밀어서 사진과 글이 한눈에 들어오게 맞춰 보세요.') + '</p></section>' : '') +
+        '<p class="hint" id="sz-h">' + (w.size ? '사진이 최대 ' + w.size + '칸을 써요. 글은 남는 자리에 맞춰 사진 옆이나 아래에 놓여요. <button class="tx lnk" type="button" data-act="size-auto">자동으로</button>' : '자동: 레이아웃에 맞춰 정해요. 밀어서 사진과 글이 한눈에 들어오게 맞춰 보세요.') + '</p></section>' : '') +
       '<section class="d-sec" data-drop><span class="cap">Scenes</span><div class="sc">' + scenes + ghost + '<label class="addtile">+ 사진 추가<br>여러 장 한 번에<input type="file" accept="image/*" multiple class="sr" data-scenes></label></div><p class="hint">사진을 이 칸으로 끌어오거나 복사해서 붙여넣어도 돼요. 비율은 그대로 쓰고, 사진을 넣으면 표지는 작게 곁에 남아요. 그리드에 놓은 사진은 작품 다음 사진 페이지에 놓여요.</p>' + lost + '</section>' + photoGridSection(w) +
       '<section class="d-sec"><span class="cap">Emphasis</span><label class="chk"><input type="checkbox" data-f="featured"' + (w.featured ? ' checked' : '') + '>이 작품을 크게 보여주기</label>' + (S.template === 'the-spread' ? '<p class="hint">THE SPREAD에서는 이 설정을 사용하지 않아요.</p>' : '') + '</section>' +
       '<section class="d-sec"><span class="cap">Writing</span><p class="wr-sum' + (ex ? '' : ' empty') + '">' + esc(ex || '아직 쓴 글이 없어요.') + '</p><p style="margin-top:6px"><button class="tx lnk" type="button" data-act="mode" data-v="write">Write에서 이어 쓰기</button></p></section>' +
@@ -1468,7 +1468,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       var inDet = $('#det').contains(t);
       if (f === 'caption') w.scenes[+t.closest('.t').getAttribute('data-k')].caption = t.value;
       else if (f === 'featured') w.featured = t.checked;
-      else if (f === 'size') { w.size = +t.value; var sh = $('#sz-h'); if (sh) sh.textContent = '사진이 ' + w.size + '칸을 써요. ' + (w.size <= 6 ? '글이 사진 옆에 놓여요.' : '글은 사진 아래에 놓여요.'); }
+      else if (f === 'size') { w.size = +t.value; var sh = $('#sz-h'); if (sh) sh.textContent = '사진이 최대 ' + w.size + '칸을 써요. 글은 남는 자리에 맞춰 사진 옆이나 아래에 놓여요.'; }
       else w[f] = t.value;
       if (f === 'reason' || f === 'note') updateCounts();
       if (f === 'title') { t.classList.toggle('hk', !!hk(t.value)); renderRail(); var dt = $('#d-title'); if (dt && !inDet) { dt.textContent = w.title || 'Untitled'; } if (inDet && dt) { dt.textContent = w.title || 'Untitled'; dt.className = 'd-title ' + hk(w.title); } }
