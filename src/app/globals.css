@@ -551,6 +551,10 @@ section:has(+ .external) > .empty { padding-bottom: 24px; }
 .request-reply { display: block; margin-top: 2px; }
 .admin-requests { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .admin-request { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; padding: 24px 0; border-top: 1px solid rgba(27, 26, 23, .12); }
+.admin-feedback { padding: 20px 0; border-top: 1px solid rgba(27, 26, 23, .12); }
+.request-tabs { display: flex; gap: 16px; margin: 0 0 14px; border-bottom: 1px solid rgba(27, 26, 23, .12); }
+.request-tabs button { padding: 6px 0; margin-bottom: -1px; border-bottom: 1.5px solid transparent; color: var(--grey); font-size: 14px; }
+.request-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .admin-actions { display: grid; gap: 16px; align-content: start; }
 .admin-actions .toggles { display: flex; gap: 16px; flex-wrap: wrap; }
 .admin-pane { display: grid; gap: 8px; }
