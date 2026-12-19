@@ -43,6 +43,7 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.4",
+    "heic-decode": "^2.1.0",
     "lucide-react": "^1.72.0",
     "next": "16.4.5",
     "next-view-transitions": "^0.3.5",
