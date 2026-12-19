@@ -53,6 +53,11 @@ export const coverPageSchema = z.object({
   /** The card outside (home, search, link preview) when there is no photo: always search or swatch. Unset, the cover
    *  page's own when it is one of the two, otherwise one picked by the curation's number. */
   outer: z.enum(["search", "swatch"]).optional(),
+  /** How the uploaded photo sits in the cover (photo, custom, contents, photoindex): the point of the photo kept in view
+   *  as percentages (x, y, CSS object-position) and a zoom (z, 1 = the photo just fills the page). Set in the editor's crop view. */
+  crop: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100), z: z.number().min(1).max(4) }).optional(),
+  /** photo: the colour of the title and labels over the photo as #RRGGBB. Unset, white. */
+  ink: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   palette: paletteSchema.nullable().default(null),
 });
 /**

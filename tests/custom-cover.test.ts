@@ -34,3 +34,19 @@ describe("photo shown alone on the card (plain)", () => {
     expect(coverPageSchema.parse({ style: "photo", plain: true, image: { src } }).plain).toBe(true);
   });
 });
+
+describe("cropped photo cover and its title colour", () => {
+  const src = "/api/curation-assets/abc_123";
+  it("keeps the crop and title colour the author set", () => {
+    const cp = coverPageSchema.parse({ style: "photo", image: { src }, crop: { x: 30, y: 72.5, z: 1.8 }, ink: "#FFD54F" });
+    expect(cp.crop).toEqual({ x: 30, y: 72.5, z: 1.8 });
+    expect(cp.ink).toBe("#FFD54F");
+  });
+  it("never zooms out past filling the page and refuses bad colours", () => {
+    expect(() => coverPageSchema.parse({ style: "photo", image: { src }, crop: { x: 50, y: 50, z: 0.8 } })).toThrow();
+    expect(() => coverPageSchema.parse({ style: "photo", image: { src }, ink: "white" })).toThrow();
+  });
+  it("carries the kept point and the title colour to the card outside", () => {
+    expect(cardCover({ style: "photo", image: { src }, crop: { x: 30, y: 72.5 }, ink: "#111111" })).toEqual({ style: "photo", image: src, focus: "30% 72.5%", ink: "#111111" });
+  });
+});
