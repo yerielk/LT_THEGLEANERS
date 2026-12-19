@@ -31,6 +31,10 @@ FORBIDDEN_PHRASES = [
     "핵심은 바로", "바로 이것입니다", "그 해답은", "지금 바로 경험해 보세요", "실현합니다", "극대화합니다",
 ]
 
+PREDICATE = re.compile(r"(합니다|했습니다|입니다|됩니다|있습니다|없습니다)")
+LABEL = re.compile(r"(문제|해결|원인|결과|기존|개선)\s*:")
+SPACING = re.compile(r" [,:)\]]|[(\[] |\S {2,}\S|\s$|^\s")
+
 
 def texts(path):
     with zipfile.ZipFile(path) as z:
@@ -54,6 +58,13 @@ def main(path):
                 problems.append((name, label, t))
         if EMOJI.search(t):
             problems.append((name, "이모지", t))
+        if name.startswith("ppt/slides/slide"):
+            if PREDICATE.search(t):
+                problems.append((name, "서술어 종결", t))
+            if LABEL.search(t):
+                problems.append((name, "텍스트 라벨", t))
+            if SPACING.search(t):
+                problems.append((name, "기호 앞뒤 공백", t))
         for ph in FORBIDDEN_PHRASES:
             if ph in t:
                 problems.append((name, f"금지 문구 '{ph}'", t))
@@ -63,7 +74,7 @@ def main(path):
             print(f"[{label}] {name}: {t}")
         print(f"위반 {len(problems)}건")
         sys.exit(1)
-    print("위반 0건: 엠대시, 엔대시, 가운뎃점, 불릿 기호, 이모지, 금지 문구 없음")
+    print("위반 0건: 엠대시, 엔대시, 가운뎃점, 불릿 기호, 이모지, 금지 문구, 서술어 종결, 텍스트 라벨, 기호 앞뒤 공백 없음")
 
 
 if __name__ == "__main__":
