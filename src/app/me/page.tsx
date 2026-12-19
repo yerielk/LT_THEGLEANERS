@@ -13,6 +13,8 @@ import type { ExhibitionView } from "@/lib/services/exhibitions";
 import { MyLibrary } from "./MyLibrary";
 import { listMyWorkRequests, type WorkRequestView } from "@/lib/services/work-requests";
 import { MEDIUM_KO } from "@/components/WorkCover";
+import { SpotlightTour } from "@/components/tour/SpotlightTour";
+import { myRoomsTour } from "@/lib/tour/steps";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My rooms" };
@@ -56,7 +58,7 @@ export default async function MePage() {
               <span><b>{profile.name}</b>{profile.handle && <small>@{profile.handle}</small>}</span>
             </Link>
             <div className="me-head-links">
-              <Link className="btn-ghost" href="/me/account">계정 설정</Link>
+              <Link className="btn-ghost" href="/me/account" data-tour="account-link">계정 설정</Link>
               <Link className="btn-ghost" href="/welcome?next=/me">좋아하는 작품 다시 고르기</Link>
             </div>
           </div>
@@ -69,6 +71,7 @@ export default async function MePage() {
       </header>
       <MyLibrary initialLibrary={library} canManage={!!actor.userId} curationsContent={curationsContent} draftsContent={draftsContent} draftCount={temporary.length} curationCount={mine.length} />
       {requests.requests.length > 0 && <WorkRequests requests={requests.requests} />}
+      {actor.userId && <SpotlightTour key={actor.userId} tourId="me" userId={actor.userId} steps={myRoomsTour({ hasDrafts: temporary.length > 0, hasRequests: requests.requests.length > 0, hasAccount: !!profile })} />}
     </div>
   );
 }
@@ -78,10 +81,10 @@ const REQUEST_STATUS: Record<WorkRequestView["status"], string> = { PENDING: "�
 function WorkRequests({ requests }: { requests: WorkRequestView[] }) {
   return (
     <section id="requests" aria-labelledby="requests-title">
-      <div className="shelf-head"><h2 id="requests-title" className="h3" style={{ margin: 0 }}>작품 신청</h2><span className="caption">운영진이 등록하면 알려 드려요</span></div>
+      <div className="shelf-head" data-tour="my-requests"><h2 id="requests-title" className="h3" style={{ margin: 0 }}>작품 신청</h2><span className="caption">운영진이 등록하면 알려 드려요</span></div>
       <ul className="request-list">
-        {requests.map((r) => (
-          <li key={r.id}>
+        {requests.map((r, i) => (
+          <li key={r.id} data-tour={i === 0 ? "my-requests" : undefined}>
             <span className="request-status" data-status={r.status}>{REQUEST_STATUS[r.status]}</span>
             <span>
               <b>{r.title}</b>

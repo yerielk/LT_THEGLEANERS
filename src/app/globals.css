@@ -471,6 +471,9 @@ img { max-width: 100%; }
 .tile-like:disabled { opacity: .55; }
 .tile-reaction-note { position: absolute; z-index: 1; top: 100%; inset-inline-end: 0; margin-top: 5px; color: var(--grey); font-size: 11px; pointer-events: none; }
 @media (hover: none) { .tile-cover-actions { opacity: 1; } }
+/* the spotlight tour shows the card as if the pointer were on it */
+.tile[data-tour-active] .art-wrap { transform: translateY(-6px); }
+.tile[data-tour-active] .tile-cover::after, .tile[data-tour-active] .tile-cover-actions { opacity: 1; }
 .tile .meta { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-top: 16px; }
 .tile .work-title-meta { width: fit-content; max-width: 100%; }
 .tile .t-title { display: inline-block; font-family: var(--display); font-style: italic; font-size: 21px; line-height: 1.12; text-underline-offset: 3px; transition: transform .18s ease; }
@@ -525,9 +528,31 @@ section:has(+ .external) > .empty { padding-bottom: 24px; }
 .tray .btn[aria-disabled="true"] { background: #3a3833; color: #8d897f; }
 .tray .clear { font-size: 12.5px; color: #c9c5bd; text-decoration: underline; text-underline-offset: 3px; }
 
+/* ═════════ spotlight tour ═════════ */
+/* above everything else on the page, the request button (z-index 110) included */
+.tour { position: fixed; inset: 0; z-index: 130; cursor: pointer; }
+.tour-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tour-dim { fill: var(--ink); fill-opacity: .68; }
+.tour-line { fill: none; stroke: var(--wall); stroke-width: 1.5; }
+.tour-box { position: absolute; width: min(320px, calc(100vw - 32px)); box-sizing: border-box; padding: var(--sp-3); border: 1.5px solid var(--wall); border-radius: 14px; color: var(--wall); cursor: default; }
+/* same tone as the dimmed page; the blur only keeps what lies behind from running through the words */
+.tour-box { backdrop-filter: blur(10px); }
+/* no room beside the lit target (a short screen): the box lies over it and brings the dim tone along */
+.tour-box[data-over] { background: color-mix(in srgb, var(--ink) 68%, transparent); }
+.tour-box p { margin: 0; font-size: 16px; font-weight: 500; line-height: 1.6; text-align: center; word-break: keep-all; text-wrap: balance; }
+.tour-box :focus-visible { outline-color: var(--wall); }
+.tour-actions { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-2); }
+.tour-actions .text-btn { font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour { animation: tour-in .25s var(--ease); }
+  @keyframes tour-in { from { opacity: 0; } }
+}
+
 /* ═════════ work requests ("찾는 작품이 없나요?") ═════════ */
 /* above the full-screen curation editor (z-index 100): requests come up most while picking works there */
 .request-fab { position: fixed; right: 22px; bottom: 22px; z-index: 110; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: var(--wall); box-shadow: 0 20px 50px -18px rgba(27, 26, 23, .6); transition: transform .25s var(--ease); }
+/* sits above the request button; the request panel opens over it */
+.tour-reset { bottom: 84px; z-index: 109; }
 .request-fab:hover { transform: translateY(-2px); }
 .request-fab .dot { position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: #c8442f; color: #fff; font-size: 11.5px; font-weight: 600; line-height: 20px; text-align: center; }
 .request-bubble { position: fixed; right: 86px; bottom: 32px; z-index: 110; padding: 8px 14px; border-radius: 999px; background: var(--wall); color: var(--ink); font-size: 13px; box-shadow: 0 10px 30px -12px rgba(27, 26, 23, .45), 0 0 0 1px rgba(27, 26, 23, .1); }
@@ -565,6 +590,7 @@ section:has(+ .external) > .empty { padding-bottom: 24px; }
 @media (max-width: 820px) {
   /* clear of the selection tray, which spans the bottom of a small screen */
   .request-fab { right: 16px; bottom: 76px; width: 46px; height: 46px; }
+  .tour-reset { bottom: 132px; }
   .request-bubble { right: 72px; bottom: 82px; }
   .request-panel { right: 16px; bottom: 132px; max-height: calc(100vh - 190px); }
   .admin-request { grid-template-columns: 1fr; gap: 16px; }
@@ -1136,7 +1162,7 @@ code.url { overflow-wrap: anywhere; }
 .icon-action[aria-pressed="true"] svg { fill: currentColor; }
 .icon-action:disabled { opacity: .5; }
 .icon-action[data-tip]::after { content: attr(data-tip); position: absolute; top: calc(50% + 14px); left: 50%; translate: -50% 0; color: var(--grey); font: 500 11px/1 var(--sans); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
-.icon-action[data-tip]:hover::after, .icon-action[data-tip]:focus-visible::after, .icon-action.show-tip::after { opacity: 1; }
+.icon-action[data-tip]:hover::after, .icon-action[data-tour-active]::after, .icon-action[data-tip]:focus-visible::after, .icon-action.show-tip::after { opacity: 1; }
 .icon-action[aria-expanded="true"]::after { opacity: 0; }
 .curation-reader-edit .save-control-move { display: inline-grid; place-items: center; width: 32px; height: 40px; color: var(--grey); background: none; border: 0; }
 .curation-reader-edit .save-control-move:hover { color: var(--ink); }
@@ -1309,6 +1335,10 @@ a:hover .cr-paper, a:focus-visible .cr-paper, .curation-mag:hover .cr-paper { tr
 .cr-curator { margin-top: 2.6cqw; font: italic 400 clamp(8px, 2.4cqw, 11px)/1 "Instrument Serif", serif; color: #8d8981; }
 .cr-curator b { margin-left: .8cqw; font: 500 clamp(6.5px, 2cqw, 9px)/1 "Instrument Sans", sans-serif; letter-spacing: .04em; color: #1b1a17; }
 .cr-curator b.hk { font-family: "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; letter-spacing: 0; }
+/* the spotlight tour shows the card as if the pointer were on it */
+[data-tour-active] .curation-mag.has-receipt :is(.cc-tags, .cc-title, .cc-hero, .cc-bg, .cs-field, .cs-box, .cs-res, .cs-cur, .cs-chip, .cs-code, .cs-n) { filter: blur(3.6cqw); }
+[data-tour-active] .cover-receipt { background: rgba(237, 237, 235, .6); }
+[data-tour-active] .cr-paper { transform: translateY(0); }
 @media (hover: none) { .cover-receipt { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cr-paper, .cover-receipt, .curation-mag.has-receipt :is(.cc-tags, .cc-title, .cc-hero, .cc-bg, .cs-field, .cs-box, .cs-res, .cs-cur, .cs-chip, .cs-code, .cs-n) { transition: none; } }
 

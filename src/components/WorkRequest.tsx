@@ -100,7 +100,7 @@ export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
           신청한 작품에 답이 왔어요
         </button>
       )}
-      <button type="button" className="request-fab" aria-expanded={open} aria-controls="work-request-panel" onClick={() => (open ? close() : setOpen(true))}
+      <button type="button" className="request-fab" data-tour="request" aria-expanded={open} aria-controls="work-request-panel" onClick={() => (open ? close() : setOpen(true))}
         aria-label={answers.length ? `작품 신청, 새 답 ${answers.length}개` : "찾는 작품이 없나요? 작품 신청"} title="찾는 작품이 없나요?">
         {open ? <X size={22} aria-hidden /> : <MessageSquarePlus size={22} aria-hidden />}
         {!open && answers.length > 0 && <span className="dot" aria-hidden>{answers.length}</span>}

@@ -15,6 +15,8 @@ import { VisibilityControl } from "@/components/curation/VisibilityControl";
 import { curationView } from "@/lib/curation/view";
 import { ANONYMOUS } from "@/lib/services/actor";
 import type { Metadata } from "next";
+import { SpotlightTour } from "@/components/tour/SpotlightTour";
+import { OTHER_CURATION_TOUR, OWN_CURATION_TOUR } from "@/lib/tour/steps";
 
 export const dynamic = "force-dynamic";
 
@@ -71,9 +73,9 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
           {ex.isOwner ? <Link className="btn-ghost" href="/me">My rooms</Link> : <Link className="btn-ghost" href="/curations">All curations</Link>}
           {ex.isOwner && !ex.isEditorial ? <VisibilityControl id={ex.id} visibility={ex.visibility} /> : <span className="caption">{ex.isOwner ? "Editorial curation" : `Curated by ${ex.curationData?.curator || ex.ownerName}`}</span>}
           <span className="curation-reader-edit">
-            {shared && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} variant="icon" />}
+            {shared && <Reactions targetType="CURATION" targetId={ex.id} initial={reactions} variant="icon" tourTarget={ex.isOwner ? undefined : "curation-like"} />}
             <ShareCuration id={ex.id} title={ex.title} isDraft={!shared} works={ex.items.length} />
-            {ex.isOwner && <Link className="icon-action" href={`/exhibitions/${ex.id}/edit`} aria-label="큐레이션 편집" data-tip="편집"><PenLine size={18} strokeWidth={1.7} aria-hidden /></Link>}
+            {ex.isOwner && <Link className="icon-action" href={`/exhibitions/${ex.id}/edit`} aria-label="큐레이션 편집" data-tip="편집" data-tour="curation-edit"><PenLine size={18} strokeWidth={1.7} aria-hidden /></Link>}
           </span>
         </div>
         <CurationReader document={curationView(ex)} />
@@ -82,6 +84,9 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
         <RecommendationPanel exhibitionId={ex.id} canAdd={ex.isOwner} />
         {!ex.isOwner && <p className="muted" style={{ fontSize: 13, margin: "-64px 0 96px" }}>다른 사람의 큐레이션이라 읽기만 할 수 있어요. 추천 작품을 담으려면 내 큐레이션을 만들어 보세요.</p>}
       </div>
+      {actor.userId && (ex.isOwner
+        ? <SpotlightTour key="own" tourId="curation-own" userId={actor.userId} steps={OWN_CURATION_TOUR} justMade={ex.id} />
+        : <SpotlightTour key="other" tourId="curation-other" userId={actor.userId} steps={OTHER_CURATION_TOUR} />)}
     </>
   );
 }

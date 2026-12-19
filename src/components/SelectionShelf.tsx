@@ -11,7 +11,7 @@ export function SelectionShelf({ alwaysVisible = false }: { alwaysVisible?: bool
   const n = items.length;
   if (n === 0 && !alwaysVisible) return null;
   return (
-    <aside className="tray" aria-label="Selection" aria-live="polite">
+    <aside className="tray" data-tour="selection" aria-label="Selection" aria-live="polite">
       {n === 0 ? (
         <span className="hint">작품의 + 를 눌러 담아 보세요. 담은 작품으로 큐레이션을 시작할 수 있어요.</span>
       ) : (

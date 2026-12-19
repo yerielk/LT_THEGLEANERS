@@ -15,6 +15,8 @@ import { MoodIndex } from "@/components/home/MoodIndex";
 import { McpLink } from "@/components/home/McpLink";
 import { mcpOAuthEnabled, mcpOAuthResource } from "@/lib/deployment";
 import { ShieldCheck } from "lucide-react";
+import { SpotlightTour } from "@/components/tour/SpotlightTour";
+import { homeTour } from "@/lib/tour/steps";
 
 export const dynamic = "force-dynamic";
 
@@ -52,8 +54,8 @@ export default async function Home() {
                 <p className="lede">마음에 남은 것들을 골라 엮은 기록에서 시작되는 새로운 취향의 발견.</p>
               </div>
               <div style={{ display: "flex", gap: 22, alignItems: "center", flexWrap: "wrap" }}>
-                <Link className="btn" href="/discover">Explore the collection</Link>
-                <Link className="btn-ghost" href="/exhibitions/new">Make a curation</Link>
+                <Link className="btn" href="/discover" data-tour="home-entrance">Explore the collection</Link>
+                <Link className="btn-ghost" href="/exhibitions/new" data-tour="home-entrance">Make a curation</Link>
               </div>
             </div>
           </div>
@@ -81,11 +83,11 @@ export default async function Home() {
       })()}
 
       <section className="home-works" aria-labelledby="home-works-title">
-        <div className="wrap rooms-head">
+        <div className="wrap rooms-head" data-tour="home-picks">
           <h2 id="home-works-title" className="h2">{personalised ? "취향에 맞을 만한 작품" : "지금 벽에 걸린 작품"}</h2>
-          {personalised ? <span className="caption">고른 작품과 좋아요를 바탕으로 골랐어요</span> : actor.userId ? <Link className="btn-ghost" href="/welcome?next=/">좋아하는 작품 고르기</Link> : null}
+          {personalised ? <span className="caption">고른 작품과 좋아요를 바탕으로 골랐어요</span> : actor.userId ? <Link className="btn-ghost" href="/welcome?next=/" data-tour="home-choose">좋아하는 작품 고르기</Link> : null}
         </div>
-        <HangRow>
+        <HangRow tourTarget="home-picks">
           {(recommendedWorks ?? HANG.map((id) => byId.get(id)).filter((w) => !!w)).map((w) => (
             <Link key={w!.id} href={`/works/${w!.id}`} style={{ height: HANG_H[w!.medium] ?? 240 }} aria-label={`${w!.title}, details`}>
               <span style={{ display: "block", height: "100%", aspectRatio: w!.artwork ? `${w!.artwork.width} / ${w!.artwork.height}` : undefined }}>
@@ -141,7 +143,7 @@ export default async function Home() {
       <section className="wrap agents" id="agents" aria-labelledby="agents-title">
         <div className="agents-head">
           <h2 id="agents-title" className="h2">Your taste, readable by the AI you choose.</h2>
-          <div className="agents-copy">
+          <div className="agents-copy" data-tour="home-ai">
             {mcpOAuthEnabled() ? (
               <>
                 <p>Claude나 ChatGPT의 커넥터에 이 링크만 붙여 넣으세요.<br />Lecta가 열리고, 로그인해서 허용하면 바로 연결돼요.<br />키를 따로 만들 필요 없어요.</p>
@@ -190,6 +192,7 @@ export default async function Home() {
           </div>
         </div>
       </section>
+      {actor.userId && <SpotlightTour key={actor.userId} tourId="home" userId={actor.userId} steps={homeTour({ personalised, mcpOAuth: mcpOAuthEnabled() })} />}
     </>
   );
 }

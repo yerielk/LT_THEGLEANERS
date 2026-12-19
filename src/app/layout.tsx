@@ -7,6 +7,7 @@ import { GlobalSelectionShelf } from "@/components/SelectionShelf";
 import { canUseAgentLab, webActor } from "@/lib/services/web-actor";
 import { canManageRequests } from "@/lib/services/work-requests";
 import { WorkRequestButton } from "@/components/WorkRequest";
+import { TourResetButton } from "@/components/tour/TourResetButton";
 
 export const metadata: Metadata = {
   // absolute URLs for shared-link previews (og:image); BETTER_AUTH_URL is the public origin on a deployment
@@ -35,6 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main id="main">{children}</main>
           <Footer showLab={canUseAgentLab(actor)} />
           <GlobalSelectionShelf />
+          {actor.userId && <TourResetButton userId={actor.userId} />}
           <WorkRequestButton signedIn={!!actor.userId} />
         </body>
       </html>

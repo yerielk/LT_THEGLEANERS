@@ -12,9 +12,11 @@ import { SaveControl } from "@/components/SaveControl";
 const DISCOVER_SCROLL_KEY = "lecta.discover.return-scroll.v1";
 
 type ReactionState = { liked: boolean; saved: boolean; likes: number; canReact: boolean };
-export function DiscoverWorkCard({ work, detailHref, tagLabels, activeTag, reaction: initialReaction, onTag, onSelect }: {
+export function DiscoverWorkCard({ work, detailHref, tagLabels, activeTag, reaction: initialReaction, onTag, onSelect, tourTarget }: {
   work: WorkView; detailHref: string; tagLabels: Record<string, string>; activeTag: string;
   reaction: ReactionState; onTag: (tag: string) => void; onSelect: (work: import("@/lib/selection").SelectedWork, card: HTMLElement | null) => void;
+  /** Marks this card as a stop of the spotlight tour. */
+  tourTarget?: string;
 }) {
   const [pointerOver, setPointerOver] = useState(false);
   const [reaction, setReaction] = useState(initialReaction);
@@ -48,7 +50,7 @@ export function DiscoverWorkCard({ work, detailHref, tagLabels, activeTag, react
     finally { setBusy(false); }
   }
 
-  return <article ref={cardRef} className="tile" data-medium={work.medium} data-work-id={work.id}>
+  return <article ref={cardRef} className="tile" data-medium={work.medium} data-work-id={work.id} data-tour={tourTarget}>
     <div className="tile-art">
       <div className="tile-cover" data-pointer-over={pointerOver} onPointerEnter={(event) => setPointerOver(event.pointerType === "mouse")} onMouseLeave={() => setPointerOver(false)}>
         <WorkImage work={work} vt={`work-${work.id}`} />

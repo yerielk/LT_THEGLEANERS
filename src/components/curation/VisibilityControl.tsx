@@ -44,7 +44,7 @@ export function VisibilityControl({ id, visibility }: { id: string; visibility: 
   const now = OPTIONS.find((o) => o.id === value)!;
   return (
     <span ref={root} className="visibility-control">
-      <button type="button" className="visibility-trigger" aria-haspopup="true" aria-expanded={open} aria-label={`공개 범위: ${now.label}`} disabled={pending} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="visibility-trigger" data-tour="curation-visibility" aria-haspopup="true" aria-expanded={open} aria-label={`공개 범위: ${now.label}`} disabled={pending} onClick={() => setOpen((o) => !o)}>
         <now.Icon size={16} strokeWidth={1.6} aria-hidden />
         <span>{now.label}</span>
         <ChevronDown size={14} strokeWidth={1.6} aria-hidden className="visibility-chevron" />
