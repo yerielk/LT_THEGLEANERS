@@ -1,6 +1,7 @@
 import { and, count, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import sharp from "sharp";
+import decodeHeic from "heic-decode";
 import { getDb, newId, type Db } from "../db";
 import { collectionItems, curationAssets, exhibitionItems, exhibitions, likes, tasteSignals, works } from "../schema";
 import { curationDocumentSchema, type CurationDocument } from "../curation/document";
@@ -160,6 +161,23 @@ export async function deleteTemporaryCuration(id: string, actor: Actor, db: Db =
   return { id };
 }
 
+/** iPhone photos are HEIC (HEVC inside), often saved with a .png or .jpg name. The prebuilt sharp has no HEVC
+ *  decoder, so those come in through libheif (wasm) as raw pixels; libheif already applies the stored rotation. */
+function isHeic(bytes: Uint8Array) {
+  if (bytes.length < 12) return false;
+  const box = Buffer.from(bytes.subarray(4, 12)).toString("latin1");
+  return box.startsWith("ftyp") && ["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"].includes(box.slice(4));
+}
+async function openUpload(bytes: Uint8Array) {
+  const image = sharp(bytes, { limitInputPixels: 40_000_000, animated: false });
+  const metadata = await image.metadata();
+  if (!metadata.format || !["jpeg", "png", "webp", "avif", "heif"].includes(metadata.format)) throw new Error("unsupported format");
+  if (metadata.format !== "heif" || metadata.compression !== "hevc" || !isHeic(bytes)) return image;
+  if ((metadata.width ?? 0) * (metadata.height ?? 0) > 40_000_000) throw new Error("too many pixels");
+  const { width, height, data } = await decodeHeic({ buffer: bytes });
+  return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 } });
+}
+
 export async function uploadCurationImage(id: string, bytes: Uint8Array, actor: Actor, db: Db = getDb()) {
   const ex = await getExhibition(id, actor, db);
   if (!ex.isOwner) throw new LectaError("FORBIDDEN", "만든 사람만 이미지를 올릴 수 있어요.");
@@ -167,9 +185,7 @@ export async function uploadCurationImage(id: string, bytes: Uint8Array, actor: 
   const [{ n }] = await db.select({ n: count() }).from(curationAssets).where(eq(curationAssets.exhibitionId, id));
   if (n >= 200) throw new LectaError("VALIDATION_ERROR", "이 큐레이션에는 이미지를 200개까지 올릴 수 있어요.");
   try {
-    const image = sharp(bytes, { limitInputPixels: 40_000_000, animated: false });
-    const metadata = await image.metadata();
-    if (!metadata.format || !["jpeg", "png", "webp", "avif", "heif"].includes(metadata.format)) throw new Error("unsupported format");
+    const image = await openUpload(bytes);
     const { data, info } = await image.rotate().resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true }).webp({ quality: 86 }).toBuffer({ resolveWithObject: true });
     // Same 4% crop, 72px sample and median-cut engine used by the approved templates.
     const left = Math.floor(info.width * .04), top = Math.floor(info.height * .04);
