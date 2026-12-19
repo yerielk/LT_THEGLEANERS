@@ -421,7 +421,7 @@ text(s, X0, ly + 1.05, 6.4, 0.8,
      "body", size=12.5, ls=1.6)
 text(s, X0, 6.2, 5, 0.8, [[("THE GLEANERS (3조)", {"face": F_BLACK})], "김예은, 배한준, 서지안, 홍순형"],
      "body", size=12.5, ls=1.5)
-laptop(s, "screen-discover.png", 7.25, 1.6, 5.3, alt="Lecta Browse work 실제 화면")
+laptop(s, "screen-home.png", 7.25, 1.6, 5.3, alt="Lecta 홈 실제 화면")
 text(s, R - 4.5, 6.2, 4.5, 0.8, [[("2026.12.19", {"face": F_BLACK})], "Aftersun / Stoner / Pink Moon"],
      "body", size=12.5, ls=1.5, align=PP_ALIGN.RIGHT)
 
@@ -455,7 +455,7 @@ notes(s, [
 section_cover(1, ["PRODUCT"], "프로덕트 소개", "차별점, 탐색, 편집과 공유, 추천 엔진",
               [(4, "블로그와 다른 Lecta의 자리"), (5, "온보딩과 실시간 작품 검색"),
                (6, "편집기, 템플릿, SNS 공유"), (7, "LLM 없는 설명형 추천 엔진")],
-              lambda s: laptop(s, "screen-discover.png", 6.55, 1.9, 5.9, alt="Lecta Browse work 실제 화면"), 3)
+              lambda s: laptop(s, "screen-room.png", 6.55, 1.9, 5.9, alt="Lecta 큐레이션 방 실제 화면"), 3)
 
 # =====================================================================
 # 04 정체성
@@ -570,8 +570,7 @@ notes(s, [
 section_cover(2, ["AGENT", "EXPERIENCE"], "주제와의 연관성", "AI 에이전트도 사용자로 쓰는 프로덕트",
               [(9, "사람과 AI의 공용 엔진 구조"), (10, "OT 7대 기준과 서버 안전장치"),
                (11, "OAuth 링크 원클릭 연결")],
-              lambda s: (laptop(s, "screen-curations.png", 6.3, 2.25, 4.75, alt="Lecta 큐레이션 목록 실제 화면"),
-                         phone(s, "screen-phone-mcp.png", 11.0, 2.75, 3.6, alt="Lecta MCP 연결 안내 실제 화면")), 8)
+              lambda s: laptop(s, "screen-curations.png", 6.75, 2.25, 5.7, alt="Lecta 큐레이션 목록 실제 화면"), 8)
 
 # =====================================================================
 # 09 아키텍처
@@ -657,13 +656,13 @@ badge_rows(s, X0, yk + 0.55, 4.8, [
     ("Before", "개인 API 키 발급 후 수동 복사"),
     ("After", "OAuth 링크 1개 + 카카오 로그인"),
 ], size=14.5, gap=0.26, bsize=11)
-phone(s, "screen-phone-mcp.png", 5.75, 1.85, 4.75, alt="Lecta 홈 MCP 연결 안내 실제 화면")
+laptop(s, "screen-mcp.png", 6.45, 2.0, 6.0, alt="Lecta 홈 MCP 연결 안내 실제 화면")
 for i, h in enumerate(["어디서든 내 취향 추천", "대화 중 즉시 보관함 저장",
                        "없는 작품 AI 검색 및 신청", "대화로 선집 초안 생성"]):
-    yy = 2.1 + i * 1.1
-    text(s, 8.75, yy - 0.1, 0.9, 0.5, f"{i + 1:02d}", "title", size=30, face=F_BLACK, ls=1.0)
-    hd(s, 9.65, yy, R - 9.65, h, size=18)
-mark(s, 11)
+    yy = yk + 2.0 + i * 0.56
+    text(s, X0, yy - 0.03, 0.8, 0.4, f"{i + 1:02d}", "title", size=20, face=F_BLACK, ls=1.0)
+    hd(s, X0 + 0.75, yy, 4.6, h, size=16)
+mark(s, 11, "tr")
 notes(s, [
     "예전에는 개인 API 키를 발급받아 직접 복사해야 했습니다. 지금은 OAuth 링크 하나와 카카오 로그인으로 연결됩니다.",
     "첫째, 주말에 볼 영화를 물으면 보관함과 좋아한 이유를 근거로 추천합니다.",
@@ -678,7 +677,7 @@ notes(s, [
 section_cover(3, ["DEVELOPMENT", "JOURNEY"], "개발 과정", "피벗, 데이터, 표지 자유도, 배포 병목 해결",
               [(13, "피벗 과정과 4인 병렬 협업"), (14, "데이터 약관 대응과 추천 품질 검증"),
                (15, "표지 자유도와 배포 병목 해결")],
-              lambda s: laptop(s, "screen-editor.png", 6.75, 2.25, 5.7, alt="Lecta 편집기 v5 화면"), 12)
+              lambda s: laptop(s, "screen-work.png", 6.75, 2.25, 5.7, alt="Lecta 작품 상세 실제 화면"), 12)
 
 # =====================================================================
 # 13 타임라인과 협업
@@ -794,18 +793,9 @@ notes(s, [
 # =====================================================================
 # 16 섹션: 기능 시연
 # =====================================================================
-def posters(s):
-    x = 6.9
-    for n, r, cap in (("png/2abdf1fca3.png", 253 / 375, "Aftersun"), ("png/5e09a3bfd6.png", 167 / 255, "Stoner"),
-                      ("png/b38fe3e709.png", 248 / 400, "Never Let Me Go")):
-        h = 2.75
-        picture(s, n, x, 2.6, w=h * r, h=h, alt=cap)
-        hd(s, x, 2.6 + h + 0.1, 2.2, cap, size=11)
-        x += h * r + 0.22
-
-
 section_cover(4, ["LIVE", "DEMONSTRATION"], "기능 시연", "웹 선집 제작 → Claude 승인 반영",
-              [(17, "6단계 라이브 시연과 직접 체험"), (18, "마무리와 다음 단계")], posters, 16)
+              [(17, "6단계 라이브 시연과 직접 체험"), (18, "마무리와 다음 단계")],
+              lambda s: laptop(s, "screen-recommend.png", 6.75, 2.25, 5.7, alt="Lecta 추천 실제 화면"), 16)
 
 # =====================================================================
 # 17 시연 흐름과 체험

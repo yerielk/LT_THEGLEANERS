@@ -161,6 +161,9 @@ def captures():
     dc.crop((0, 0, int(dc.width * 0.91), dc.height)).save(os.path.join(OUT, "screen-discover.png"))
     cr = Image.open(os.path.join(cap, "curations-receipt.jpg")).convert("RGB")
     cr.save(os.path.join(OUT, "screen-curations.png"))
+    for src, dst in (("home-desktop", "screen-home"), ("room-desktop", "screen-room"), ("work-desktop", "screen-work"),
+                     ("recommend-desktop", "screen-recommend"), ("mcp-desktop", "screen-mcp")):
+        Image.open(os.path.join(cap, src + ".jpg")).convert("RGB").save(os.path.join(OUT, dst + ".png"))
 
 
 def main():
