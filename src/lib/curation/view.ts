@@ -1,6 +1,7 @@
 import type { ExhibitionView } from "../services/exhibitions";
 import type { WorkView } from "../services/works";
 import type { CurationDocument, CurationItem } from "./document";
+import { bodyReason } from "./reason";
 
 export function curationWork(work: Pick<WorkView, "id" | "title" | "creator" | "medium"> & { releaseYear?: number | null; artwork?: { url: string } | null }): CurationItem {
   return {
@@ -23,7 +24,8 @@ export function curationView(ex: ExhibitionView): CurationDocument {
       const base = curationWork(work);
       // A stored document may predate the work's artwork; the catalog cover fills the gap.
       return { ...base, ...item, cover: item?.cover ?? base.cover, palette: item?.palette?.length ? item.palette : work.palette?.slice(0, 6) ?? null, id: work.id, title: work.title.slice(0, 200), creator: work.creator.slice(0, 300), year: work.releaseYear == null ? "" : String(work.releaseYear), medium: work.medium.toLowerCase(),
-        reason: curatorNote ?? "" };
+        // A note the save took from the body (no one-line reason was written) stays in the body, not the reason line.
+        reason: item && !(item.reason ?? "").trim() && curatorNote === bodyReason(item.note ?? "") ? "" : curatorNote ?? "" };
     }),
   };
 }
