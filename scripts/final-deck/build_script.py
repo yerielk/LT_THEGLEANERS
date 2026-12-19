@@ -43,19 +43,47 @@ def box(s, x, y, w, h, paras, size, face, color, ls=1.0, after=0):
             etree.SubElement(rPr, qn(tag)).set("typeface", face)
 
 
+SIZE, LS, PER, MAXL = 28, 1.3, 33, 8  # 글자 크기, 줄 간격, 한 줄 글자 수 어림, 한 장 최대 줄 수
+
+
+def lines_of(paras):
+    return sum(-(-len(p) // PER) for p in paras) + 0.45 * (len(paras) - 1)
+
+
+def paginate(paras):
+    """문장 단위로 잘라 한 장에 MAXL 줄까지만 담는다. 문단 구분은 유지한다."""
+    pages, cur = [], []
+    for para in paras:
+        sents = re.split(r"(?<=[.?!])\s+(?=[^\s])", para)
+        first = True
+        for snt in sents:
+            trial = [*cur, snt] if first or not cur else [*cur[:-1], cur[-1] + " " + snt]
+            if cur and lines_of(trial) > MAXL:
+                pages.append(cur)
+                cur = [snt]
+            else:
+                cur = trial
+            first = False
+    if cur:
+        pages.append(cur)
+    if len(pages) > 1 and lines_of(pages[-1]) <= 2 and lines_of(pages[-2] + pages[-1]) <= MAXL + 1:
+        pages[-2:] = [pages[-2] + pages[-1]]  # 한두 줄만 남는 마지막 장은 앞 장에 붙인다
+    return pages
+
+
+count = 0
 for it in items:
-    s = prs.slides.add_slide(prs.slide_layouts[6])
-    s.background.fill.solid()
-    s.background.fill.fore_color.rgb = RGBColor.from_string(PAPER)
-    box(s, 0.6, 0.4, 9, 0.7, [f"{it['no']}  {it['title']}"], 30, "Pretendard Black", BURG)
-    box(s, 8.2, 0.55, 4.55, 0.4, [it["part"]], 12, "Pretendard SemiBold", GREY)
-    s.shapes[-1].text_frame.paragraphs[0].alignment = 3
-    def height(sz):  # 한글 한 글자 폭을 글자 크기의 0.9배로 어림
-        per = 12.13 * 72 / (sz * 0.9)
-        lines = sum(-(-len(p) // int(per)) for p in it["paras"])
-        return (lines * sz * 1.45 + (len(it["paras"]) - 1) * sz * 0.6) / 72
-    size = next(sz for sz in (30, 26, 23, 21, 19, 18, 17, 16, 15, 14, 13) if height(sz) <= 5.6)
-    box(s, 0.6, 1.35, 12.13, 5.8, it["paras"], size, "Pretendard Medium", NAVY, ls=1.45, after=size * 0.6)
+    pages = paginate(it["paras"])
+    for k, paras in enumerate(pages, 1):
+        s = prs.slides.add_slide(prs.slide_layouts[6])
+        s.background.fill.solid()
+        s.background.fill.fore_color.rgb = RGBColor.from_string(PAPER)
+        tag = f"  ({k}/{len(pages)})" if len(pages) > 1 else ""
+        box(s, 0.6, 0.4, 9.5, 0.7, [f"{it['no']}  {it['title']}{tag}"], 26, "Pretendard Black", BURG)
+        box(s, 8.2, 0.55, 4.55, 0.4, [it["part"]], 12, "Pretendard SemiBold", GREY)
+        s.shapes[-1].text_frame.paragraphs[0].alignment = 3
+        box(s, 0.6, 1.35, 12.13, 5.8, paras, SIZE, "Pretendard Medium", NAVY, ls=LS, after=SIZE * 0.45)
+        count += 1
 
 prs.save(OUT)
-print("saved", len(items), "slides")
+print("saved", count, "slides")
