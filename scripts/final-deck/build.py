@@ -33,7 +33,7 @@ def _mix(a, b, k):
 # 버건디, 그레이, 탠, 네이비 4색 + 본 배경. 변수 이름은 예전 초록 팔레트 때의 것을 그대로 쓴다.
 PAPER = os.environ.get("LECTA_BG", "F3EEE6")  # 슬라이드 배경 톤
 FOREST = os.environ.get("LECTA_ACCENT", "62242F")  # 버건디: 제목과 강조
-NAVY = "2E3A53"  # 검정 대신 쓰는 짙은 색
+NAVY = "141C33"  # 검정 대신 쓰는 짙은 색
 GREY = "8E9094"
 TAN = "BB9C71"  # 버건디 면 위의 글자색
 INK = NAVY
