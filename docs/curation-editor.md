@@ -98,3 +98,9 @@ Stickers and objects on the cover are not built yet. The plan, for when it is pi
   (template, gothic with Karrik, serif with serif). Roles set under Typography still win. Stored as `page`.
 - Fonts: all from the usemodify.com list (SIL OFL). Avara, Karrik, Bagnard, Herbiflora and DINish are self-hosted in
   `public/fonts`; the rest load from Google Fonts.
+
+## 2026-12-19 cropping the cover photo, title colour
+
+- The uploaded photo fills the cover page edge to edge in Photo, My cover, Contents and Photo Index. My cover no longer sits whole on grey paper; it still carries no type, and its hint links to the Photo cover for a title over the photo.
+- **사진 자르기** opens a crop view over the preview: black around, a frame in the preview's shape (desktop or mobile), the photo outside it dimmed. Drag to move, wheel, pinch, the slider or +/− to zoom, arrows and +/− on the keyboard. The photo never gets smaller than the frame. Stored as `coverPage.crop = { x, y, z }`: the point kept in view (CSS `object-position` %) and a zoom from that point (1 to 4), applied by `L.cropStyle` through `--cx`, `--cy`, `--cz`. The card outside keeps the same point (`object-position`), not the zoom, because its shape differs.
+- **제목 색** on the Photo cover: white (default), black or any colour code, stored as `coverPage.ink`. A dark colour lightens the photo slightly instead of darkening it (`.lc-inkdark`). The card outside uses the same colour.

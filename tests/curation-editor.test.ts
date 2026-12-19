@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import { code, freshDb, anon, demo, stranger } from "./helpers";
 import type { Db } from "../src/lib/db";
@@ -93,6 +94,15 @@ describe("service curation editor", () => {
     expect(curationView(saved).items[0].palette).toEqual(image.palette);
     const other = await createCuration({ document: await document(), requestId: "editor_other_assets" }, demo, db);
     expect(await code(saveCuration(other.id, { document: d, expectedVersion: 1 }, demo, db))).toBe("FORBIDDEN");
+  });
+
+  it("accepts iPhone HEIC photos even when they are named .png", async () => {
+    const ex = await createCuration({ document: await document(), requestId: "editor_heic" }, demo, db);
+    const heic = readFileSync(new URL("./fixtures/iphone-heic-named.png", import.meta.url));
+    const image = await uploadCurationImage(ex.id, heic, demo, db);
+    expect(image.ar).toBeCloseTo(40 / 60, 2);
+    expect(image.palette.length).toBeGreaterThan(0);
+    expect((await readCurationImage(image.src.split("/").at(-1)!, demo, db)).mime).toBe("image/webp");
   });
 
   it("opens link-only curations to anyone with the link while keeping them out of lists; only the owner switches", async () => {

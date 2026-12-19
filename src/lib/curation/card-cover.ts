@@ -16,11 +16,16 @@ export interface CardCover {
   color?: string | null;
   /** search and swatch only: nothing picked for outside, so shape, mode and colour all vary by number */
   auto?: boolean;
+  /** photo only: the point of the photo the author kept in view on the cover page, as CSS object-position */
+  focus?: string;
+  /** photo only: the title colour the author picked for over the photo */
+  ink?: string;
 }
 
 export type CoverLike = {
   style?: string | null; plain?: boolean | null; mode?: string | null; color?: string | null; outer?: string | null;
   image?: { src?: string | null } | null;
+  crop?: { x?: number; y?: number } | null; ink?: string | null;
 } | null | undefined;
 
 export const defaultTemplate = (number: number): "search" | "swatch" => (Math.abs(number | 0) % 2 ? "search" : "swatch");
@@ -48,7 +53,12 @@ export function cardCover(cover: CoverLike, number = 0): CardCover {
   if (src && style === "custom") return { style: "custom", image: src };
   if (src && !TYPE_ONLY.has(style ?? "")) {
     // the author asked for the photo alone outside: shown like a finished cover, nothing over it
-    return cover?.plain ? { style: "custom", image: src } : { style: "photo", image: src };
+    if (cover?.plain) return { style: "custom", image: src };
+    const face: CardCover = { style: "photo", image: src };
+    const c = cover?.crop, pct = (v: unknown) => (typeof v === "number" && v >= 0 && v <= 100 ? v : 50);
+    if (c) face.focus = `${pct(c.x)}% ${pct(c.y)}%`;
+    if (typeof cover?.ink === "string" && /^#[0-9a-fA-F]{6}$/.test(cover.ink)) face.ink = cover.ink;
+    return face;
   }
   const color = typeof cover?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(cover.color) ? cover.color : null;
   const auto = !isTemplate(style) && !isTemplate(cover?.outer);

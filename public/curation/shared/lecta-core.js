@@ -431,6 +431,18 @@
      - No work covers on the cover page and no pictures beside work titles. Colour comes from the works' palettes.
      - Separators are spaces and numbers, not slashes. The curator is a small "curated by" label, no box.
      - Lists are capped and end in "+N", so 1 work and 64 works both sit inside the page. */
+  /* the author's crop of the uploaded cover photo: the point kept in view (x, y as object-position %) and a zoom from it */
+  L.cropStyle = function (cp) {
+    var c = cp && cp.crop; if (!c) return '';
+    var n = function (v, lo, hi, d) { v = +v; return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
+    var x = n(c.x, 0, 100, 50), y = n(c.y, 0, 100, 50), z = n(c.z, 1, 4, 1);
+    return ' style="--cx:' + x.toFixed(2) + '%;--cy:' + y.toFixed(2) + '%;--cz:' + z.toFixed(3) + '"';
+  };
+  /* a title colour dark enough that the photo under it is lightened instead of darkened */
+  L.isDarkInk = function (hex) {
+    var v = parseInt(hex.slice(1), 16), ch = [v >> 16 & 255, v >> 8 & 255, v & 255].map(function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2] < 0.18;
+  };
   L.COVER_STYLES = ['editorial', 'specimen', 'typeset', 'collage', 'type', 'contents', 'index', 'photoindex', 'photo', 'custom', 'search', 'swatch'];
   /* which cover a stored setting gives: none for 'template', the photo cover only when there is a photo */
   L.coverStyle = function (cp0) {
@@ -825,7 +837,7 @@
          The title stays in the page for screen readers and search. */
       return '<section class="lc lc-custom" id="lc-cover" data-spread="cover / custom" style="--iar:' + ar.toFixed(4) + '">' +
         '<h1 class="sr">' + E(tt) + (ex.subtitle ? ', ' + E(String(ex.subtitle)) : '') + '</h1>' +
-        '<figure class="lc-own" data-r="up"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></figure></section>';
+        '<figure class="lc-own"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"' + L.cropStyle(cp) + '></figure></section>';
     }
     if (cp.style === 'typeset' || cp.style === 'collage') return L.typeSheet(ex, cp);
     if (cp.style === 'editorial' || cp.style === 'specimen') return L.editorialCover(ex, cp);
@@ -840,7 +852,9 @@
     var pic = function (it) { var m = it.photo || (it.cover && it.cover.src ? it.cover : null); return m && m.src ? m : null; };
     var open = '<section class="lc lc-' + cp.style + '" id="lc-cover" data-spread="cover / ' + cp.style + '" style="--iar:' + ar.toFixed(4) + '">';
     if (cp.style === 'photo') {
-      return open + '<div class="lc-bg"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></div>' +
+      var ink = /^#[0-9a-fA-F]{6}$/.test(cp.ink || '') ? cp.ink : '';
+      open = '<section class="lc lc-photo' + (ink && L.isDarkInk(ink) ? ' lc-inkdark' : '') + '" id="lc-cover" data-spread="cover / photo" style="--iar:' + ar.toFixed(4) + (ink ? ';--lc-ink:' + ink : '') + '">';
+      return open + '<div class="lc-bg"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"' + L.cropStyle(cp) + '></div>' +
         tags + '<div class="lc-foot">' + title + sub + '</div></section>';
     }
     if (cp.style === 'index' || cp.style === 'photoindex') {
@@ -852,7 +866,7 @@
         rows.push('<a class="lc-fi ' + L.hk(it.title) + '" href="#s-' + i + '" data-ri="' + i + '"><span class="lc-rt">' + E(it.title) + '</span><sup>' + L.pad(i + 1) + '</sup></a>');
       });
       var photo = cp.style === 'photoindex', base = src ? { src: src } : (hero && pic(hero));
-      var layers = photo ? '<div class="lc-bgs" aria-hidden="true">' + (base ? '<img class="on" data-fi="base" referrerpolicy="no-referrer" src="' + E(base.src) + '" alt="" decoding="async" draggable="false">' : '') +
+      var layers = photo ? '<div class="lc-bgs" aria-hidden="true">' + (base ? '<img class="on" data-fi="base" referrerpolicy="no-referrer" src="' + E(base.src) + '" alt="" decoding="async" draggable="false"' + (src ? L.cropStyle(cp) : '') + '>' : '') +
         list.map(function (it, i) { var m = pic(it); return m ? '<img data-fi="' + i + '" referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" loading="lazy" draggable="false">' : ''; }).join('') + '</div>' : '';
       var head = '<header class="lc-ih" data-r="up"><h1 class="lc-iht ' + hk + '">' + E(tt) + '</h1>' + sub.replace(' data-r="up" data-d="160ms"', '') + '</header>';
       return open + layers + tags + head + '<nav class="lc-fill" data-r="up" data-d="120ms" aria-label="Works"><div class="lc-run">' + rows.join(' ') + ' ' + more(n, list.length) + '</div></nav></section>';
@@ -870,7 +884,7 @@
           (it.creator ? '<span class="c ' + L.hk(it.creator) + '">' + E(it.creator) + '</span>' : '') + '</a>';
       }).join('') + (n > listC.length ? '<a class="lc-cmore" href="#s-' + listC.length + '">+' + (n - listC.length) + ' more</a>' : '');
       var heroI = hero ? Math.max(0, listC.indexOf(hero)) : 0;
-      var pvC = src ? '<div class="lc-bg" aria-hidden="true"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"></div>' :
+      var pvC = src ? '<div class="lc-bg" aria-hidden="true"><img referrerpolicy="no-referrer" src="' + E(src) + '" alt="" decoding="async" draggable="false"' + L.cropStyle(cp) + '></div>' :
         '<div class="lc-pv" aria-hidden="true">' + listC.map(function (it, i) {
           var m = pic(it); return m ? '<figure data-fi="' + i + '"' + (i === heroI ? ' class="on"' : '') + '><img referrerpolicy="no-referrer" src="' + E(m.src) + '" alt="" decoding="async" draggable="false"></figure>' : '';
         }).join('') + '</div>';
@@ -1039,7 +1053,8 @@
     var cp0 = external ? ex0.coverPage : null, cst = external ? L.coverStyle(cp0) : null, cp = cst ? {
       style: cst, seed: cp0 && cp0.seed ? cp0.seed | 0 : 0, en: cp0 && cp0.en ? String(cp0.en) : '', tone: cp0 && cp0.tone ? String(cp0.tone) : '', image: (cst === 'photo' || cst === 'custom' || cst === 'contents' || cst === 'photoindex' || cst === 'typeset' || cst === 'collage') && cp0 && cp0.image && cp0.image.src ? { src: cp0.image.src, ar: 0.75 } : null,
       palette: cp0 && cp0.palette && cp0.palette.length ? cp0.palette : null,
-      mode: cp0 && cp0.mode === 'dark' ? 'dark' : 'light', color: cp0 && /^#[0-9a-fA-F]{6}$/.test(cp0.color || '') ? String(cp0.color) : ''
+      mode: cp0 && cp0.mode === 'dark' ? 'dark' : 'light', color: cp0 && /^#[0-9a-fA-F]{6}$/.test(cp0.color || '') ? String(cp0.color) : '',
+      crop: cp0 && cp0.crop ? cp0.crop : null, ink: cp0 && /^#[0-9a-fA-F]{6}$/.test(cp0.ink || '') ? String(cp0.ink) : ''
     } : null;
     var coverJob = !cp || !cp.image ? Promise.resolve() : L.loadImage(cp.image.src, { pixels: !cp.palette }).then(function (r) {
       if (r.img) cp.image.ar = clamp(r.img.naturalWidth / r.img.naturalHeight, 0.4, 2.6);

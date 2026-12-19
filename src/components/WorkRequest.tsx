@@ -20,7 +20,7 @@ const asMedium = (m: string | undefined): Medium | null => (m && (MEDIA as reado
 
 /**
  * "찾는 작품이 없나요?" — a round button that follows the visitor. It opens a small form that asks the team to add a
- * work, and tells the requester when the team has answered.
+ * work, and tells the requester when the team has answered. A second tab sends feedback about the app to the team.
  */
 export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
   const path = usePathname();
@@ -30,6 +30,7 @@ export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
   const [form, setForm] = useState({ medium: "FILM" as Medium, title: "", creator: "", releaseYear: "", note: "" });
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<"request" | "feedback">("request");
   const title = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -46,6 +47,7 @@ export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
       setForm((f) => ({ ...f, title: detail.title?.slice(0, 120) ?? f.title, medium: asMedium(detail.medium) ?? f.medium }));
       setState("idle");
       setError(null);
+      setTab("request");
       setOpen(true);
     };
     window.addEventListener(OPEN_EVENT, onOpen);
@@ -54,7 +56,7 @@ export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
 
   useEffect(() => {
     if (!open) return;
-    title.current?.focus();
+    if (tab === "request") title.current?.focus();
     // answers read here are marked seen; they stay on screen until the popup closes
     if (answers.length) {
       setShown(answers);
@@ -106,8 +108,12 @@ export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
       {open && (
         <div ref={panel} id="work-request-panel" className="request-panel" role="dialog" aria-labelledby="work-request-title">
           <div className="request-head">
-            <h2 id="work-request-title" className="h3">찾는 작품이 없나요?</h2>
+            <h2 id="work-request-title" className="h3">{tab === "request" ? "찾는 작품이 없나요?" : "개발자에게 피드백"}</h2>
             <button type="button" className="request-close" onClick={close} aria-label="닫기"><X size={18} aria-hidden /></button>
+          </div>
+          <div className="request-tabs" role="tablist" aria-label="보낼 내용">
+            <button type="button" role="tab" aria-selected={tab === "request"} onClick={() => setTab("request")}>작품 신청</button>
+            <button type="button" role="tab" aria-selected={tab === "feedback"} onClick={() => setTab("feedback")}>개발자에게 피드백</button>
           </div>
           {shown.length > 0 && (
             <ul className="request-answers" aria-label="신청한 작품의 답">
@@ -124,7 +130,14 @@ export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
               ))}
             </ul>
           )}
-          {!signedIn ? (
+          {tab === "feedback" ? (
+            signedIn ? <FeedbackForm page={path} /> : (
+              <>
+                <p className="muted request-lede">로그인하면 Lecta를 만드는 사람들에게 버그나 아이디어를 바로 전할 수 있어요.</p>
+                <AuthButton user={null} />
+              </>
+            )
+          ) : !signedIn ? (
             <>
               <p className="muted request-lede">로그인하면 Lecta에 없는 작품을 신청할 수 있어요. 등록되면 여기서 알려 드려요.</p>
               <AuthButton user={null} />
@@ -169,5 +182,61 @@ export function WorkRequestButton({ signedIn }: { signedIn: boolean }) {
         </div>
       )}
     </>
+  );
+}
+
+const FEEDBACK_KINDS = [{ key: "BUG", label: "버그" }, { key: "IDEA", label: "제안" }, { key: "OTHER", label: "기타" }] as const;
+
+/** "개발자에게 피드백": a note about the app itself, sent with the page the person is on. */
+function FeedbackForm({ page }: { page: string }) {
+  const [kind, setKind] = useState<(typeof FEEDBACK_KINDS)[number]["key"]>("BUG");
+  const [message, setMessage] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => { box.current?.focus(); }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setState("sending");
+    setError(null);
+    try {
+      const res = await fetch("/api/me/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind, message, page }) });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.error?.message ?? "보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setState("sent");
+    } catch (err) {
+      setError((err as Error).message);
+      setState("idle");
+    }
+  }
+
+  if (state === "sent") {
+    return (
+      <>
+        <p className="notice" role="status">피드백을 보냈어요. 고마워요!</p>
+        <div className="request-actions">
+          <button type="button" className="btn btn-sm" onClick={() => { setMessage(""); setState("idle"); }}>하나 더 보내기</button>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="request-form">
+      <p className="muted request-lede">불편한 점, 버그, 있었으면 하는 기능을 알려 주세요. 개발팀이 직접 읽어요.</p>
+      <div className="toggles" role="group" aria-label="피드백 종류">
+        {FEEDBACK_KINDS.map((k) => <button key={k.key} type="button" className="toggle" aria-pressed={kind === k.key} onClick={() => setKind(k.key)}>{k.label}</button>)}
+      </div>
+      <label className="field"><span className="caption">내용 (필수)</span>
+        <textarea ref={box} className="textarea" rows={4} required maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)}
+          placeholder={kind === "BUG" ? "어떤 화면에서 무엇을 했을 때 어떻게 됐는지" : "자유롭게 적어 주세요"} />
+      </label>
+      {error && <p className="notice error" role="alert">{error}</p>}
+      <div className="request-actions">
+        <button type="submit" className="btn btn-sm" disabled={state === "sending" || !message.trim()}>{state === "sending" ? "보내는 중…" : "보내기"}</button>
+      </div>
+    </form>
   );
 }

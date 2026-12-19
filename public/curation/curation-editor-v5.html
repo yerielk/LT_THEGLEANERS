@@ -272,6 +272,26 @@ body.mode-preview.dev-mobile .stage{background:var(--tone)}
 .addtile{display:flex;align-items:center;justify-content:center;min-height:88px;border:1px dashed var(--line2);border-radius:0;font-size:12.5px;color:var(--mute);cursor:pointer;text-align:center;padding:10px}
 .addtile:hover,.addtile.drag,.d-sec.drag .addtile{border-color:var(--ink);color:var(--ink)}
 .addtile:focus-within{outline:2px solid var(--ink)}
+.cropbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;margin-top:12px;border:1px solid var(--ink,#111);font-size:13px;font-weight:500;color:var(--ink,#111)}
+.cropbtn:hover{background:var(--ink,#111);color:#fff}
+.cropbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5}
+/* the cover photo's crop view: over the preview, black around, the photo outside the page dimmed (as in Word or PowerPoint) */
+.crop{position:fixed;z-index:60;display:flex;flex-direction:column;background:#000;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.crop-area{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab}
+.crop-area.drag{cursor:grabbing}
+.crop-area img{position:absolute;max-width:none;display:block;pointer-events:none}
+.crop-ghost{opacity:.32}
+.crop-win{position:absolute;overflow:hidden;outline:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.crop-win::before,.crop-win::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:0 solid rgba(255,255,255,.28)}
+.crop-win::before{left:33.333%;right:33.333%;border-width:0 1px}
+.crop-win::after{top:33.333%;bottom:33.333%;border-width:1px 0}
+.crop-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 16px;border-top:1px solid rgba(255,255,255,.14);font-size:13px}
+.crop-bar .crop-hint{flex:1 1 220px;color:rgba(255,255,255,.66)}
+.crop-bar button{height:36px;min-width:36px;padding:0 12px;color:#fff;border:1px solid rgba(255,255,255,.3);font-size:13px}
+.crop-bar button:hover{border-color:#fff}
+.crop-bar button.pri{background:#fff;color:#000;border-color:#fff;font-weight:600}
+.crop-bar input[type=range]{width:140px;accent-color:#fff}
+.crop-bar button:focus-visible,.crop-bar input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ul{display:block;width:100%;border:0;border-bottom:1px solid var(--line2);background:transparent;padding:6px 0 8px;font:400 14px/1.4 var(--sans);outline:none;min-height:36px}
 .ul:focus{border-bottom-color:var(--ink)}
 .ul.kr{font:400 15px/1.4 var(--kr)}
@@ -636,7 +656,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     return {
       title: S.title, subtitle: S.subtitle, curator: S.curator, intro: S.intro, accentIndex: S.accent, heroId: S.works[0] && S.works[0].id,
       typography: S.typo && S.typo.roles && Object.keys(S.typo.roles).length ? { title: 'template', body: 'template', titleSize: 'md', bodySize: 'md', roles: S.typo.roles } : null,
-      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, plain: S.coverPage.image && S.coverPage.plain ? true : undefined, mode: S.coverPage.mode === 'dark' || S.coverPage.mode === 'light' ? S.coverPage.mode : undefined, color: /^#[0-9a-fA-F]{6}$/.test(S.coverPage.color || '') ? S.coverPage.color.toUpperCase() : undefined, outer: S.coverPage.outer === 'search' || S.coverPage.outer === 'swatch' ? S.coverPage.outer : undefined, palette: S.coverPage.palette || null } : null,
+      coverPage: S.coverPage ? { style: S.coverPage.style, seed: S.coverPage.seed || 0, en: S.coverPage.en || undefined, image: S.coverPage.image ? { src: S.coverPage.image.src } : null, plain: S.coverPage.image && S.coverPage.plain ? true : undefined, mode: S.coverPage.mode === 'dark' || S.coverPage.mode === 'light' ? S.coverPage.mode : undefined, color: /^#[0-9a-fA-F]{6}$/.test(S.coverPage.color || '') ? S.coverPage.color.toUpperCase() : undefined, outer: S.coverPage.outer === 'search' || S.coverPage.outer === 'swatch' ? S.coverPage.outer : undefined, crop: S.coverPage.image && S.coverPage.crop ? S.coverPage.crop : undefined, ink: /^#[0-9a-fA-F]{6}$/.test(S.coverPage.ink || '') ? S.coverPage.ink.toUpperCase() : undefined, palette: S.coverPage.palette || null } : null,
       card: cardOut(), number: window.LECTA_NUMBER || 0, page: S.page && (S.page.tone || S.page.face) ? { tone: S.page.tone || undefined, face: S.page.face || undefined } : null,
       focus: S.focusPending ? selIndex() : null,
       items: S.works.map(function (w) {
@@ -940,7 +960,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   }
   function coverHint() {
     var cur = coverStyle(), c = COVER_STYLES.filter(function (x) { return x.id === cur; })[0];
-    if (cur === 'custom' && !(S.coverPage && S.coverPage.image)) return '아래에서 표지 이미지를 올려 주세요. 올린 이미지는 자르거나 글자를 얹지 않고 그대로 보여줘요. 세로 3:4 이미지가 카드와 첫 화면에 가장 잘 맞아요. 올리기 전에는 타이포그래피 표지를 보여줘요.';
+    if (cur === 'custom' && !(S.coverPage && S.coverPage.image)) return '아래에서 표지 이미지를 올려 주세요. 올린 이미지는 글자 없이 첫 화면을 꽉 채우고, 사진 자르기로 보이는 부분을 고를 수 있어요. 세로 3:4 이미지가 카드에 가장 잘 맞아요. 올리기 전에는 타이포그래피 표지를 보여줘요.';
     if (cur === 'photo' && !(S.coverPage && S.coverPage.image)) return '아래에서 사진을 올리면 그 사진이 표지가 돼요. 올리기 전에는 타이포그래피 표지를 보여줘요.';
     return c.desc + '.';
   }
@@ -950,7 +970,22 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
       '<label class="addtile" data-cdrop>' + (im ? '이미지 바꾸기' : (coverStyle() === 'custom' ? '+ 내 표지 올리기' : '+ 표지 이미지')) + '<input type="file" accept="image/*" class="sr" data-coverimg></label></div>' +
       (im && coverStyle() !== 'custom' ? segRow('겉 카드', 'plain', [['show', '제목 보이기'], ['hide', '사진만']], S.coverPage.plain ? 'hide' : 'show').replace(/data-act="card"/g, 'data-act="cplain"') +
         '<p class="hint">사진만을 고르면 홈과 큐레이션 탭 카드, 링크 공유 썸네일에는 글자 없이 사진만 보여요. 큐레이션 안 첫 화면의 제목은 그대로예요.</p>' : '') +
-      '<p class="hint">' + (coverStyle() === 'custom' ? (im ? '이 이미지가 글자 없이 그대로 표지가 돼요.' : 'JPG나 PNG 한 장이면 돼요. 제목은 이미지 안에 직접 넣어 주세요.') : (im ? '이 사진이 표지예요.' : '사진을 넣으면 그 사진이 표지가 돼요.')) + '</p>';
+      (im && CROPPABLE.indexOf(coverStyle()) > -1 ? '<button class="cropbtn" type="button" data-act="ccrop"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1v11h11M1 4h11v11"/></svg>사진 자르기</button>' : '') +
+      '<p class="hint">' + (coverStyle() === 'custom' ? (im ? '이 이미지가 글자 없이 표지를 꽉 채워요. 제목을 사진 위에 얹으려면 <button class="tx lnk" type="button" data-act="cstyle" data-v="photo">Photo 표지로 바꾸기</button>' : 'JPG나 PNG 한 장이면 돼요. 제목은 이미지 안에 직접 넣어 주세요.') : (im ? (CROPPABLE.indexOf(coverStyle()) > -1 ? '이 사진이 표지를 꽉 채워요. 사진 자르기에서 끌어서 옮기고 확대해 보이는 부분을 골라요.' : '이 사진이 표지예요.') : '사진을 넣으면 그 사진이 표지가 돼요.')) + '</p>' +
+      (im && coverStyle() === 'photo' ? inkRow() : '');
+  }
+  /* the cover styles where the photo fills the page and can be cropped */
+  var CROPPABLE = ['photo', 'custom', 'contents', 'photoindex'];
+  /* the colour of the title and labels over the photo: white (default), black or any colour code */
+  function inkRow() {
+    var ink = ((S.coverPage && S.coverPage.ink) || '').toUpperCase(), shown = ink || '#FFFFFF';
+    var sw = [['', '흰색', '#FFFFFF'], ['#111111', '검정', '#111111']].map(function (o) {
+      var on = ink === o[0];
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-act="cink" data-v="' + o[0] + '" title="' + o[1] + '" aria-label="' + o[1] + '" style="--c:' + o[2] + '"></button>';
+    }).join('');
+    return '<div class="cseg"><span class="cseg-l">제목 색</span><div class="csw" role="radiogroup" aria-label="제목 색">' + sw + '</div>' +
+      '<label class="chex"><i style="background:' + esc(shown) + '"></i><span>#</span><input type="text" inputmode="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="제목 컬러 코드" placeholder="FFFFFF" value="' + esc(ink.replace('#', '')) + '" data-inkhex></label></div>' +
+      '<p class="hint">제목과 위아래 글자 색이에요. 어두운 색을 고르면 사진을 살짝 밝혀서 글자가 읽히게 해요.</p>';
   }
   /* the typographic covers' three Material colours, as the template chose them, and a button for another set */
   /* the cover title's face, from the usemodify.com selection; the same setting as Typography > 표지 제목 */
@@ -1056,7 +1091,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     readImage(file, 2400).then(function (r) {
       if (!r) return;
       var cur = coverStyle(), style = cur === 'typeset' || cur === 'collage' || cur === 'photoindex' || cur === 'contents' || cur === 'custom' ? cur : 'photo';
-      S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: null };
+      S.coverPage = { style: style, seed: S.coverPage ? S.coverPage.seed || 0 : 0, image: { src: r.src }, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, ink: S.coverPage ? S.coverPage.ink : undefined, palette: null };
       S.focusPending = true; S.sel = 'cover'; renderDetails(); push(); autosave();
     });
   }
@@ -1647,13 +1682,15 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     else if (act === 'trole') { S.typeRole = v; renderDetails(); }
     else if (act === 'tprop') setRole(a.getAttribute('data-k'), v);
     else if (act === 'treset') setRole(null);
-    else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
-    else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
+    else if (act === 'cstyle') { S.coverPage = { style: v, seed: S.coverPage ? S.coverPage.seed || 0 : 0, en: S.coverPage ? S.coverPage.en : undefined, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, crop: S.coverPage ? S.coverPage.crop : undefined, ink: S.coverPage ? S.coverPage.ink : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.coverColors = null; S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cseed') { var st0 = coverStyle(); S.coverPage = { style: st0, seed: ((S.coverPage && S.coverPage.seed) || 0) + 1, image: S.coverPage ? S.coverPage.image : null, plain: S.coverPage ? S.coverPage.plain : undefined, mode: S.coverPage ? S.coverPage.mode : undefined, color: S.coverPage ? S.coverPage.color : undefined, outer: S.coverPage ? S.coverPage.outer : undefined, crop: S.coverPage ? S.coverPage.crop : undefined, ink: S.coverPage ? S.coverPage.ink : undefined, palette: S.coverPage ? S.coverPage.palette : null }; S.focusPending = true; push(); autosave(); }
     else if (act === 'cmode') { setCoverField('mode', v === 'dark' ? 'dark' : 'light'); S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'ccolor') { setCoverField('color', v ? v.toUpperCase() : ''); S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'couter') { setCoverField('outer', v === 'search' || v === 'swatch' ? v : ''); renderDetails(); autosave(); }
+    else if (act === 'ccrop') { openCrop(a); }
+    else if (act === 'cink') { setCoverField('ink', v ? v.toUpperCase() : ''); S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cplain') { if (S.coverPage) S.coverPage.plain = v === 'hide'; renderDetails(); push(); autosave(); }
-    else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; } S.focusPending = true; renderDetails(); push(); autosave(); }
+    else if (act === 'cimg-del') { if (S.coverPage) { S.coverPage.image = null; S.coverPage.palette = null; delete S.coverPage.crop; } S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cfont') { var R0 = JSON.parse(JSON.stringify(roles())), o0 = R0.coverTitle || {}; if (v) o0.font = v; else delete o0.font; if (Object.keys(o0).length) R0.coverTitle = o0; else delete R0.coverTitle; S.typo = Object.keys(R0).length ? { roles: R0 } : null; S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'cen') { S.coverPage = Object.assign({ seed: 0, image: null, palette: null }, S.coverPage || {}, { style: 'editorial', en: v }); S.focusPending = true; renderDetails(); push(); autosave(); }
     else if (act === 'page') { S.page = Object.assign({}, S.page || {}); S.page[a.getAttribute('data-k')] = v; S.focusPending = true; renderDetails(); push(); autosave(); }
@@ -1707,6 +1744,15 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
   document.addEventListener('input', function (e) {
     var t = e.target; if (!t.getAttribute) return;
     if (t.matches('input[type=range][data-cobj]')) { var so = cardObjects().slice(), si = +t.getAttribute('data-i'); so[si] = Object.assign({}, so[si], { size: +t.value }); setCard('objects', so); drawCard(); autosave(); return; }
+    if (t.hasAttribute('data-inkhex')) {
+      var ih = t.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6);
+      if (ih.length === 3) ih = ih.replace(/(.)/g, '$1$1');
+      if (ih.length !== 6) return;
+      ih = '#' + ih.toUpperCase(); setCoverField('ink', ih);
+      var ib = t.closest('.chex'); if (ib) ib.querySelector('i').style.background = ih;
+      t.closest('.cseg').querySelectorAll('.csw button').forEach(function (b) { var on = (b.getAttribute('data-v') || '').toUpperCase() === ih; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+      push(); autosave(); return;
+    }
     if (t.hasAttribute('data-chex')) {
       var hx = t.value.replace(/[^0-9a-fA-F]/g, '').slice(0, 6);
       if (hx.length === 3) hx = hx.replace(/(.)/g, '$1$1');
@@ -1880,6 +1926,112 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     }
   });
 
+  /* ---------- cover photo crop ----------
+     Opened over the preview. The page frame keeps the preview's shape (desktop or mobile); the photo moves and scales
+     behind it and never gets smaller than the frame. Stored as the point kept in view (x, y: CSS object-position %)
+     and a zoom from that point (z), which the templates apply with object-fit: cover (see L.cropStyle). */
+  var crop = null;
+  function openCrop(trigger) {
+    var cp = S.coverPage; if (!cp || !cp.image || crop) return;
+    var pic = new Image();
+    pic.onload = function () { buildCrop(pic, trigger); };
+    pic.onerror = function () { toast('사진을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'); };
+    pic.src = cp.image.src;
+  }
+  function buildCrop(pic, trigger) {
+    var Fw = frame.offsetWidth || 1280, Fh = frame.offsetHeight || 800, Iw = pic.naturalWidth, Ih = pic.naturalHeight;
+    var s0 = Math.max(Fw / Iw, Fh / Ih), c0 = (S.coverPage && S.coverPage.crop) || { x: 50, y: 50, z: 1 };
+    var c = { z: Math.max(1, Math.min(4, +c0.z || 1)), L: 0, T: 0, x: +c0.x, y: +c0.y };
+    var W = function () { return Iw * s0 * c.z; }, H = function () { return Ih * s0 * c.z; };
+    var clampLT = function () { c.L = Math.min(0, Math.max(Fw - W(), c.L)); c.T = Math.min(0, Math.max(Fh - H(), c.T)); };
+    var fromXY = function (x, y) { c.L = (isFinite(x) ? x : 50) / 100 * (Fw - W()); c.T = (isFinite(y) ? y : 50) / 100 * (Fh - H()); clampLT(); };
+    fromXY(c.x, c.y);
+    var st = $('#stage').getBoundingClientRect();
+    var box = document.createElement('div');
+    box.className = 'crop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '표지 사진 자르기');
+    box.style.cssText = 'left:' + st.left + 'px;top:' + st.top + 'px;width:' + st.width + 'px;height:' + st.height + 'px';
+    box.innerHTML = '<div class="crop-area"><img class="crop-ghost" alt=""><div class="crop-win"><img alt=""></div></div>' +
+      '<div class="crop-bar"><span class="crop-hint">사진을 끌어서 옮기고, 휠이나 막대로 확대해요. 밝은 틀 안이 표지에 보이는 부분이에요.</span>' +
+      '<button type="button" data-crop="out" aria-label="축소">−</button><input type="range" min="1" max="4" step="0.01" aria-label="확대" data-crop-z><button type="button" data-crop="in" aria-label="확대">+</button>' +
+      '<button type="button" data-crop="reset">원래대로</button><button type="button" data-crop="cancel">취소</button><button type="button" class="pri" data-crop="done">완료</button></div>';
+    document.body.appendChild(box);
+    var area = box.querySelector('.crop-area'), ghost = box.querySelector('.crop-ghost'), win = box.querySelector('.crop-win'), inner = win.querySelector('img'), range = box.querySelector('[data-crop-z]');
+    ghost.src = inner.src = pic.src;
+    var k = 1, wl = 0, wt = 0;
+    var layout = function () {
+      var AW = area.clientWidth, AH = area.clientHeight;
+      k = Math.min((AW - 96) / Fw, (AH - 72) / Fh); if (!(k > 0)) k = 0.1;
+      wl = (AW - Fw * k) / 2; wt = (AH - Fh * k) / 2;
+      win.style.cssText = 'left:' + wl + 'px;top:' + wt + 'px;width:' + Fw * k + 'px;height:' + Fh * k + 'px';
+      draw();
+    };
+    var draw = function () {
+      var w = W() * k, h = H() * k;
+      ghost.style.cssText = 'left:' + (wl + c.L * k) + 'px;top:' + (wt + c.T * k) + 'px;width:' + w + 'px;height:' + h + 'px';
+      inner.style.cssText = 'left:' + c.L * k + 'px;top:' + c.T * k + 'px;width:' + w + 'px;height:' + h + 'px';
+      range.value = c.z;
+    };
+    /* zoom about a point of the frame (frame units), keeping the photo under it in place */
+    var zoomAt = function (z, px, py) {
+      if (px == null) { px = Fw / 2; py = Fh / 2; }
+      var u = (px - c.L) / W(), v = (py - c.T) / H();
+      c.z = Math.max(1, Math.min(4, z));
+      c.L = px - u * W(); c.T = py - v * H(); clampLT(); draw();
+    };
+    var toFrame = function (e) { var r = area.getBoundingClientRect(); return { x: (e.clientX - r.left - wl) / k, y: (e.clientY - r.top - wt) / k }; };
+    var pts = {}, last = null, pinch = null;
+    area.addEventListener('pointerdown', function (e) { area.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; area.classList.add('drag'); last = { x: e.clientX, y: e.clientY }; pinch = null; });
+    area.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(pts);
+      if (ids.length > 1) {
+        var a1 = pts[ids[0]], b1 = pts[ids[1]], d = Math.hypot(a1.x - b1.x, a1.y - b1.y), mid = toFrame({ clientX: (a1.x + b1.x) / 2, clientY: (a1.y + b1.y) / 2 });
+        if (pinch) zoomAt(c.z * d / pinch, mid.x, mid.y);
+        pinch = d; last = null; return;
+      }
+      if (!last) { last = { x: e.clientX, y: e.clientY }; return; }
+      c.L += (e.clientX - last.x) / k; c.T += (e.clientY - last.y) / k; last = { x: e.clientX, y: e.clientY }; clampLT(); draw();
+    });
+    var up = function (e) { delete pts[e.pointerId]; pinch = null; last = null; if (!Object.keys(pts).length) area.classList.remove('drag'); };
+    area.addEventListener('pointerup', up); area.addEventListener('pointercancel', up);
+    area.addEventListener('wheel', function (e) { e.preventDefault(); var p = toFrame(e); zoomAt(c.z * Math.exp(-e.deltaY * 0.0022), p.x, p.y); }, { passive: false });
+    range.addEventListener('input', function () { zoomAt(+range.value); });
+    var close = function (save) {
+      if (save) {
+        var x = W() - Fw > 0.5 ? 100 * c.L / (Fw - W()) : (isFinite(c.x) ? c.x : 50), y = H() - Fh > 0.5 ? 100 * c.T / (Fh - H()) : (isFinite(c.y) ? c.y : 50);
+        var r2 = function (n) { return Math.round(n * 100) / 100; };
+        setCoverField('crop', { x: r2(Math.max(0, Math.min(100, x))), y: r2(Math.max(0, Math.min(100, y))), z: Math.round(c.z * 1000) / 1000 });
+        S.focusPending = true; push(true); autosave(); renderDetails();
+      }
+      window.removeEventListener('resize', layout); box.remove(); crop = null;
+      var back = document.querySelector('[data-act="ccrop"]') || trigger; if (back && back.focus) back.focus({ preventScroll: true });
+    };
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-crop]'); if (!b) return;
+      var w = b.getAttribute('data-crop');
+      if (w === 'in') zoomAt(c.z * 1.15); else if (w === 'out') zoomAt(c.z / 1.15);
+      else if (w === 'reset') { c.z = 1; fromXY(50, 50); draw(); }
+      else close(w === 'done');
+    });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); return; }
+      if (e.target === range) return;
+      var step = (e.shiftKey ? 0.1 : 0.02) * Math.max(Fw, Fh);
+      if (e.key === 'ArrowLeft') c.L += step; else if (e.key === 'ArrowRight') c.L -= step; else if (e.key === 'ArrowUp') c.T += step; else if (e.key === 'ArrowDown') c.T -= step;
+      else if (e.key === '+' || e.key === '=') { zoomAt(c.z * 1.1); e.preventDefault(); return; } else if (e.key === '-') { zoomAt(c.z / 1.1); e.preventDefault(); return; }
+      else if (e.key === 'Tab') {
+        var f = [].slice.call(box.querySelectorAll('button,input')), i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+        return;
+      } else return;
+      e.preventDefault(); clampLT(); draw();
+    });
+    window.addEventListener('resize', layout);
+    crop = { close: close };
+    layout();
+    box.querySelector('[data-crop="done"]').focus({ preventScroll: true });
+  }
   /* ---------- images ---------- */
   function readImage(file, max) {
     if (SERVICE) return window.LectaService.upload(file).catch(function (e) { toast(e.message); return null; });
@@ -1892,7 +2044,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
           var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
           res({ src: c.toDataURL('image/jpeg', 0.86), ar: im.width / im.height });
         };
-        im.onerror = function () { res(null); }; im.src = fr.result;
+        im.onerror = function () { toast('이 이미지는 열 수 없어요. JPG나 PNG로 저장해서 다시 올려 주세요.'); res(null); }; im.src = fr.result;
       };
       fr.onerror = function () { res(null); }; fr.readAsDataURL(file);
     });
@@ -2038,7 +2190,7 @@ body.mode-design .w-only,body.mode-design .p-only{display:none!important}
     S.title = d.title || ''; S.subtitle = d.subtitle || ''; S.intro = d.intro || ''; S.curator = d.curator || ''; S.accent = d.accentIndex != null ? d.accentIndex : null;
     var tr = d.typography ? rolesFrom(d.typography) : {};
     S.typo = Object.keys(tr).length ? { roles: tr } : null;
-    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, plain: !!d.coverPage.plain, mode: d.coverPage.mode === 'dark' ? 'dark' : undefined, color: d.coverPage.color || undefined, outer: d.coverPage.outer || undefined, palette: d.coverPage.palette || null } : null;
+    S.coverPage = d.coverPage && d.coverPage.style ? { style: d.coverPage.style, seed: d.coverPage.seed || 0, en: d.coverPage.en || undefined, image: d.coverPage.image || null, plain: !!d.coverPage.plain, mode: d.coverPage.mode === 'dark' ? 'dark' : undefined, color: d.coverPage.color || undefined, outer: d.coverPage.outer || undefined, crop: d.coverPage.crop || undefined, ink: d.coverPage.ink || undefined, palette: d.coverPage.palette || null } : null;
     S.card = d.card && typeof d.card === 'object' ? JSON.parse(JSON.stringify(d.card)) : null;
     S.page = d.page && typeof d.page === 'object' ? { tone: d.page.tone, face: d.page.face } : null;
     if (d.template && TEMPLATES.some(function (t) { return t.id === d.template; })) S.template = d.template;

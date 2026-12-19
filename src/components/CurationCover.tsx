@@ -112,9 +112,9 @@ export function CurationCover({ number, title, works, cover, curator, receipt = 
     </div>;
   }
   if (face.style === "photo" && face.image) {
-    return <div className={`curation-cover curation-mag cc-photo ${cls}`} style={style} role="img" aria-label={label}>
+    return <div className={`curation-cover curation-mag cc-photo ${cls}`} style={face.ink ? { ...style, color: face.ink } : style} role="img" aria-label={label}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="cc-bg" src={face.image} alt="" loading="lazy" decoding="async" />
+      <img className="cc-bg" src={face.image} alt="" loading="lazy" decoding="async" style={face.focus ? { objectPosition: face.focus } : undefined} />
       {tags}
       <span className={`cc-title${hk}`} data-size={size}>{displayTitle}</span>
       {slip}

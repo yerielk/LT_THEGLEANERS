@@ -464,6 +464,20 @@ export const workRequests = pgTable("work_requests", {
   seenAt: ts("seen_at"),
 }, (t) => [index("work_requests_user_idx").on(t.userId), index("work_requests_status_idx").on(t.status)]);
 
+// ── feedback to the team ──────────────────────────────────────────────────
+export const feedbackKindEnum = pgEnum("feedback_kind", ["BUG", "IDEA", "OTHER"]);
+
+/** "개발자에게 피드백": a note to the team about the app itself (a bug, an idea), sent from the request popup. */
+export const feedback = pgTable("feedback", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  kind: feedbackKindEnum("kind").notNull().default("OTHER"),
+  message: text("message").notNull(),
+  /** The page the person was on when they wrote it. */
+  page: text("page"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+}, (t) => [index("feedback_created_idx").on(t.createdAt)]);
+
 // ── signals and logs ──────────────────────────────────────────────────────
 export const signalTypeEnum = pgEnum("signal_type", ["SAVED", "LIKED", "DISLIKED", "CURATED", "RECOMMENDATION_ADDED"]);
 export const signalOriginEnum = pgEnum("signal_origin", ["USER_EXPLICIT", "MODEL_SUGGESTED", "CURATORIAL"]);
