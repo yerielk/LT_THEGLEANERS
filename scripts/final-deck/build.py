@@ -26,27 +26,32 @@ OUT = os.environ.get("LECTA_OUT") or os.path.join(ROOT, "docs", "Lecta_최종발
 WHITE = "FFFFFF"
 FRAME = "F5F5F2"
 LINE = "E6E6E1"
-INK = "1D1D1B"
-BODY = "4A4A45"
-MUTED = "8A8A82"
 def _mix(a, b, k):
     return "".join(f"{round(int(a[i:i + 2], 16) * (1 - k) + int(b[i:i + 2], 16) * k):02X}" for i in (0, 2, 4))
 
 
-# 색 시안용: LECTA_ACCENT 로 포인트 색을, LECTA_COVER=solid 로 단색 표지를 켠다.
-FOREST = os.environ.get("LECTA_ACCENT", "1B4D3E")
-_derived = "LECTA_ACCENT" in os.environ
-PINE = _mix(FOREST, "FFFFFF", 0.22) if _derived else "3A6F5E"
-WASH = _mix(FOREST, os.environ.get("LECTA_BG", "FFFFFF"), 0.88) if _derived else "EAF0ED"
-SAGE = _mix(FOREST, "FFFFFF", 0.5) if _derived else "89A89D"
-COVER_SOLID = os.environ.get("LECTA_COVER") == "solid"
-PAPER = os.environ.get("LECTA_BG", WHITE)  # 슬라이드 배경 톤
+# 버건디, 그레이, 탠, 네이비 4색 + 본 배경. 변수 이름은 예전 초록 팔레트 때의 것을 그대로 쓴다.
+PAPER = os.environ.get("LECTA_BG", "F3EEE6")  # 슬라이드 배경 톤
+FOREST = os.environ.get("LECTA_ACCENT", "62242F")  # 버건디: 제목과 강조
+NAVY = "2E3A53"  # 검정 대신 쓰는 짙은 색
+GREY = "8E9094"
+TAN = "BB9C71"  # 버건디 면 위의 글자색
+INK = NAVY
+BODY = NAVY
+MUTED = GREY
+PINE = GREY
+SAGE = TAN
+WASH = _mix(TAN, PAPER, 0.72)
+ON_DARK = TAN
+COVER_SOLID = os.environ.get("LECTA_COVER", "solid") == "solid"
 
 F_LIGHT = "Pretendard Light"
 F_REG = "Pretendard"
 F_MED = "Pretendard Medium"
 F_SEMI = "Pretendard SemiBold"
 F_BLACK = "Pretendard Black"
+F_TITLE_EN = os.environ.get("LECTA_FONT_EN", "Pretendard Black")
+F_TITLE_KO = os.environ.get("LECTA_FONT_KO", "Pretendard Black")
 F_DISPLAY = "Karrik"  # Use & Modify (SIL OFL), public/fonts/Karrik-Regular.ttf
 
 SW, SH = 13.333, 7.5
@@ -297,7 +302,7 @@ def badge_rows(slide, x, y, w, items, size=11.5, gap=0.16, bsize=9.5, color=FORE
 # =====================================================================
 X0 = 0.5          # 왼쪽 여백
 R = SW - 0.5      # 오른쪽 여백선
-DEVICE = "1D1D1B"
+DEVICE = NAVY
 
 
 def new_slide(bg=None):
@@ -316,7 +321,7 @@ def notes(slide, lines):
 def giant(slide, lines, size=66, x=X0, y=0.3, color=FOREST, w=12.4):
     """초대형 영문 제목. 아래쪽 y를 돌려준다."""
     lh = size / 72 * 0.9
-    text(slide, x, y, w, lh * len(lines) + 0.15, lines, "title", size=size, face=F_BLACK, color=color, ls=0.86,
+    text(slide, x, y, w, lh * len(lines) + 0.15, lines, "title", size=size, face=F_TITLE_EN, color=color, ls=0.86,
          spacing=-size / 45)
     return y + lh * len(lines) + 0.08
 
@@ -324,7 +329,7 @@ def giant(slide, lines, size=66, x=X0, y=0.3, color=FOREST, w=12.4):
 def ko(slide, lines, x, y, size=22, w=6.0, color=FOREST):
     """확정본 한글 제목. 아래쪽 y를 돌려준다."""
     lh = size / 72 * 1.25
-    text(slide, x, y, w, lh * len(lines) + 0.1, lines, "title", size=size, face=F_BLACK, color=color,
+    text(slide, x, y, w, lh * len(lines) + 0.1, lines, "title", size=size, face=F_TITLE_KO, color=color,
          ls=1.25, spacing=-0.3)
     return y + lh * len(lines)
 
@@ -362,11 +367,11 @@ def laptop(slide, name, x, y, w, ratio=1.6, alt=""):
     if keep < 1:
         p.crop_bottom = 1 - keep
     p.height = Inches(sh_)
-    rect(slide, x + w / 2 - 0.04, y + 0.05, 0.08, 0.06, fill="4A4A45", shape=MSO_SHAPE.OVAL, name="laptop camera")
+    rect(slide, x + w / 2 - 0.04, y + 0.05, 0.08, 0.06, fill=GREY, shape=MSO_SHAPE.OVAL, name="laptop camera")
     bw = w * 1.14
     rect(slide, x - (bw - w) / 2, y + lid_h, bw, 0.2, fill=DEVICE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5,
          name="laptop base")
-    rect(slide, x + w / 2 - 0.6, y + lid_h + 0.07, 1.2, 0.04, fill="F5F5F2", shape=MSO_SHAPE.ROUNDED_RECTANGLE,
+    rect(slide, x + w / 2 - 0.6, y + lid_h + 0.07, 1.2, 0.04, fill=PAPER, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
          radius=0.5, name="laptop notch")
     return y + lid_h + 0.2
 
@@ -405,18 +410,18 @@ def section_cover(no, en_lines, title, sub, index, visual, page):
 # =====================================================================
 # 01 표지
 # =====================================================================
-CV = WHITE if COVER_SOLID else INK
+CV = ON_DARK if COVER_SOLID else INK
 s = new_slide(FOREST if COVER_SOLID else PAPER)
 text(s, X0, 0.5, 8, 0.3, "26-2 LT PROJECT DEMO DAY", "body", size=12, face=F_BLACK, color=CV)
 lw = 6.2
-picture(s, "logo-lecta-white.png" if COVER_SOLID else "logo-lecta-ink.png", X0, 1.25, w=lw, alt="Lecta 로고")
+picture(s, "logo-lecta-tan.png" if COVER_SOLID else "logo-lecta-ink.png", X0, 1.25, w=lw, alt="Lecta 로고")
 ly = 1.25 + lw * 244 / 863
 ko(s, ["선집(選集) / The things we keep."], X0, ly + 0.35, size=24, w=6.5, color=CV)
 text(s, X0, ly + 1.05, 6.4, 0.8,
      ["마음에 남은 것들을 골라 엮은 기록에서 시작되는 새로운 취향의 발견",
       "사람과 AI가 함께 읽고 쓰는 취향 큐레이션 플랫폼"],
      "body", size=12.5, ls=1.6, color=CV)
-text(s, X0, 6.2, 5, 0.8, [[("THE GLEANERS (3조)", {"face": F_BLACK})], "김예은, 배한준, 서지안, 홍순형"],
+text(s, X0, 6.2, 5, 0.8, [[("THE GLEANERS", {"face": F_BLACK})], "김예은, 배한준, 서지안, 홍순형"],
      "body", size=12.5, ls=1.5, color=CV)
 laptop(s, "screen-magazine.png", 7.25, 1.6, 5.3, alt="Lecta 큐레이션 내지 실제 화면")
 text(s, R - 4.5, 6.2, 4.5, 0.8, [[("2026.12.19", {"face": F_BLACK})]],
@@ -812,7 +817,7 @@ for i, h in enumerate(steps):
 ax = 5.4
 hd(s, ax, 3.4, 2.6, "COURSE A / 웹, 2분", size=12)
 ko(s, ["나만의 선집 만들기"], ax, 3.72, size=20, w=2.9)
-picture(s, "qr-site-forest.png", ax + 2.65, 3.35, w=1.05, alt="Lecta 웹 QR 코드")
+picture(s, "qr-site-accent.png", ax + 2.65, 3.35, w=1.05, alt="Lecta 웹 QR 코드")
 text(s, ax, 4.6, 3.75, 2.0,
      ["1. 카카오 로그인 (닉네임, 프로필만)", "2. 작품 공 3개 이상 선택",
       "3. Browse work에서 담아 큐레이션 생성", "4. 표지, 내지 선택 후 SNS 이미지 저장"],
@@ -839,28 +844,28 @@ notes(s, [
 ])
 
 # =====================================================================
-# 18 마무리 (전면 포레스트 그린)
+# 18 마무리 (전면 버건디)
 # =====================================================================
 s = new_slide(FOREST)
-yb = giant(s, ["NEXT", "STEPS"], color=WHITE)
-yk = ko(s, ["마음에 남은 것들을 엮어", "사람과 AI가 함께 읽는 선집"], X0, yb + 0.25, size=26, w=6.5, color=WHITE)
+yb = giant(s, ["NEXT", "STEPS"], color=ON_DARK)
+yk = ko(s, ["마음에 남은 것들을 엮어", "사람과 AI가 함께 읽는 선집"], X0, yb + 0.25, size=26, w=6.5, color=ON_DARK)
 text(s, X0, yk + 0.4, 6.9, 1.8,
      ["실제 큐레이션과 사용 로그 축적 기반 추천 알고리즘 정교화",
       "현재 DB 중심 추천에서 더 넓은 작품군과 외부 작품으로 추천 범위 확장",
       "등록 작품 메타데이터 검증 및 트랙, 공연, 전시 태그 보강",
       "다양한 AI 클라이언트 MCP 연동 확대 및 실사용자 피드백 반영"],
-     "body", size=12, color=WHITE, ls=1.75)
+     "body", size=12, color=ON_DARK, ls=1.75)
 tx = 8.1
-text(s, tx, 0.42, R - tx, 0.6, "TRY LECTA NOW", "title", size=30, face=F_DISPLAY, color=WHITE, ls=1.0)
-rect(s, tx, 1.35, 2.3, 2.3, fill=WHITE, name="qr plate")
-picture(s, "qr-site-forest.png", tx + 0.12, 1.47, w=2.06, alt="Lecta 웹 QR 코드")
+text(s, tx, 0.42, R - tx, 0.6, "TRY LECTA NOW", "title", size=30, face=F_DISPLAY, color=ON_DARK, ls=1.0)
+rect(s, tx, 1.35, 2.3, 2.3, fill=PAPER, name="qr plate")
+picture(s, "qr-site-accent.png", tx + 0.12, 1.47, w=2.06, alt="Lecta 웹 QR 코드")
 hd(s, tx, 3.95, 4, "웹 서비스", size=11, color=SAGE)
-hd(s, tx, 4.2, R - tx, SITE, size=13, color=WHITE)
+hd(s, tx, 4.2, R - tx, SITE, size=13, color=ON_DARK)
 hd(s, tx, 4.75, 4, "Claude MCP OAuth 커넥터", size=11, color=SAGE)
-hd(s, tx, 5.0, R - tx, MCP_OAUTH, size=13, color=WHITE)
-text(s, tx, 5.6, R - tx, 0.3, "세부 데이터, 인프라, MCP 명세: Appendix A1~A5", "body_s", size=11, color=WASH)
-picture(s, "logo-lecta-white.png", R - 2.3, 6.35, w=2.3, alt="Lecta 로고")
-mark(s, 18, color=WHITE)
+hd(s, tx, 5.0, R - tx, MCP_OAUTH, size=13, color=ON_DARK)
+text(s, tx, 5.6, R - tx, 0.3, "세부 데이터, 인프라, MCP 명세: Appendix A1~A5", "body_s", size=11, color=ON_DARK)
+picture(s, "logo-lecta-tan.png", R - 2.3, 6.35, w=2.3, alt="Lecta 로고")
+mark(s, 18, color=ON_DARK)
 
 
 # =====================================================================

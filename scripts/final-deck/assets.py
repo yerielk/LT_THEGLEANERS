@@ -121,11 +121,11 @@ def wordmark(font_path, color, name, size=360, word="Lecta"):
     tmp.crop(tmp.getbbox()).save(os.path.join(OUT, name))
 
 
-def qr(url, name, fg):
+def qr(url, name, fg, back=WHITE):
     q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=24, border=2)
     q.add_data(url)
     q.make(fit=True)
-    q.make_image(fill_color=fg, back_color=WHITE).convert("RGB").save(os.path.join(OUT, name))
+    q.make_image(fill_color=fg, back_color=back).convert("RGB").save(os.path.join(OUT, name))
 
 
 def rounded(im, radius):
@@ -183,9 +183,11 @@ def main():
     script_word("thanks", sac, WHITE, "script-thanks.png", size=520)
     wordmark(dms, INK, "logo-lecta-ink.png")
     wordmark(dms, WHITE, "logo-lecta-white.png")
+    wordmark(dms, (0xBB, 0x9C, 0x71), "logo-lecta-tan.png")
     wordmark(dms, WHITE, "serif-thank-you.png", size=300, word="Thank you.")
     qr(SITE_URL, "qr-site.png", "#1D1D1B")
     qr(SITE_URL, "qr-site-forest.png", "#1B4D3E")
+    qr(SITE_URL, "qr-site-accent.png", "#62242F", back=(0xF3, 0xEE, 0xE6))
     screens()
     captures()
 
