@@ -121,6 +121,18 @@ def wordmark(font_path, color, name, size=360, word="Lecta"):
     tmp.crop(tmp.getbbox()).save(os.path.join(OUT, name))
 
 
+def wordmark_heavy(font_path, color, name, size=420, word="Lecta", stroke=4, tracking=-0.03):
+    """Instrument Serif 를 굵게 눌러 그린 워드마크. 1차 발표 표지와 같은 모양."""
+    font = ImageFont.truetype(font_path, size)
+    tmp = Image.new("RGBA", (size * (len(word) + 2), size * 2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(tmp)
+    x = size // 3
+    for ch in word:
+        d.text((x, size // 3), ch, font=font, fill=color + (255,), stroke_width=stroke, stroke_fill=color + (255,))
+        x += font.getlength(ch) + stroke + size * tracking
+    tmp.crop(tmp.getbbox()).save(os.path.join(OUT, name))
+
+
 def qr(url, name, fg, back=WHITE):
     q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=24, border=2)
     q.add_data(url)
@@ -183,7 +195,7 @@ def main():
     script_word("thanks", sac, WHITE, "script-thanks.png", size=520)
     wordmark(dms, INK, "logo-lecta-ink.png")
     wordmark(dms, WHITE, "logo-lecta-white.png")
-    wordmark(dms, (0xBB, 0x9C, 0x71), "logo-lecta-tan.png")
+    wordmark_heavy(os.path.join(args.fonts, "InstrumentSerif-Regular.ttf"), (0xBB, 0x9C, 0x71), "logo-lecta-tan.png")
     wordmark(dms, WHITE, "serif-thank-you.png", size=300, word="Thank you.")
     qr(SITE_URL, "qr-site.png", "#1D1D1B")
     qr(SITE_URL, "qr-site-forest.png", "#1B4D3E")

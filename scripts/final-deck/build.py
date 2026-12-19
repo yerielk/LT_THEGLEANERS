@@ -138,6 +138,8 @@ def text(slide, x, y, w, h, paras, style="body", align=PP_ALIGN.LEFT, anchor=MSO
             r.text = t
             set_font(r, o.get("face", face), o.get("size", size), o.get("color", color),
                      bold=o.get("bold", over.get("bold", False)), spacing=o.get("spacing", spacing))
+            if o.get("italic"):
+                r.font.italic = True
     return tb
 
 
@@ -413,10 +415,14 @@ def section_cover(no, en_lines, title, sub, index, visual, page):
 CV = ON_DARK if COVER_SOLID else INK
 s = new_slide(FOREST if COVER_SOLID else PAPER)
 text(s, X0, 0.5, 8, 0.3, "26-2 LT PROJECT DEMO DAY", "body", size=12, face=F_BLACK, color=CV)
-lw = 6.2
+lw = 5.3
 picture(s, "logo-lecta-tan.png" if COVER_SOLID else "logo-lecta-ink.png", X0, 1.25, w=lw, alt="Lecta 로고")
-ly = 1.25 + lw * 244 / 863
-ko(s, ["선집(選集) / The things we keep."], X0, ly + 0.35, size=24, w=6.5, color=CV)
+from PIL import Image as _PI
+_lg = _PI.open(img("logo-lecta-tan.png" if COVER_SOLID else "logo-lecta-ink.png"))
+ly = 1.25 + lw * _lg.height / _lg.width
+text(s, X0, ly + 0.42, 2.2, 0.5, "선집(選集) /", "title", size=20, face="Noto Serif KR Black", color=CV, ls=1.0)
+text(s, X0 + 1.82, ly + 0.3, 4.6, 0.6, [[("The things we keep.", {"italic": True})]], "title", size=32,
+     face="Instrument Serif", color=CV, ls=1.0)
 text(s, X0, ly + 1.05, 6.4, 0.8,
      ["마음에 남은 것들을 골라 엮은 기록에서 시작되는 새로운 취향의 발견",
       "사람과 AI가 함께 읽고 쓰는 취향 큐레이션 플랫폼"],
