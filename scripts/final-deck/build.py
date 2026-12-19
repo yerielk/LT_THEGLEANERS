@@ -5,7 +5,7 @@
 결과: docs/Lecta_최종발표.pptx (16:9, 13.333 x 7.5 in, 본편 18장 + Appendix 5장)
 
 모든 숫자와 사실은 docs/Lecta_최종발표_통합맥락.md 를 기준으로 한다.
-필기체 단어, 로고, 사진, QR만 이미지이고 나머지는 편집 가능한 텍스트, 표, 도형이다.
+로고, 화면 캡처, 작품 표지, QR, 마지막 인사말만 이미지이고 나머지는 편집 가능한 텍스트, 표, 도형이다.
 """
 import os
 import statistics
@@ -40,7 +40,7 @@ F_MED = "Pretendard Medium"
 F_SEMI = "Pretendard SemiBold"
 
 SW, SH = 13.333, 7.5
-M = 0.75  # 좌우 여백
+M = 0.6  # 좌우 여백
 
 SITE = "https://15-165-169-171.sslip.io"
 MCP_OAUTH = "https://15-165-169-171.sslip.io/mcp/oauth"
@@ -122,7 +122,7 @@ def text(slide, x, y, w, h, paras, style="body", align=PP_ALIGN.LEFT, anchor=MSO
             r = para.add_run()
             r.text = t
             set_font(r, o.get("face", face), o.get("size", size), o.get("color", color),
-                     spacing=o.get("spacing", spacing))
+                     bold=o.get("bold", over.get("bold", False)), spacing=o.get("spacing", spacing))
     return tb
 
 
@@ -179,16 +179,6 @@ def picture(slide, name, x, y, w=None, h=None, alt=""):
     return p
 
 
-def script(slide, word, x, y, w):
-    # 초록 필기체 장식은 사용하지 않음 (마지막 thanks만 유지)
-    if word != "thanks":
-        return None
-    fname = "script-" + word.replace(" ", "-") + ".png"
-    p = picture(slide, fname, x, y, w=w, alt=word)
-    p.name = "script " + word
-    return p
-
-
 def table(slide, x, y, col_w, rows, size=11, row_h=0.5, header=True, head_fill=None, first_col_bold=True,
           highlight_last=False, pad=0.08):
     nrows, ncols = len(rows), len(col_w)
@@ -209,7 +199,7 @@ def table(slide, x, y, col_w, rows, size=11, row_h=0.5, header=True, head_fill=N
         is_hl = highlight_last and r == nrows - 1
         for c in range(ncols):
             cell = tbl.cell(r, c)
-            cell.margin_left = Inches(pad if c else 0.02)
+            cell.margin_left = Inches(pad if (c or highlight_last) else 0.02)
             cell.margin_right = Inches(pad)
             cell.margin_top = Inches(0.05)
             cell.margin_bottom = Inches(0.05)
@@ -226,9 +216,9 @@ def table(slide, x, y, col_w, rows, size=11, row_h=0.5, header=True, head_fill=N
                 if is_head:
                     set_font(run, F_MED, size - 1.5, FOREST, spacing=0.5)
                 elif c == 0 and first_col_bold:
-                    set_font(run, o.get("face", F_MED), size, o.get("color", INK))
+                    set_font(run, o.get("face", F_SEMI), size, o.get("color", WHITE if is_hl else INK))
                 else:
-                    set_font(run, o.get("face", F_REG), size, o.get("color", INK if is_hl else BODY))
+                    set_font(run, o.get("face", F_REG), size, o.get("color", WHITE if is_hl else BODY))
             # 테두리: 아래 헤어라인만
             tcPr = cell._tc.get_or_add_tcPr()
             for child in list(tcPr):
@@ -243,25 +233,13 @@ def table(slide, x, y, col_w, rows, size=11, row_h=0.5, header=True, head_fill=N
                 else:
                     ln.set("w", "0")
                     etree.SubElement(ln, qn("a:noFill"))
-            fill = WASH if is_hl else (head_fill if is_head and head_fill else None)
+            fill = FOREST if is_hl else (head_fill if is_head and head_fill else None)
             if fill:
                 sf = etree.SubElement(tcPr, qn("a:solidFill"))
                 etree.SubElement(sf, qn("a:srgbClr")).set("val", fill)
             else:
                 etree.SubElement(tcPr, qn("a:noFill"))
     return gf
-
-
-# ---------- page furniture ----------
-def chrome(slide, label, page, dark=False, footer=True):
-    picture(slide, "logo-lecta-white.png" if dark else "logo-lecta-ink.png", M, 0.42, h=0.27, alt="Lecta 로고")
-    text(slide, SW - M - 5, 0.47, 5, 0.25, label, "cap", align=PP_ALIGN.RIGHT, spacing=0.4,
-         color=WASH if dark else MUTED)
-    if footer:
-        text(slide, M, SH - 0.5, 4, 0.22, "THE GLEANERS 최종 발표", "cap", size=9, spacing=0.4,
-             color=WASH if dark else MUTED)
-    text(slide, SW - M - 1, SH - 0.5, 1, 0.22, f"{page:02d}", "cap", align=PP_ALIGN.RIGHT, size=9,
-         color=WASH if dark else INK)
 
 
 # ---------- 배지와 키커 ----------
@@ -318,11 +296,11 @@ def badge_rows(slide, x, y, w, items, size=11.5, gap=0.16, bsize=9.5, color=INK,
     return y
 
 
-def kick(slide, x, y, label, w=5.0, color=FOREST, size=10.5, spacing=1.6, align=PP_ALIGN.LEFT):
-    """작은 포레스트 정사각형이 붙은 키커."""
-    rect(slide, x, y + 0.045, 0.085, 0.085, fill=color, name="kicker mark")
-    text(slide, x + 0.17, y, w - 0.17, 0.25, label, "kicker", spacing=spacing, color=color, size=size,
-         align=align)
+# =====================================================================
+# 레이아웃 체계: 상단 내비 줄, 크고 굵은 제목, 평면 이미지 패널, 헤어라인 번호 리스트
+# =====================================================================
+TOTAL = 23
+R = SW - M  # 오른쪽 여백선
 
 
 def new_slide(bg=WHITE):
@@ -332,51 +310,99 @@ def new_slide(bg=WHITE):
     return s
 
 
-def phone(slide, x, y, w, h):
-    """세로 미니멀 화이트 폰 목업. 화면 영역 좌표를 돌려준다."""
-    rect(slide, x, y, w, h, fill=WHITE, line="D6D6D0", line_w=1, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
-         radius=0.13, name="phone frame")
-    inset = 0.11
-    sx, sy, sw, sh = x + inset, y + inset, w - 2 * inset, h - 2 * inset
-    return sx, sy, sw, sh
+def chrome(slide, section, topic, page, dark=False):
+    fg = WHITE if dark else INK
+    sub = SAGE if dark else MUTED
+    rect(slide, M, 0.43, 0.1, 0.1, fill=WHITE if dark else FOREST, name="nav mark")
+    text(slide, M + 0.2, 0.38, 4.0, 0.22, section, "cap", size=9.5, face=F_MED, color=fg, spacing=1.0)
+    text(slide, 5.4, 0.38, 4.0, 0.22, topic, "cap", size=9.5, color=sub, spacing=1.0)
+    text(slide, R - 2, 0.38, 2, 0.22, f"{page:02d} / {TOTAL}", "cap", size=9.5, face=F_MED, color=fg,
+         align=PP_ALIGN.RIGHT, spacing=0.6)
+    line(slide, M, 0.74, R, 0.74, color=PINE if dark else INK, w=0.75)
+    picture(slide, "logo-lecta-white.png" if dark else "logo-lecta-ink.png", M, 6.98, h=0.2, alt="Lecta 로고")
+    text(slide, R - 4, 6.98, 4, 0.22, "THE GLEANERS 최종 발표", "cap", size=8.5, color=sub, align=PP_ALIGN.RIGHT,
+         spacing=0.8)
 
 
-def phone_notch(slide, x, y, w):
-    rect(slide, x + w / 2 - 0.32, y + 0.2, 0.64, 0.12, fill=INK, shape=MSO_SHAPE.ROUNDED_RECTANGLE,
-         radius=0.5, name="phone notch")
+def kick(slide, x, y, label, w=5.0, color=FOREST, size=10.5, spacing=1.6):
+    rect(slide, x, y + 0.045, 0.085, 0.085, fill=color, name="kicker mark")
+    text(slide, x + 0.17, y, w - 0.17, 0.25, label, "kicker", spacing=spacing, color=color, size=size)
+
+
+def heading(slide, kicker, lines, size=34, x=M, y=1.02, w=6.0, color=INK, ksize=10.5, kspacing=1.6):
+    """키커 + 크고 굵은 제목. 제목 아래 y를 돌려준다."""
+    kick(slide, x, y, kicker, w=w, size=ksize, spacing=kspacing, color=FOREST if color == INK else WASH)
+    lh = size / 72 * 1.14
+    text(slide, x, y + 0.36, w, lh * len(lines) + 0.1, lines, "title", size=size, face=F_REG, bold=True,
+         color=color, ls=1.14, spacing=-0.4)
+    return y + 0.36 + lh * len(lines)
+
+
+def panel(slide, x, y, w, h, fill=FRAME, name="panel"):
+    return rect(slide, x, y, w, h, fill=fill, name=name)
+
+
+def shot(slide, name, x, y, w=None, h=None, alt="", border=True):
+    from PIL import Image as _I
+    im = _I.open(img(name))
+    r = im.width / im.height
+    if w is None:
+        w = h * r
+    if h is None:
+        h = w / r
+    picture(slide, name, x, y, w=w, h=h, alt=alt)
+    if border:
+        rect(slide, x, y, w, h, line="DCDCD6", line_w=0.5, name="shot border")
+    return w, h
+
+
+def numlist(slide, x, y, w, items, row_h, hsize=14, bsize=11.5, nsize=12, indent=0.6, close=True):
+    """헤어라인으로 나눈 번호 리스트. items: [(번호, 소제목, [본문 줄])]"""
+    for i, (n, h, b) in enumerate(items):
+        yy = y + i * row_h
+        line(slide, x, yy, x + w, yy, color=INK if i == 0 else LINE, w=0.75)
+        text(slide, x, yy + 0.2, indent, 0.3, n, "num", size=nsize, face=F_SEMI, color=FOREST)
+        text(slide, x + indent, yy + 0.17, w - indent, 0.32, h, "head", size=hsize, face=F_SEMI)
+        text(slide, x + indent, yy + 0.17 + hsize / 72 * 1.75, w - indent, row_h - 0.6, b, "body_s", size=bsize)
+    if close:
+        yy = y + len(items) * row_h
+        line(slide, x, yy, x + w, yy, color=LINE, w=0.75)
+
+
+def block_head(slide, x, y, w, label, size=14):
+    text(slide, x, y, w, 0.3, label, "head", size=size, face=F_SEMI)
+    line(slide, x, y + 0.4, x + w, y + 0.4, color=INK, w=0.75)
+    return y + 0.58
 
 
 def section_cover(no, label_en, title, sub, index, tiles, page):
-    """섹션 표지: 포레스트 전면 배경, 큰 번호, 섹션 목차, Lecta 실제 화면 타일 3장."""
-    s = new_slide(FOREST)
-    picture(s, "logo-lecta-white.png", 0.62, 0.42, h=0.27, alt="Lecta 로고")
-    text(s, 6.2, 0.47, SW - 0.62 - 6.2, 0.25, f"PART {no:02d} / {label_en}", "kicker", align=PP_ALIGN.RIGHT,
-         spacing=2.2, color=SAGE)
-    text(s, 0.55, 0.95, 5.2, 2.4, f"{no:02d}", "title", size=170, color=WHITE, ls=1.0, face=F_LIGHT)
-    text(s, 0.62, 3.45, 5.2, 0.7, title, "title", size=36, color=WHITE, face=F_SEMI)
-    text(s, 0.62, 4.2, 5.2, 0.4, sub, "body", size=13.5, color=SAGE)
-    # 목차: 쪽 번호와 짧은 제목, 헤어라인 구분
-    y = 4.95
-    line(s, 0.62, y, 5.75, y, color=PINE, w=0.75)
-    for pg, t in index:
-        text(s, 0.62, y + 0.12, 0.6, 0.3, f"{pg:02d}", "num", color=SAGE, size=11)
-        text(s, 1.22, y + 0.11, 4.5, 0.3, t, "body", size=12.5, color=WHITE, ls=1.2)
-        y += 0.46
-        line(s, 0.62, y, 5.75, y, color=PINE, w=0.75)
-    # 이미지: Lecta 화면과 카탈로그 작품을 원래 비율 그대로, 높이를 맞춰 한 줄로
+    """섹션 표지: 흰 바탕, 큰 포레스트 번호와 굵은 제목, 오른쪽 화면 패널과 목차."""
     from PIL import Image as _I
-    tx0, gap = 6.4, 0.22
-    avail = SW - 0.62 - tx0
+    s = new_slide()
+    chrome(s, f"PART {no:02d}", label_en, page)
+    text(s, M - 0.1, 0.95, 5.5, 2.3, f"{no:02d}", "title", size=150, face=F_REG, bold=True, color=FOREST,
+         ls=0.95, spacing=-4)
+    text(s, M, 4.7, 5.7, 1.0, title, "title", size=52, face=F_REG, bold=True, ls=1.05, spacing=-1)
+    text(s, M, 5.85, 5.7, 0.4, sub, "body", size=14, color=BODY)
+    px, py, pw, ph = 6.6, 1.0, SW - 6.6, 3.55
+    panel(s, px, py, pw, ph)
+    gap = 0.25
     ratios = [(lambda im: im.width / im.height)(_I.open(img(n))) for n, _ in tiles]
-    th = min((avail - gap * (len(tiles) - 1)) / sum(ratios), 4.6)
-    ty = 6.35 - th
-    x = tx0 + (avail - (th * sum(ratios) + gap * (len(tiles) - 1)))
+    inner_w = R - (px + 0.4)
+    th = min(ph - 0.9, (inner_w - gap * (len(tiles) - 1)) / sum(ratios))
+    x = px + 0.4
+    ty = py + (ph - 0.25 - th) / 2
     for (n, cap), r in zip(tiles, ratios):
-        picture(s, n, x, ty, w=th * r, h=th, alt=cap)
-        text(s, x, ty + th + 0.14, th * r, 0.3, cap, "cap", size=10, color=SAGE)
+        shot(s, n, x, ty, w=th * r, h=th, alt=cap, border=not n.startswith("screen-phone"))
+        text(s, x, ty + th + 0.08, max(th * r, 1.6), 0.22, cap, "cap", size=9, color=MUTED)
         x += th * r + gap
-    text(s, SW - 0.62 - 1.3, SH - 0.5, 1.3, 0.22, f"{page:02d}", "cap", align=PP_ALIGN.RIGHT, size=9,
-         color=SAGE)
+    y = 4.85
+    for i, (pg, t) in enumerate(index):
+        line(s, px, y, R, y, color=INK if i == 0 else LINE, w=0.75)
+        text(s, px, y + 0.12, 0.6, 0.25, f"{pg:02d}", "num", size=11, face=F_SEMI, color=FOREST)
+        text(s, px + 0.6, y + 0.1, R - px - 0.6, 0.3, t, "head", size=13, face=F_MED)
+        y += 0.43
+    line(s, px, y, R, y, color=LINE, w=0.75)
     return s
 
 
@@ -384,49 +410,48 @@ def section_cover(no, label_en, title, sub, index, tiles, page):
 # 01 표지
 # =====================================================================
 s = new_slide()
-rect(s, 0.62, 0, SW - 1.24, SH, fill=FRAME, name="cover frame")
-text(s, 0.62, 0.62, SW - 1.24, 0.25, "LIKELION SNU 2026 2학기 장기 프로젝트 최종 발표회", "kicker",
-     align=PP_ALIGN.CENTER, spacing=1.6)
-lw = 2.55
-picture(s, "logo-lecta-ink.png", (SW - lw) / 2, 1.02, w=lw, alt="Lecta 로고")
-text(s, 0.62, 2.12, SW - 1.24, 0.5, "선집(選集) / The things we keep.", "title", align=PP_ALIGN.CENTER,
-     size=23, face=F_LIGHT)
-text(s, 2.4, 2.72, SW - 4.8, 0.7,
+rect(s, M, 0.43, 0.1, 0.1, fill=FOREST, name="nav mark")
+text(s, M + 0.2, 0.38, 8, 0.22, "LIKELION SNU 2026 2학기 장기 프로젝트 최종 발표회", "cap", size=9.5, face=F_MED,
+     color=INK, spacing=1.0)
+text(s, R - 3, 0.38, 3, 0.22, "2026.12.19", "cap", size=9.5, face=F_MED, color=INK, align=PP_ALIGN.RIGHT,
+     spacing=0.6)
+line(s, M, 0.74, R, 0.74, color=INK, w=0.75)
+text(s, M, 1.1, 6.2, 0.5, "선집(選集) / The things we keep.", "title", size=24, face=F_REG, bold=True, spacing=-0.3)
+text(s, M, 1.85, 6.3, 0.8,
      ["마음에 남은 것들을 골라 엮은 기록에서 시작되는 새로운 취향의 발견",
       "사람과 AI가 함께 읽고 쓰는 취향 큐레이션 플랫폼"],
-     "body", align=PP_ALIGN.CENTER, size=13)
-aw = 5.7
-ah = aw * 1180 / 1860
-picture(s, "arch-01-cover.png", (SW - aw) / 2, SH - ah, w=aw, alt="Aftersun, Stoner, Pink Moon 표지")
-text(s, 1.05, 6.36, 3.0, 0.7, ["THE GLEANERS (3조)", "김예은, 배한준, 서지안, 홍순형"], "body_s",
-     size=11, color=INK, ls=1.5)
-text(s, SW - 1.05 - 3.0, 6.36, 3.0, 0.7, ["2026.12.19", "Aftersun / Stoner / Pink Moon"], "body_s",
-     size=11, color=INK, align=PP_ALIGN.RIGHT, ls=1.5)
+     "body", size=12.5, ls=1.6)
+cov = [("png/2abdf1fca3.png", 253 / 375), ("png/5e09a3bfd6.png", 167 / 255), ("png/59692ada9e.png", 1.0)]
+cx, cgap = 7.3, 0.2
+cth = (R - cx - 2 * cgap) / sum(r for _, r in cov)
+x = cx
+for n, r in cov:
+    picture(s, n, x, 1.1, w=cth * r, h=cth, alt="시연 선집 작품 표지")
+    x += cth * r + cgap
+text(s, cx, 1.1 + cth + 0.1, R - cx, 0.22, "Aftersun / Stoner / Pink Moon", "cap", size=9.5, color=MUTED)
+lw = 7.4
+lh_ = lw * 244 / 863
+picture(s, "logo-lecta-ink.png", M, 6.75 - lh_, w=lw, alt="Lecta 로고")
+rect(s, M + lw + 0.22, 6.75 - 0.36, 0.36, 0.36, fill=FOREST, name="cover mark")
+text(s, R - 3.6, 6.1, 3.6, 0.7, [[("THE GLEANERS (3조)", {"face": F_SEMI})], "김예은, 배한준, 서지안, 홍순형"],
+     "body_s", size=11.5, color=INK, align=PP_ALIGN.RIGHT, ls=1.5)
 
 # =====================================================================
 # 02 문제 정의
 # =====================================================================
 s = new_slide()
-chrome(s, "OPENING", 2)
-kick(s, M, 1.45, "PROBLEM", w=3.7)
-text(s, M, 1.82, 4.2, 1.4, ["이어진 취향,", "흩어진 기록"], "title", size=34)
-text(s, M, 4.15, 4.0, 0.35, [[("선집", {"face": F_SEMI, "size": 17, "color": INK}),
-                               ("(選集)", {"face": F_LIGHT, "size": 17, "color": INK})]], "body")
-text(s, M, 4.58, 4.0, 0.25, "마음에 남은 것들을 골라 엮은 기록", "body_s", size=11.5)
-px, py, pw = 5.42, 1.0, 2.5
-ph = (pw - 0.22) * 1330 / 692 + 0.22
-sx, sy, sw_, sh_ = phone(s, px, py, pw, ph)
-picture(s, "screen-phone-home.png", sx, sy, w=sw_, h=sh_, alt="Lecta 모바일 홈 실제 화면")
-problems = [
+chrome(s, "OPENING", "PROBLEM", 2)
+heading(s, "PROBLEM", ["이어진 취향,", "흩어진 기록"], size=44, w=4.2)
+text(s, M, 5.55, 4.0, 0.4, [[("선집", {"face": F_SEMI, "size": 20, "color": INK}),
+                              ("(選集)", {"face": F_LIGHT, "size": 20, "color": INK})]], "body")
+text(s, M, 6.05, 4.0, 0.25, "마음에 남은 것들을 골라 엮은 기록", "body_s", size=12)
+panel(s, 4.85, 1.0, 3.3, 5.6)
+shot(s, "screen-phone-home.png", 5.25, 1.3, h=5.0, alt="Lecta 모바일 홈 실제 화면", border=False)
+numlist(s, 8.75, 1.0, R - 8.75, [
     ("01", "흩어진 기록", ["영화, 책, 음악 앱 파편화", "취향 통합 아카이브 부재"]),
     ("02", "사라지는 이유", ["별점과 시청 이력만 잔존", "좋아한 맥락과 이유 유실"]),
     ("03", "나를 모르는 AI", ["실제 감상 기록 접근 불가", "추천 요청마다 취향 반복 설명"]),
-]
-for i, (n, h, b) in enumerate(problems):
-    yy = 1.2 + i * 1.78
-    text(s, 8.95, yy, 1.0, 0.45, n, "title", size=24, color=FOREST, face=F_SEMI, ls=1.0)
-    text(s, 8.95, yy + 0.5, 3.7, 0.32, h, "head", size=15)
-    text(s, 8.95, yy + 0.9, 3.7, 0.7, b, "body_s", size=11.5)
+], row_h=1.86, hsize=17, bsize=12, nsize=13)
 
 # =====================================================================
 # 03 섹션: 프로덕트 소개
@@ -441,14 +466,13 @@ section_cover(1, "PRODUCT", "프로덕트 소개",
 # 04 정체성
 # =====================================================================
 s = new_slide()
-chrome(s, "01 프로덕트 소개 / POSITIONING", 4)
-kick(s, M, 1.3, "IDENTITY", w=4.0)
-text(s, M, 1.65, 4.3, 1.2, ["글이 아니라", "작품 단위의 취향 공간"], "title_m")
-badge_rows(s, M, 3.05, 4.1, [
+chrome(s, "01 프로덕트 소개", "POSITIONING", 4)
+yb = heading(s, "IDENTITY", ["글이 아니라", "작품 단위의 취향 공간"], size=30, w=4.8)
+badge_rows(s, M, yb + 0.45, 4.3, [
     ("P", "1차 UAT 피드백: 블로그와 차별점 부족, SNS vs 아카이빙 모호"),
     ("S", "11/9 방향 확정: 팔로우, 댓글, 공동 전시 등 SNS 기능 제거"),
     ("R", "교차매체 아카이빙, 템플릿, 추천, 외부 공유에 집중"),
-], size=12, gap=0.26)
+], size=12, gap=0.24)
 rows = [
     ["서비스", "중심 단위", "Lecta가 다른 점"],
     ["네이버 블로그, 브런치", "글", "작품 정보 분산, Lecta는 작품이 기본 단위"],
@@ -457,73 +481,62 @@ rows = [
     ["Qloo", "B2B 데이터", "개인 이유 문장과 선집을 동의 하에 AI 연동"],
     ["Lecta", "작품과 이유", "아카이빙, 템플릿 편집, 근거형 추천, MCP 연동"],
 ]
-table(s, 5.35, 1.35, [2.2, 1.35, 3.7], rows, size=11.5, row_h=0.8, highlight_last=True)
-text(s, 5.35, 6.4, 7.2, 0.25, "블로그와 경쟁 대신 이미지와 링크로 내보내는 취향 원본 지향", "cap")
+table(s, 5.5, 1.0, [2.25, 1.35, R - 5.5 - 3.6], rows, size=11.5, row_h=0.84, highlight_last=True, pad=0.12)
+text(s, 5.5, 6.22, R - 5.5, 0.25, "블로그와 경쟁 대신 이미지와 링크로 내보내는 취향 원본 지향", "cap", size=10.5,
+     color=BODY)
 
 # =====================================================================
 # 05 온보딩과 탐색
 # =====================================================================
 s = new_slide()
-chrome(s, "01 프로덕트 소개 / DISCOVER", 5)
-kick(s, M, 1.3, "BROWSE WHAT STAYS", w=5.0)
-text(s, M, 1.65, 5.4, 1.2, ["가벼운 첫 선택,", "실시간 작품 확장"], "title_m")
-items = [
-    ("첫 가입 온보딩 (/welcome)", ["떨어지는 작품 공 3~16개 선택", "즉시 취향 태그와 초기 추천 생성"]),
-    ("외부 API 실시간 검색 (/discover)", ["DB 미등록 작품 5개 공식 API 동시 검색", "+ 클릭 순간 저장, 일부 장애 시 나머지 노출"]),
-    ("태그, 장르, 신청 창구", ["분위기 태그 102개, 매체별 장르 66개 필터", "없는 작품 바로 신청, My rooms에서 답변 확인"]),
-]
-for i, (h, b) in enumerate(items):
-    yy = 2.85 + i * 1.3
-    text(s, M, yy, 5.3, 0.28, h, "head", size=13.5)
-    text(s, M, yy + 0.36, 5.3, 0.8, b, "body_s", size=11.5)
-tx, ty, tw, th = 6.75, 1.1, 7.2, 5.25
-rect(s, tx, ty, tw, th, fill=WHITE, line="D6D6D0", line_w=1, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.05,
-     name="tablet frame")
-vis_w = SW - (tx + 0.2)
-picture(s, "screen-discover.png", tx + 0.2, ty + 0.2, w=vis_w, h=vis_w * 873 / (1258 * 0.91),
-        alt="Lecta Browse work 실제 화면")
+chrome(s, "01 프로덕트 소개", "DISCOVER", 5)
+yb = heading(s, "BROWSE WHAT STAYS", ["가벼운 첫 선택,", "실시간 작품 확장"], size=30, w=5.4)
+numlist(s, M, yb + 0.4, 5.3, [
+    ("01", "첫 가입 온보딩 (/welcome)", ["떨어지는 작품 공 3~16개 선택", "즉시 취향 태그와 초기 추천 생성"]),
+    ("02", "외부 API 실시간 검색 (/discover)", ["DB 미등록 작품 5개 공식 API 동시 검색", "+ 클릭 순간 저장, 일부 장애 시 나머지 노출"]),
+    ("03", "태그, 장르, 신청 창구", ["분위기 태그 102개, 매체별 장르 66개 필터", "없는 작품 바로 신청, My rooms에서 답변 확인"]),
+], row_h=1.2, hsize=13.5, bsize=11.5)
+panel(s, 6.45, 1.0, SW - 6.45, 5.6)
+shot(s, "screen-discover.png", 6.85, 1.4, w=5.88, alt="Lecta Browse work 실제 화면")
+text(s, 6.85, 6.05, 5, 0.22, "Browse work 실제 화면", "cap", size=9, color=MUTED)
 
 # =====================================================================
 # 06 편집기, 템플릿, 공유
 # =====================================================================
 s = new_slide()
-chrome(s, "01 프로덕트 소개 / CURATION & EXPORT", 6)
-lx, ly, lw_, lh = 6.0, 0.95, 6.6, 4.13
-rect(s, lx, ly, lw_, lh, fill=FRAME, line="D6D6D0", line_w=1, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.03,
-     name="laptop lid")
-picture(s, "screen-editor.png", lx + 0.14, ly + 0.14, w=lw_ - 0.28, h=lh - 0.28, alt="Lecta 편집기 v5 화면")
-rect(s, lx - 0.45, ly + lh, lw_ + 0.9, 0.13, fill="E0E0DA", shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5,
-     name="laptop base")
-kick(s, M, 1.3, "EDITOR & EXPORT", w=4.8)
-text(s, M, 1.65, 4.9, 1.2, ["표지 12종과 내지 4종,", "완성형 선집 편집"], "title_m")
-text(s, M, 3.0, 4.8, 0.8,
+chrome(s, "01 프로덕트 소개", "CURATION & EXPORT", 6)
+yb = heading(s, "EDITOR & EXPORT", ["표지 12종과 내지 4종,", "완성형 선집 편집"], size=30, w=5.3)
+text(s, M, yb + 0.35, 5.2, 0.8,
      ["다른 이의 선집에서 마주하는 뜻밖의 발견", "편집기 v5, 선택 템플릿 지원 배치만 노출"],
-     "body_s", size=12)
+     "body", size=12.5)
+panel(s, 6.3, 1.0, SW - 6.3, 4.15)
+shot(s, "screen-editor.png", 6.65, 1.3, w=R - 6.65, alt="Lecta 편집기 v5 화면")
 cols = [
     ("표지", "Search, Swatch, Contents, My cover 신설, 기존 표지 한글 기준 정비"),
     ("내지", "The Spread, The Edit, Afterimage + 신규 The Folio"),
     ("공유", "인스타 피드, 스토리, 블로그 비율 이미지, 표지 OG 링크, 카드 호버 영수증"),
 ]
-widths = [3.6, 3.55, SW - 2 * M - 3.6 - 3.55 - 2 * 0.4]
-line(s, M, 5.6, SW - M, 5.6, color=LINE)
+widths = [3.7, 3.6, R - M - 3.7 - 3.6 - 2 * 0.4]
 xx = M
-for (h, b), cw3 in zip(cols, widths):
-    text(s, xx, 5.78, cw3, 0.28, h, "head_s", size=13)
-    text(s, xx, 6.12, cw3, 0.7, b, "body_s", size=11)
+for i, ((h, b), cw3) in enumerate(zip(cols, widths)):
+    line(s, xx, 5.5, xx + cw3, 5.5, color=INK, w=0.75)
+    text(s, xx, 5.62, 0.8, 0.28, h, "head_s", size=13, face=F_SEMI, color=FOREST)
+    text(s, xx, 5.95, cw3, 0.6, b, "body_s", size=11)
     xx += cw3 + 0.4
 
 # =====================================================================
 # 07 추천 엔진 v2
 # =====================================================================
 s = new_slide()
-chrome(s, "01 프로덕트 소개 / TASTE ENGINE V2", 7)
-kick(s, M, 1.3, "EXPLAINABLE RECOMMENDATION", w=4.3)
-text(s, M, 1.65, 4.3, 1.2, ["LLM 없는 추천 엔진,", "근거 문장 직접 인용"], "title_m")
-text(s, M, 3.0, 4.0, 0.9, ["요청 경로 외부 LLM, API 키 미사용", "동일 입력, 동일 결과와 근거 보장"],
+chrome(s, "01 프로덕트 소개", "TASTE ENGINE V2", 7)
+yb = heading(s, "EXPLAINABLE RECOMMENDATION", ["LLM 없는 추천 엔진,", "근거 문장 직접 인용"], size=30, w=4.8)
+text(s, M, yb + 0.35, 4.4, 0.9, ["요청 경로 외부 LLM, API 키 미사용", "동일 입력, 동일 결과와 근거 보장"],
      "body", size=12.5)
-text(s, 5.35, 1.3, 7.3, 0.3,
+fx0 = 5.5
+rect(s, fx0, 1.0, R - fx0, 0.62, fill=FOREST, name="formula band")
+text(s, fx0 + 0.25, 1.0, R - fx0 - 0.5, 0.62,
      "score = 0.28 S + 0.18 W + 0.14 C + 0.18 R + 0.08 G + 0.07 D + 0.07 N (+ 0.3 × 계보)",
-     "head_s", size=12, color=FOREST)
+     "head_s", size=12.5, color=WHITE, face=F_MED, anchor=MSO_ANCHOR.MIDDLE)
 sig = [("S", "맥락", 28, "태그 벡터 + 작품 텍스트 유사도 평균", False),
        ("W", "이유 단어", 18, "좋아한 이유 텍스트 기반 태그 일치", False),
        ("C", "주제", 14, "큐레이션 제목, 소개 분위기 일치", False),
@@ -531,24 +544,21 @@ sig = [("S", "맥락", 28, "태그 벡터 + 작품 텍스트 유사도 평균", 
        ("G", "공유 장르", 8, "희소 장르 가중 매체별 장르 점수 (신규)", True),
        ("D", "다양성", 7, "추천 결과 중복 방지, 동일 창작자 감점", False),
        ("N", "확장", 7, "큐레이션 미포함 신규 매체 가산점", False)]
-bx0, by0, rh, unit = 6.65, 1.85, 0.43, 2.2 / 28
+bx0, by0, rh, unit = fx0 + 1.4, 1.9, 0.43, 2.1 / 28
 for i, (k, n, v, d, new) in enumerate(sig):
     yy = by0 + i * rh
-    text(s, 5.35, yy + 0.05, 0.25, 0.25, k, "body_s", size=11, color=FOREST, face=F_SEMI)
-    text(s, 5.6, yy + 0.05, 1.05, 0.25, n, "body_s", size=11, color=INK)
-    rect(s, bx0, yy + 0.08, v * unit, 0.2, fill=FOREST if new else PINE)
-    text(s, bx0 + v * unit + 0.08, yy + 0.05, 0.5, 0.25, f"{v}%", "body_s", size=10.5, color=INK)
-    text(s, 9.45, yy + 0.06, 3.2, 0.25, d, "cap", size=9.5, color=FOREST if new else BODY)
-yb = by0 + 7 * rh + 0.25
-line(s, 5.35, yb, 12.58, yb, color=LINE)
-kick(s, 5.35, yb + 0.2, "LINEAGE / WIKIDATA", w=3.6, size=9.5, spacing=1.2)
-text(s, 5.35, yb + 0.52, 3.55, 1.2,
-     ["책 『Pachinko』 기준 시리즈 추천 시 각색작 1위", "원작, 각색, 파생작, 사운드트랙 연결"],
-     "body_s", size=10.5)
-kick(s, 9.15, yb + 0.2, "REASON ECHO", w=3.4, size=9.5, spacing=1.2)
-text(s, 9.15, yb + 0.52, 3.45, 1.2,
-     ["공개 노트 서버 내부 임베딩 및 센터링", "점수 발생 시 근거 두 문장과 출처 필수 인용"],
-     "body_s", size=10.5)
+    text(s, fx0, yy + 0.04, 0.3, 0.25, k, "body_s", size=12, color=FOREST, face=F_SEMI)
+    text(s, fx0 + 0.3, yy + 0.05, 1.1, 0.25, n, "body_s", size=11, color=INK)
+    rect(s, bx0, yy + 0.07, v * unit, 0.22, fill=FOREST if new else SAGE)
+    text(s, bx0 + v * unit + 0.08, yy + 0.05, 0.5, 0.25, f"{v}%", "body_s", size=10.5, color=INK, face=F_MED)
+    text(s, fx0 + 4.25, yy + 0.06, R - fx0 - 4.25, 0.25, d, "cap", size=10, color=FOREST if new else BODY)
+yb2 = by0 + 7 * rh + 0.2
+half = (R - fx0 - 0.4) / 2
+for xx, kk, bb in ((fx0, "LINEAGE / WIKIDATA", ["책 『Pachinko』 기준 시리즈 추천 시 각색작 1위", "원작, 각색, 파생작, 사운드트랙 연결"]),
+                   (fx0 + half + 0.4, "REASON ECHO", ["공개 노트 서버 내부 임베딩 및 센터링", "점수 발생 시 근거 두 문장과 출처 필수 인용"])):
+    line(s, xx, yb2, xx + half, yb2, color=INK, w=0.75)
+    kick(s, xx, yb2 + 0.17, kk, w=half, size=9.5, spacing=1.2)
+    text(s, xx, yb2 + 0.5, half, 0.8, bb, "body_s", size=10.5)
 
 # =====================================================================
 # 08 섹션: 주제와의 연관성
@@ -563,10 +573,14 @@ section_cover(2, "AGENT EXPERIENCE", "주제와의 연관성",
 # 09 아키텍처
 # =====================================================================
 s = new_slide()
-chrome(s, "02 주제와의 연관성 / ARCHITECTURE", 9)
-fx, fy, fw, fh = 5.55, 0.95, 7.05, 4.05
-rect(s, fx, fy, fw, fh, fill=FRAME, name="architecture frame")
-text(s, fx + 0.3, fy + 0.25, 4, 0.22, "ONE ENGINE, TWO SURFACES", "kicker", size=9.5, spacing=1.4)
+chrome(s, "02 주제와의 연관성", "ARCHITECTURE", 9)
+yb = heading(s, "CORE PRINCIPLE", ["하나의 엔진,", "사람과 AI의 두 입구"], size=30, w=4.8)
+text(s, M, yb + 0.35, 4.5, 1.3,
+     ["추천용 LLM, 사이트 내 챗봇 미포함", "탐색, 선집, 추천, 보관함, 신청", "웹과 MCP 동일 기능 개방"],
+     "body", size=12.5)
+fx, fy, fw, fh = 5.5, 1.0, SW - 5.5, 4.1
+panel(s, fx, fy, fw, fh, name="architecture panel")
+text(s, fx + 0.4, fy + 0.3, 4, 0.22, "ONE ENGINE, TWO SURFACES", "kicker", size=9.5, spacing=1.4)
 
 
 def node(x, y, w, h, kicker, title, sub, dark=False):
@@ -577,43 +591,36 @@ def node(x, y, w, h, kicker, title, sub, dark=False):
     text(s, x + 0.16, y + 0.7, w - 0.3, h - 0.75, sub, "cap", size=9, ls=1.35, color=WASH if dark else BODY)
 
 
-node(fx + 0.3, fy + 0.65, 2.1, 1.35, "SURFACE 01", "사람 (브라우저)", ["Next.js App Router", "웹 UI + REST API /api/*"])
-node(fx + 0.3, fy + 2.3, 2.1, 1.35, "SURFACE 02", "AI 에이전트", ["MCP 서버, Streamable HTTP", "/mcp, /mcp/oauth"])
-node(fx + 2.85, fy + 1.15, 2.25, 2.0, "SHARED CORE", "공용 서비스와 추천 엔진",
+nx = fx + 0.4
+node(nx, fy + 0.75, 2.15, 1.35, "SURFACE 01", "사람 (브라우저)", ["Next.js App Router", "웹 UI + REST API /api/*"])
+node(nx, fy + 2.4, 2.15, 1.35, "SURFACE 02", "AI 에이전트", ["MCP 서버, Streamable HTTP", "/mcp, /mcp/oauth"])
+node(nx + 2.65, fy + 1.25, 2.3, 2.0, "SHARED CORE", "공용 서비스와 추천 엔진",
      ["src/lib/*", "recommend(), searchWorks(),", "createExhibition()", "Zod 스키마 공유"], dark=True)
-node(fx + 5.5, fy + 1.4, 1.3, 1.5, "STORAGE", "PostgreSQL", ["Drizzle ORM"])
-line(s, fx + 2.4, fy + 1.32, fx + 2.85, fy + 1.75, color=INK, w=1, arrow=True)
-line(s, fx + 2.4, fy + 2.97, fx + 2.85, fy + 2.55, color=INK, w=1, arrow=True)
-line(s, fx + 5.1, fy + 2.15, fx + 5.5, fy + 2.15, color=INK, w=1, arrow=True)
-kick(s, M, 1.3, "CORE PRINCIPLE", w=4.4)
-text(s, M, 1.65, 4.6, 1.2, ["하나의 엔진,", "사람과 AI의 두 입구"], "title_m")
-text(s, M, 3.0, 4.5, 1.3,
-     ["추천용 LLM, 사이트 내 챗봇 미포함", "탐색, 선집, 추천, 보관함, 신청", "웹과 MCP 동일 기능 개방"],
-     "body", size=12.5)
-text(s, 5.55, 5.3, 3.35, 0.25, "동일 코드, 동일 근거", "head_s", size=13)
-text(s, 5.55, 5.64, 3.45, 1.2,
-     ["웹 API와 MCP 동일 서비스 함수, 스키마 공유", "사람과 AI 결과 및 근거 100% 일치"],
-     "body_s", size=10.5)
-text(s, 9.25, 5.3, 3.35, 0.25, "양방향 취향 순환", "head_s", size=13)
-text(s, 9.25, 5.64, 3.35, 1.2,
-     ["Claude, ChatGPT, Cursor 한 번 연결", "대화 중 고른 작품 Lecta 자동 축적"],
-     "body_s", size=10.5)
+node(nx + 5.45, fy + 1.5, 1.4, 1.5, "STORAGE", "PostgreSQL", ["Drizzle ORM"])
+line(s, nx + 2.15, fy + 1.42, nx + 2.65, fy + 1.85, color=INK, w=1, arrow=True)
+line(s, nx + 2.15, fy + 3.07, nx + 2.65, fy + 2.65, color=INK, w=1, arrow=True)
+line(s, nx + 4.95, fy + 2.25, nx + 5.45, fy + 2.25, color=INK, w=1, arrow=True)
+half = (R - fx - 0.4) / 2
+for xx, hh, bb in ((fx, "동일 코드, 동일 근거", ["웹 API와 MCP 동일 서비스 함수, 스키마 공유", "사람과 AI 결과 및 근거 100% 일치"]),
+                   (fx + half + 0.4, "양방향 취향 순환", ["Claude, ChatGPT, Cursor 한 번 연결", "대화 중 고른 작품 Lecta 자동 축적"])):
+    line(s, xx, 5.38, xx + half, 5.38, color=INK, w=0.75)
+    text(s, xx, 5.52, half, 0.28, hh, "head_s", size=13.5, face=F_SEMI)
+    text(s, xx, 5.88, half, 0.8, bb, "body_s", size=11)
 
 # =====================================================================
 # 10 OT 7대 기준과 안전장치
 # =====================================================================
 s = new_slide()
-chrome(s, "02 주제와의 연관성 / CHECKLIST & SAFETY", 10)
-kick(s, M, 1.3, "SAFETY FIRST", w=4.0)
-text(s, M, 1.65, 4.0, 1.2, ["화면 없는 실행,", "서버 강제 안전장치"], "title_m")
-text(s, M, 3.0, 3.9, 0.3, "쓰기 기능 개방 전 불가 행위부터 차단", "body", size=12)
-text(s, M, 3.65, 3.9, 0.28, "서버 강제 4대 안전장치", "head_s", size=13)
-badge_rows(s, M, 4.05, 4.1, [
+chrome(s, "02 주제와의 연관성", "CHECKLIST & SAFETY", 10)
+yb = heading(s, "SAFETY FIRST", ["화면 없는 실행,", "서버 강제 안전장치"], size=30, w=4.8)
+text(s, M, yb + 0.3, 4.4, 0.3, "쓰기 기능 개방 전 불가 행위부터 차단", "body", size=12.5)
+yy = block_head(s, M, yb + 0.95, 4.45, "서버 강제 4대 안전장치", size=13)
+badge_rows(s, M, yy, 4.45, [
     ("1", "삭제, 공개 전환, 작품 제거 도구 미제공 (더하기 전용)"),
     ("2", "모든 쓰기 개인 인증 + 사람 승인 필수"),
     ("3", "AI 생성 선집 항상 비공개 초안 저장"),
     ("4", "버전 충돌 검사 + 외부 텍스트 인젝션 방어"),
-], size=11, gap=0.14)
+], size=11, gap=0.12)
 rows = [
     ["OT 체크리스트 기준", "Lecta 구현"],
     ["1. 화면 없이 사용 가능 여부", "MCP 도구 18개로 탐색~초안 전 과정 수행"],
@@ -624,34 +631,27 @@ rows = [
     ["6. 위험 행동 제약 여부", "더하기 전용, 사람 승인, 비공개 초안, 호출 제한"],
     ["7. 실패 파악과 재시도 여부", "구조화 오류 코드, 멱등성 키, 버전 충돌 감지"],
 ]
-table(s, 4.95, 1.2, [2.55, 5.08], rows, size=10.5, row_h=0.68)
+table(s, 5.6, 1.0, [2.6, R - 5.6 - 2.6], rows, size=11, row_h=0.68)
 
 # =====================================================================
 # 11 OAuth 연결
 # =====================================================================
 s = new_slide()
-chrome(s, "02 주제와의 연관성 / OAUTH", 11)
-kick(s, M, 1.3, "YOUR TASTE, READABLE BY THE AI YOU CHOOSE", w=4.5, size=9, spacing=0.6)
-text(s, M, 1.65, 4.5, 1.2, ["키 복사 제거,", "OAuth 링크 원클릭 연결"], "title_s", size=23)
-badge_rows(s, M, 3.0, 4.4, [
+chrome(s, "02 주제와의 연관성", "OAUTH", 11)
+yb = heading(s, "YOUR TASTE, READABLE BY THE AI YOU CHOOSE", ["키 복사 제거,", "OAuth 링크 원클릭 연결"],
+             size=30, w=4.5, ksize=8.5, kspacing=0.5)
+badge_rows(s, M, yb + 0.45, 4.3, [
     ("Before", "개인 API 키 발급 후 수동 복사"),
     ("After", "OAuth 링크 1개 + 카카오 로그인"),
-], size=12, gap=0.22)
-px, py, pw = 5.35, 1.0, 2.6
-ph = (pw - 0.22) * 1330 / 692 + 0.22
-sx, sy, sw_, sh_ = phone(s, px, py, pw, ph)
-picture(s, "screen-phone-mcp.png", sx, sy, w=sw_, h=sh_, alt="Lecta 홈 MCP 연결 안내 실제 화면")
-scenes = [
-    ("어디서든 내 취향 추천", "주말 영화 질문 시 보관함과 이유 근거 제시"),
-    ("대화 중 즉시 보관함 저장", "\"보관함에 담아 줘\" 한마디로 바로 저장"),
-    ("없는 작품 AI 검색 및 신청", "외부 API 자동 가져오기, 미존재 시 팀 요청"),
-    ("대화로 선집 초안 생성", "테마 요청 → 사람 승인 → 비공개 초안 웹 편집"),
-]
-for i, (h, b) in enumerate(scenes):
-    yy = 1.3 + i * 1.32
-    text(s, 8.6, yy - 0.04, 0.6, 0.35, f"{i + 1:02d}", "title", size=17, color=FOREST, face=F_SEMI, ls=1.0)
-    text(s, 9.25, yy, 3.4, 0.28, h, "head_s", size=12.5)
-    text(s, 9.25, yy + 0.34, 3.4, 0.7, b, "body_s", size=10.5)
+], size=12.5, gap=0.22, bsize=10)
+panel(s, 5.2, 1.0, 3.3, 5.6)
+shot(s, "screen-phone-mcp.png", 5.55, 1.3, h=5.0, alt="Lecta 홈 MCP 연결 안내 실제 화면", border=False)
+numlist(s, 9.0, 1.0, R - 9.0, [
+    ("01", "어디서든 내 취향 추천", ["주말 영화 질문 시 보관함과 이유 근거 제시"]),
+    ("02", "대화 중 즉시 보관함 저장", ["\"보관함에 담아 줘\" 한마디로 바로 저장"]),
+    ("03", "없는 작품 AI 검색 및 신청", ["외부 API 자동 가져오기, 미존재 시 팀 요청"]),
+    ("04", "대화로 선집 초안 생성", ["테마 요청 → 사람 승인 → 비공개 초안 웹 편집"]),
+], row_h=1.4, hsize=13.5, bsize=11, indent=0.5)
 
 # =====================================================================
 # 12 섹션: 개발 과정
@@ -666,7 +666,7 @@ section_cover(3, "DEVELOPMENT JOURNEY", "개발 과정",
 # 13 타임라인과 협업
 # =====================================================================
 s = new_slide()
-chrome(s, "03 개발 과정 / PIVOT & PROCESS", 13)
+chrome(s, "03 개발 과정", "PIVOT & PROCESS", 13)
 phases = [
     ("9/5 ~ 10/31", "LabRoute → Lecta 피벗",
      ["인터뷰 3건, 교수 면담 후 전면 피벗", "5일 만에 첫 MVP 구현 및 1차 UAT"]),
@@ -678,37 +678,39 @@ phases = [
      ["계보와 문장 임베딩, 추천 검증, OAuth", "Terraform, 한글 표지 12종, SNS 공유"]),
 ]
 g = 0.3
-cw = (SW - 2 * M - 3 * g) / 4
-line(s, M, 1.32, SW - M, 1.32, color=LINE, w=1)
+cw = (R - M - 3 * g) / 4
 for i, (d, h, b) in enumerate(phases):
     xx = M + i * (cw + g)
-    rect(s, xx, 1.25, 0.14, 0.14, fill=FOREST if i == 0 else INK, shape=MSO_SHAPE.OVAL)
-    text(s, xx, 1.58, cw, 0.22, d, "num", size=10.5)
-    text(s, xx, 1.86, cw, 0.3, h, "head", size=13.5)
-    text(s, xx, 2.24, cw - 0.05, 1.0, b, "body_s", size=10.5)
-kick(s, M, 3.7, "HOW WE WORKED", w=4.2)
-text(s, M, 4.05, 4.4, 1.2, ["문제 범위 축소,", "계약 우선 병렬 협업"], "title_s")
-text(s, 5.55, 3.72, 3.3, 0.28, "데이터 계약 선행 (11/9)", "head_s", size=13)
-text(s, 5.55, 4.08, 3.35, 1.4,
+    last = i == 3
+    rect(s, xx, 1.0, cw, 0.07, fill=FOREST if last else INK, name="phase rule")
+    text(s, xx, 1.25, cw, 0.4, d, "title", size=20, face=F_REG, bold=True, color=FOREST if last else INK,
+         spacing=-0.3)
+    text(s, xx, 1.78, cw, 0.3, h, "head", size=13.5, face=F_SEMI)
+    text(s, xx, 2.16, cw, 1.0, b, "body_s", size=10)
+panel(s, 0, 3.5, SW, 3.2, name="process band")
+heading(s, "HOW WE WORKED", ["문제 범위 축소,", "계약 우선 병렬 협업"], size=28, y=3.85, w=4.9)
+text(s, 5.9, 3.87, 3.2, 0.28, "데이터 계약 선행 (11/9)", "head_s", size=13.5, face=F_SEMI)
+line(s, 5.9, 4.25, 9.1, 4.25, color=INK, w=0.75)
+text(s, 5.9, 4.4, 3.2, 1.2,
      ["작품 타입, Zod 스키마 PR 우선 머지", "백엔드, 화면, MCP, 디자인 4트랙 동시 진행"],
-     "body_s", size=10.5)
-text(s, 9.25, 3.72, 3.3, 0.28, "선택과 집중", "head_s", size=13)
-badge_rows(s, 9.25, 4.08, 3.35, [
+     "body_s", size=11)
+text(s, 9.5, 3.87, R - 9.5, 0.28, "선택과 집중", "head_s", size=13.5, face=F_SEMI)
+line(s, 9.5, 4.25, R, 4.25, color=INK, w=0.75)
+badge_rows(s, 9.5, 4.42, R - 9.5, [
     ("Hold", "친구 취향 궁합, 공동 전시, 자유 캔버스, 제목 AI"),
     ("Ship", "폴더 보관함, 작품 신청 창구, 영수증 호버"),
-], size=10.5, gap=0.16, bsize=9)
-line(s, M, 6.0, SW - M, 6.0, color=LINE)
-text(s, M, 6.14, SW - 2 * M, 0.3,
+], size=11, gap=0.16, bsize=9)
+line(s, M, 5.95, R, 5.95, color="DCDCD6")
+text(s, M, 6.1, R - M, 0.3,
      "김예은(PM, 디자인, 편집기) / 배한준(백엔드, 추천, 인프라) / 홍순형(MCP, OAuth, 온보딩) / 서지안(추천, 보관함, UX)",
-     "cap", size=10, color=BODY)
+     "cap", size=10.5, color=INK)
 
 # =====================================================================
 # 14 데이터와 추천 검증
 # =====================================================================
 s = new_slide()
-chrome(s, "03 개발 과정 / DATA & TRUST", 14)
-kick(s, M, 1.3, "CHALLENGE 01 & 02", w=5.0)
-text(s, M, 1.65, 5.4, 1.2, ["약관 준수 데이터 구조,", "시나리오 검증 기반 추천 개선"], "title_s")
+chrome(s, "03 개발 과정", "DATA & TRUST", 14)
+yb = heading(s, "CHALLENGE 01 & 02", ["약관 준수 데이터 구조,", "시나리오 검증 기반 추천 개선"], size=27, w=6.0)
 blocks = [
     ("영구 저장 vs 기한 캐시 분리", [("P", "카카오, TMDB 영구 저장 약관 충돌"),
                                 ("S", "외부 ID와 사용자 글만 저장, 메타는 매일 갱신")]),
@@ -717,23 +719,23 @@ blocks = [
     ("블랙박스 추천 품질 검증", [("S", "소스코드 없이 5인 시나리오로 2라운드 테스트"),
                              ("R", "2라운드 \"조건부 즉시 연동 가능\" 판정")]),
 ]
-yy = 2.85
+yy = yb + 0.4
 for h, rows_ in blocks:
-    text(s, M, yy, 5.2, 0.28, h, "head", size=13)
-    yy = badge_rows(s, M, yy + 0.38, 5.2, rows_, size=11, gap=0.1) + 0.22
-tx, ty, tw, th = 6.35, 0.95, 7.3, 5.7
-rect(s, tx, ty, tw, th, fill=WHITE, line="D6D6D0", line_w=1, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.05,
-     name="tablet frame")
-rect(s, tx + 0.2, ty + 0.2, tw - 0.2, th - 0.4, fill=WHITE, line=LINE, line_w=0.5, name="tablet screen")
-kick(s, tx + 0.5, ty + 0.5, "RECOMMENDATION QA", w=5, size=9.5, spacing=1.2)
-text(s, tx + 0.5, ty + 0.8, 6, 0.35, "추천 품질 검증으로 고친 6건", "head", size=14)
-c1, c2 = 3.05, 2.95
+    line(s, M, yy, M + 5.6, yy, color=INK, w=0.75)
+    text(s, M, yy + 0.14, 5.6, 0.28, h, "head", size=13.5, face=F_SEMI)
+    yy = badge_rows(s, M, yy + 0.52, 5.6, rows_, size=11.5, gap=0.08) + 0.14
+tx, ty = 6.75, 1.0
+panel(s, tx, ty, SW - tx, 5.6)
+kick(s, tx + 0.4, ty + 0.35, "RECOMMENDATION QA", w=5, size=9.5, spacing=1.2)
+text(s, tx + 0.4, ty + 0.68, 5.5, 0.4, "추천 품질 검증으로 고친 6건", "head", size=17, face=F_REG, bold=True)
+c1 = 2.85
+c2 = R - (tx + 0.4) - c1
 hy = ty + 1.35
-badge(s, tx + 0.5, hy, "P", size=9)
-text(s, tx + 0.86, hy + 0.01, 2.5, 0.25, "발견 문제", "head_s", size=10.5, color=INK)
-badge(s, tx + 0.5 + c1 + 0.1, hy, "S", size=9)
-text(s, tx + 0.86 + c1 + 0.1, hy + 0.01, 2.5, 0.25, "적용 해결", "head_s", size=10.5, color=INK)
-line(s, tx + 0.5, hy + 0.36, tx + 0.5 + c1 + c2, hy + 0.36, color=INK, w=1)
+badge(s, tx + 0.4, hy, "P", size=9)
+text(s, tx + 0.76, hy + 0.01, 2.2, 0.25, "발견 문제", "head_s", size=10.5, color=INK)
+badge(s, tx + 0.4 + c1 + 0.08, hy, "S", size=9)
+text(s, tx + 0.76 + c1 + 0.08, hy + 0.01, 2.2, 0.25, "적용 해결", "head_s", size=10.5, color=INK)
+line(s, tx + 0.4, hy + 0.36, R, hy + 0.36, color=INK, w=1)
 rows = [
     ["책 시드 시리즈 추천 시 각색작 누락", "Wikidata 계보 가산점으로 1위 배치"],
     ["이유 문장 점수 높은데 인용 부재", "점수 > 0 시 해당 문장 쌍 필수 인용"],
@@ -742,39 +744,37 @@ rows = [
     ["무관한 후보로 추천 개수 채움", "신호 없는 후보 제외, 짧은 결과 허용"],
     ["\"기억\"와 등 한국어 조사 오류", "받침 규칙 기반 josa() 유틸 적용"],
 ]
-table(s, tx + 0.5, hy + 0.38, [c1, c2], rows, size=10.5, row_h=0.6, header=False)
+table(s, tx + 0.4, hy + 0.38, [c1, c2], rows, size=10.5, row_h=0.6, header=False)
 
 # =====================================================================
 # 15 표지 자유도, 편집기 통일, 배포 병목
 # =====================================================================
 s = new_slide()
-chrome(s, "03 개발 과정 / CRAFT & OPS", 15)
-kick(s, M, 1.3, "CHALLENGE 03 & 04", w=5.0)
-text(s, M, 1.65, 5.6, 1.2, ["표지 자유도와 한글 정비,", "표지 색 추출 배포 병목 해결"], "title_s")
-text(s, M, 3.0, 5.4, 0.3, "표지 UX와 직접 사진 첨부", "head", size=14)
-line(s, M, 3.4, M + 5.4, 3.4, color=INK, w=1)
-badge_rows(s, M, 3.6, 5.4, [
+chrome(s, "03 개발 과정", "CRAFT & OPS", 15)
+yb = heading(s, "CHALLENGE 03 & 04", ["표지 자유도와 한글 정비,", "표지 색 추출 배포 병목 해결"], size=27, w=6.0)
+yy = block_head(s, M, yb + 0.45, 5.6, "표지 UX와 직접 사진 첨부")
+badge_rows(s, M, yy, 5.6, [
     ("P", "영문 폰트 한글 누락, 폭 늘리기로 자간 붕괴, 고정 템플릿 제약"),
     ("S", "폭 늘리기 제거, 한글 글꼴 15종 적용, 2~120자 극단값 검수"),
     ("S", "사용자 표지 사진 첨부(My cover), 사진만 보이기 옵션 추가"),
     ("R", "사진 미첨부 시 Search, Swatch 표지로 안정적 폴백"),
 ], size=11.5, gap=0.2)
-rx, rw = 6.85, SW - M - 6.85
-text(s, rx, 1.3, rw, 0.3, "편집기와 카드 통일", "head", size=14)
-line(s, rx, 1.7, rx + rw, 1.7, color=INK, w=1)
-badge_rows(s, rx, 1.88, rw, [
+rx = 6.75
+rw = R - rx
+yy = block_head(s, rx, 1.02, rw, "편집기와 카드 통일")
+badge_rows(s, rx, yy, rw, [
     ("P", "템플릿별 지원 배치 불일치로 눌러도 반응 없는 버튼 발생"),
     ("S", "공용 코어(lecta-core) 통합, 선택 템플릿 지원 배치만 노출"),
     ("R", "홈, Curation, My rooms 전역 1:1 카드 및 영수증 호버 통일"),
-], size=11, gap=0.14)
-text(s, rx, 3.6, rw, 0.3, "표지 색 추출이 만든 배포 병목", "head", size=14)
-line(s, rx, 4.0, rx + rw, 4.0, color=INK, w=1)
-badge_rows(s, rx, 4.18, rw, [
+], size=11.5, gap=0.14)
+panel(s, rx - 0.3, 3.3, SW - rx + 0.3, 2.75, name="ops panel")
+yy = block_head(s, rx, 3.55, rw, "표지 색 추출이 만든 배포 병목")
+yy = badge_rows(s, rx, yy, rw, [
     ("P", "표지 색 자동 추출 도입 후 운영 서버 미응답 서울시 이미지 400개에 배포마다 8초 타임아웃 반복 "
           "(54분 소요, PR마다 1시간 대기)"),
     ("S", "실패 표지 30일 스킵, 색 추출 밤 배치 분리, Docker 빌드 CI 이전"),
     ("R", "배포 58분 → 6분 (10배 단축), 디스크 89% → 44% (실측 차트: Appendix A2)"),
-], size=11, gap=0.14)
+], size=11.5, gap=0.14)
 
 # =====================================================================
 # 16 섹션: 기능 시연
@@ -789,7 +789,7 @@ section_cover(4, "LIVE DEMONSTRATION", "기능 시연",
 # 17 시연 흐름과 체험
 # =====================================================================
 s = new_slide()
-chrome(s, "04 기능 시연 / TRY IT YOURSELF", 17)
+chrome(s, "04 기능 시연", "TRY IT YOURSELF", 17)
 steps = [
     ("홈 영수증 호버", "선집 인트로, 무드 목차, 카드 영수증"),
     ("외부 실시간 검색", "없는 작품 검색 후 + 즉시 저장"),
@@ -798,66 +798,74 @@ steps = [
     ("Claude 취향 추천", "OAuth 연결, 내 기록 기반 영화 추천"),
     ("승인 후 웹 반영", "승인 → 작품 추가 → My rooms 새로고침"),
 ]
-cw, g = 1.85, 0.146
-text(s, M, 1.0, 4, 0.22, "사람 흐름", "cap", size=9.5, color=BODY)
-text(s, M + 4 * (cw + g), 1.0, 3, 0.22, "Claude 흐름", "cap", size=9.5, color=FOREST)
-line(s, M, 1.32, M + 4 * (cw + g) - g, 1.32, color=INK, w=1)
-line(s, M + 4 * (cw + g), 1.32, SW - M, 1.32, color=FOREST, w=1.5)
+g = 0.2
+cw = (R - M - 5 * g) / 6
 for i, (h, b) in enumerate(steps):
     xx = M + i * (cw + g)
-    text(s, xx, 1.5, cw, 0.22, f"STEP {i + 1:02d}", "num", size=10, color=FOREST if i >= 4 else MUTED)
-    text(s, xx, 1.77, cw, 0.3, h, "head_s", size=12.5)
-    text(s, xx, 2.1, cw - 0.05, 0.8, b, "body_s", size=10.5)
-kick(s, M, 3.5, "AFTER THE TALK", w=4.2)
-text(s, M, 3.85, 4.3, 1.2, ["발표 후", "직접 체험 안내"], "title_s")
-text(s, M, 5.0, 4.1, 0.6, "어드민(/admin/requests, /agent-lab)은 Q&A 시 공개", "cap", size=10, color=BODY)
-ax = 5.4
-text(s, ax, 3.5, 2.4, 0.22, "COURSE A / 웹, 2분", "kicker", size=9.5, spacing=1.0)
-text(s, ax, 3.78, 2.4, 0.3, "나만의 선집 만들기", "head", size=13.5)
-text(s, ax, 4.12, 2.4, 0.22, SITE, "cap", size=8.5, color=FOREST)
-picture(s, "qr-site.png", ax + 2.35, 3.45, w=1.0, alt="Lecta 웹 QR 코드")
-text(s, ax, 4.6, 3.45, 1.7,
+    ai = i >= 4
+    rect(s, xx, 1.0, cw, 0.07, fill=FOREST if ai else INK, name="step rule")
+    text(s, xx, 1.22, cw, 0.22, f"STEP {i + 1:02d}", "num", size=10, face=F_SEMI, color=FOREST if ai else MUTED,
+         spacing=0.8)
+    text(s, xx, 1.5, cw, 0.3, h, "head_s", size=13.5, face=F_SEMI)
+    text(s, xx, 1.88, cw - 0.05, 0.8, b, "body_s", size=10.5)
+text(s, M, 2.75, 4, 0.22, "STEP 01~04 사람 흐름 / STEP 05~06 Claude 흐름", "cap", size=9.5, color=MUTED)
+panel(s, 0, 3.25, SW, 3.45, name="course band")
+heading(s, "AFTER THE TALK", ["발표 후", "직접 체험 안내"], size=30, y=3.55, w=4.3)
+text(s, M, 5.3, 4.2, 0.5, "어드민(/admin/requests, /agent-lab)은 Q&A 시 공개", "cap", size=10.5, color=BODY)
+ax = 5.2
+text(s, ax, 3.57, 2.6, 0.22, "COURSE A / 웹, 2분", "kicker", size=9.5, spacing=1.0)
+text(s, ax, 3.86, 2.6, 0.3, "나만의 선집 만들기", "head", size=14.5, face=F_SEMI)
+text(s, ax, 4.22, 2.6, 0.22, SITE, "cap", size=8.5, color=FOREST)
+rect(s, ax + 2.62, 3.5, 1.06, 1.06, fill=WHITE, name="qr plate")
+picture(s, "qr-site.png", ax + 2.65, 3.53, w=1.0, alt="Lecta 웹 QR 코드")
+text(s, ax, 4.75, 3.7, 1.7,
      ["1. 카카오 로그인 (닉네임, 프로필만)", "2. 작품 공 3개 이상 선택",
       "3. Browse work에서 담아 큐레이션 생성", "4. 표지, 내지 선택 후 SNS 이미지 저장",
       "5. 없는 작품은 우측 하단 버튼 신청"],
-     "body_s", size=10.5, ls=1.55)
-bx = 9.15
-text(s, bx, 3.5, 3.4, 0.22, "COURSE B / CLAUDE MCP, 30초", "kicker", size=9.5, spacing=1.0)
-text(s, bx, 3.78, 3.4, 0.3, "Claude에 Lecta 연결", "head", size=13.5)
-text(s, bx, 4.12, 3.45, 0.22, MCP_OAUTH, "cap", size=8.5, color=FOREST)
-text(s, bx, 4.6, 3.5, 1.9,
+     "body_s", size=10.5, ls=1.55, color=INK)
+bx = 9.25
+text(s, bx, 3.57, R - bx, 0.22, "COURSE B / CLAUDE MCP, 30초", "kicker", size=9.5, spacing=1.0)
+text(s, bx, 3.86, R - bx, 0.3, "Claude에 Lecta 연결", "head", size=14.5, face=F_SEMI)
+text(s, bx, 4.22, R - bx, 0.22, MCP_OAUTH, "cap", size=8.5, color=FOREST)
+text(s, bx, 4.75, R - bx, 1.4,
      ["1. 설정 → 커넥터 → 커스텀 커넥터 추가", "2. 이름 Lecta, 위 URL 입력 후 추가", "3. 연결 → 카카오 로그인 및 허용",
       "ChatGPT, Claude Code: My rooms 키 발급 후 /mcp 연결"],
-     "body_s", size=10.5, ls=1.55)
-text(s, bx, 6.3, 3.5, 0.3, "예시 질문: \"Lecta에서 내 취향 요약해 줘\"", "cap", size=10, color=INK)
+     "body_s", size=10.5, ls=1.55, color=INK)
+text(s, bx, 6.2, R - bx, 0.3, "예시 질문: \"Lecta에서 내 취향 요약해 줘\"", "cap", size=10.5, color=FOREST,
+     face=F_MED)
 
 # =====================================================================
 # 18 마무리 (전면 포레스트 그린)
 # =====================================================================
 s = new_slide(FOREST)
-picture(s, "logo-lecta-white.png", M, 0.55, h=0.32, alt="Lecta 로고")
-kick(s, M, 1.2, "NEXT STEPS", w=5.8, color=WASH)
-text(s, M, 1.52, 6.2, 1.0, ["마음에 남은 것들을 엮어", "사람과 AI가 함께 읽는 선집"],
-     "title_s", size=20, color=WHITE)
-text(s, M, 2.62, 6.3, 1.5,
-     ["실제 큐레이션과 사용 로그 축적 기반 추천 알고리즘 정교화",
-      "현재 DB 중심 추천에서 더 넓은 작품군과 외부 작품으로 추천 범위 확장",
-      "등록 작품 메타데이터 검증 및 트랙, 공연, 전시 태그 보강",
-      "다양한 AI 클라이언트 MCP 연동 확대 및 실사용자 피드백 반영"],
-     "body_s", size=10.5, color=WASH, ls=1.6)
-qx = SW - M - 1.35
-kick(s, 7.45, 1.2, "TRY LECTA NOW", w=3.6, color=WASH)
-text(s, 7.45, 1.52, 3.6, 0.22, "웹 서비스", "cap", size=9.5, color=WASH)
-text(s, 7.45, 1.76, 3.6, 0.28, SITE, "head_s", size=11.5, color=WHITE)
-text(s, 7.45, 2.2, 3.6, 0.22, "Claude MCP OAuth 커넥터", "cap", size=9.5, color=WASH)
-text(s, 7.45, 2.44, 3.6, 0.28, MCP_OAUTH, "head_s", size=11.5, color=WHITE)
-text(s, 7.45, 2.95, 3.6, 0.5, "세부 데이터, 인프라, MCP 명세: Appendix A1~A5", "cap", size=9.5, color=WASH)
-rect(s, qx - 0.08, 1.2 - 0.08, 1.51, 1.51, fill=WHITE)
-picture(s, "qr-site-forest.png", qx, 1.2, w=1.35, alt="Lecta 웹 QR 코드")
-text(s, qx - 0.08, 2.72, 1.51, 0.22, "웹 접속 QR", "cap", size=9, color=WASH, align=PP_ALIGN.CENTER)
-script(s, "thanks", 3.0, 3.75, 7.0)
-text(s, M, SH - 0.55, 5, 0.25, "THE GLEANERS / 2026.12.19 / 질문과 피드백 환영", "cap", size=9.5, color=WASH)
-text(s, SW - M - 1, SH - 0.55, 1, 0.25, "18", "cap", size=9, color=WASH, align=PP_ALIGN.RIGHT)
+chrome(s, "04 기능 시연", "CLOSING", 18, dark=True)
+heading(s, "NEXT STEPS", ["마음에 남은 것들을 엮어", "사람과 AI가 함께 읽는 선집"], size=28, w=6.6, color=WHITE)
+nexts = ["실제 큐레이션과 사용 로그 축적 기반 추천 알고리즘 정교화",
+         "현재 DB 중심 추천에서 더 넓은 작품군과 외부 작품으로 추천 범위 확장",
+         "등록 작품 메타데이터 검증 및 트랙, 공연, 전시 태그 보강",
+         "다양한 AI 클라이언트 MCP 연동 확대 및 실사용자 피드백 반영"]
+yy = 2.65
+for i, t in enumerate(nexts):
+    line(s, M, yy, M + 6.6, yy, color=PINE, w=0.75)
+    text(s, M, yy + 0.11, 0.5, 0.25, f"{i + 1:02d}", "num", size=10.5, face=F_SEMI, color=SAGE)
+    text(s, M + 0.5, yy + 0.1, 6.1, 0.25, t, "body_s", size=11, color=WHITE)
+    yy += 0.42
+line(s, M, yy, M + 6.6, yy, color=PINE, w=0.75)
+tx = 8.0
+kick(s, tx, 1.02, "TRY LECTA NOW", w=3.0, color=WASH)
+qx = R - 1.5
+rect(s, qx, 1.02, 1.5, 1.5, fill=WHITE, name="qr plate")
+picture(s, "qr-site-forest.png", qx + 0.08, 1.1, w=1.34, alt="Lecta 웹 QR 코드")
+text(s, qx, 2.6, 1.5, 0.22, "웹 접속 QR", "cap", size=9, color=WASH, align=PP_ALIGN.CENTER)
+text(s, tx, 1.45, 3.0, 0.22, "웹 서비스", "cap", size=9.5, color=SAGE)
+text(s, tx, 1.69, 3.1, 0.28, SITE, "head_s", size=11, color=WHITE)
+text(s, tx, 2.15, 3.0, 0.22, "Claude MCP OAuth 커넥터", "cap", size=9.5, color=SAGE)
+text(s, tx, 2.39, 3.2, 0.28, MCP_OAUTH, "head_s", size=11, color=WHITE)
+text(s, tx, 3.2, R - tx, 0.3, "세부 데이터, 인프라, MCP 명세: Appendix A1~A5", "cap", size=10, color=WASH)
+tw_ = 7.6
+picture(s, "serif-thank-you.png", M, 6.55 - tw_ * 283 / 1479, w=tw_, alt="Thank you.")
+text(s, R - 4.5, 6.2, 4.5, 0.25, "THE GLEANERS / 2026.12.19 / 질문과 피드백 환영", "cap", size=10, color=WASH,
+     align=PP_ALIGN.RIGHT)
 
 
 # =====================================================================
@@ -865,9 +873,9 @@ text(s, SW - M - 1, SH - 0.55, 1, 0.25, "18", "cap", size=9, color=WASH, align=P
 # =====================================================================
 def appendix(no, title, page):
     s = new_slide()
-    chrome(s, f"APPENDIX A{no}", page)
-    kick(s, M, 1.0, f"APPENDIX A{no}", w=3)
-    text(s, M, 1.3, 11.8, 0.5, title, "title_s", size=22)
+    chrome(s, "APPENDIX", f"A{no}", page)
+    kick(s, M, 1.02, f"APPENDIX A{no}", w=3)
+    text(s, M, 1.36, R - M, 0.55, title, "title", size=26, face=F_REG, bold=True, spacing=-0.3)
     return s
 
 
@@ -892,7 +900,7 @@ def deploy_chart(s, left, right, top, base):
     bw = pitch * 0.62
     for v in (15, 30, 45, 60):
         yy = base - v / vmax * cmaxh
-        line(s, cx0, yy, right, yy, color=LINE, w=0.5)
+        line(s, cx0, yy, right, yy, color="DCDCD6", w=0.5)
         text(s, left, yy - 0.09, 0.42, 0.2, f"{v}분", "cap", size=8.5, align=PP_ALIGN.RIGHT)
     line(s, cx0, base, right, base, color=INK, w=0.75)
     idx = 0
@@ -930,44 +938,36 @@ rows = [
     ["전시", "서울시 문화행사", "포스터 복제 대신 공식 URL, 출처, 원 페이지 링크 표시"],
     ["작품 계보", "Wikidata (CC0)", "원작과 각색 P144, 파생작 P4969, 사운드트랙 P406"],
 ]
-table(s, M, 2.2, [1.35, 2.55, 3.75], rows, size=10.5, row_h=0.58)
-text(s, M, 6.4, 7.7, 0.45,
+table(s, M, 2.25, [1.35, 2.55, 3.85], rows, size=10.5, row_h=0.56)
+text(s, M, 6.3, 7.75, 0.45,
      "11/10 조사 제약: 멜론, 왓챠피디아, 예매처 공개 API 없음 / Spotify 5명 제한 / 네이버 책 API 2026-07-31 종료 / 알라딘 종료",
      "cap", size=9.5, color=BODY)
 stats = [("513 / 900", "곡, 공연, 전시 태그 보유", "기존 144개에서 개선, 공연 31개에서 300개"),
          ("579 / 964", "앨범 태그 보유", "기존 146개에서 개선"),
          ("46쌍", "중복 작품 병합, 전수 확인 오탐 0", "시드 \"Parasite\"와 TMDB \"기생충\" 같은 경우"),
          ("30건", "한국어 소개문 태그 오탐 전부 제거", "\"하루키 → 일상\" 같은 부분 일치 차단")]
+panel(s, 8.7, 2.25, SW - 8.7, 4.35, name="stats panel")
 for i, (big, cap1, cap2) in enumerate(stats):
-    yy = 2.2 + i * 1.1
-    text(s, 8.85, yy, 3.75, 0.5, big, "title", size=28, color=FOREST)
-    text(s, 8.85, yy + 0.52, 3.75, 0.22, cap1, "head_s", size=11)
-    text(s, 8.85, yy + 0.77, 3.75, 0.22, cap2, "cap", size=9.5)
+    yy = 2.42 + i * 1.03
+    text(s, 9.0, yy, 3.7, 0.5, big, "title", size=26, face=F_REG, bold=True, color=FOREST, spacing=-0.3)
+    text(s, 9.0, yy + 0.48, 3.7, 0.22, cap1, "head_s", size=11)
+    text(s, 9.0, yy + 0.72, 3.7, 0.22, cap2, "cap", size=9.5, color=BODY)
 
 # A2
 s = appendix(2, "월 $9 크레딧 내에서 돌아가는 실서비스 운영 구조", 20)
-text(s, M, 1.85, 11.8, 0.25, "Q&A 참고: 자동 배포, 일일 백업, 장애 알림과 40회 배포 실측",
+text(s, M, 1.92, 11.8, 0.25, "Q&A 참고: 자동 배포, 일일 백업, 장애 알림과 40회 배포 실측",
      "cap", size=10.5, color=BODY)
-infra = [
-    ("01", "자동 배포 (CI/CD)",
-     ["코드 머지 시 테스트 통과 후 서버 자동 반영", "보안 포트(SSH) 폐쇄, 시크릿 AWS 안전 보관"]),
-    ("02", "매일 새벽 데이터 백업",
-     ["매일 새벽 DB 백업 + 디스크 스냅샷 자동 저장", "실제 백업 데이터 복구 테스트 통과"]),
-    ("03", "자동 장애 알림",
-     ["5분마다 서비스 상태 자동 점검", "연속 실패 또는 야간 작업 누락 시 팀 메일 발송"]),
-]
-text(s, M, 2.42, 5.6, 0.28, "운영 구조 3요소", "head", size=14)
-line(s, M, 2.82, M + 5.6, 2.82, color=INK, w=1)
-for i, (n, h, b) in enumerate(infra):
-    yy = 3.02 + i * 1.22
-    text(s, M, yy, 0.6, 0.3, n, "title", size=15, color=FOREST, face=F_SEMI, ls=1.0)
-    text(s, M + 0.6, yy, 5.0, 0.3, h, "head", size=13)
-    text(s, M + 0.6, yy + 0.36, 5.0, 0.8, b, "body_s", size=11)
-rx = 7.25
-kick(s, rx, 2.42, "실제 배포 시간 40회 (GITHUB ACTIONS)", w=5.3, size=9.5, spacing=1.0)
-deploy_chart(s, rx, SW - M, 3.2, 4.85)
-text(s, rx, 5.35, 5.3, 0.28, "비용 판단", "head", size=13)
-badge_rows(s, rx, 5.72, SW - M - rx, [
+text(s, M, 2.45, 5.9, 0.28, "운영 구조 3요소", "head", size=14, face=F_SEMI)
+numlist(s, M, 2.87, 5.9, [
+    ("01", "자동 배포 (CI/CD)", ["코드 머지 시 테스트 통과 후 서버 자동 반영", "보안 포트(SSH) 폐쇄, 시크릿 AWS 안전 보관"]),
+    ("02", "매일 새벽 데이터 백업", ["매일 새벽 DB 백업 + 디스크 스냅샷 자동 저장", "실제 백업 데이터 복구 테스트 통과"]),
+    ("03", "자동 장애 알림", ["5분마다 서비스 상태 자동 점검", "연속 실패 또는 야간 작업 누락 시 팀 메일 발송"]),
+], row_h=1.2, hsize=13.5, bsize=11)
+rx = 7.2
+kick(s, rx, 2.45, "실제 배포 시간 40회 (GITHUB ACTIONS)", w=5.3, size=9.5, spacing=1.0)
+deploy_chart(s, rx, R, 3.2, 4.85)
+text(s, rx, 5.3, 5.3, 0.28, "비용 판단", "head", size=13.5, face=F_SEMI)
+badge_rows(s, rx, 5.68, R - rx, [
     ("현재", "월 약 $9 (AWS 크레딧 상쇄, 실지출 $0)"),
     ("RDS", "별도 DB 도입 시 월 약 $30 (크레딧 4개월 소진)"),
     ("결정", "DB 분리 보류, 일일 백업과 복구 훈련으로 안정성 확보"),
@@ -998,54 +998,57 @@ groups = [
         ("update_exhibition", "제목, 소개, 순서, 이유 수정, expectedVersion"),
         ("request_missing_work", "어디에도 없는 작품 팀 신청")]),
 ]
+gw = (R - M - 2 * 0.35) / 3
 for gi, (gh, tools) in enumerate(groups):
-    gx = M + gi * 4.0
-    text(s, gx, 2.15, 3.8, 0.25, gh, "kicker", size=10, spacing=0.8, color=FOREST if gi == 2 else INK)
-    line(s, gx, 2.48, gx + 3.75, 2.48, color=INK, w=1)
+    gx = M + gi * (gw + 0.35)
+    act = gi == 2
+    rect(s, gx, 2.2, gw, 0.07, fill=FOREST if act else INK, name="group rule")
+    text(s, gx, 2.38, gw, 0.25, gh, "kicker", size=10, spacing=0.8, color=FOREST if act else INK)
     for ti, (n, d) in enumerate(tools):
-        yy = 2.62 + ti * 0.56
-        text(s, gx, yy, 3.75, 0.22, n, "head_s", size=10.5, color=FOREST if gi == 2 else INK)
-        text(s, gx, yy + 0.24, 3.75, 0.22, d, "cap", size=9.5, color=BODY)
-text(s, M, 6.55, 11.8, 0.25,
+        yy = 2.78 + ti * 0.52
+        text(s, gx, yy, gw, 0.22, n, "head_s", size=10.5, color=FOREST if act else INK)
+        text(s, gx, yy + 0.23, gw, 0.22, d, "cap", size=9.5, color=BODY)
+text(s, M, 6.5, R - M, 0.25,
      "모든 쓰기에 개인 인증과 approvedByHuman: true 필요 / 삭제, 공개 전환, 작품 제거, 좋아요 취소 도구 미제공 (출처: mcp/tools.ts)",
      "cap", size=9.5, color=BODY)
 
 # A4
 s = appendix(4, "학습 가중치, 매체별 장르 IDF, 임베딩 센터링 실측", 22)
-cols3 = [M, M + 4.0, M + 8.0]
-text(s, cols3[0], 2.15, 3.7, 0.25, "LEARNED WEIGHTS / weights:fit", "kicker", size=9.5, spacing=1.0)
-text(s, cols3[0], 2.5, 1.8, 0.55, "0.836", "title", size=30, color=FOREST)
-text(s, cols3[0], 3.1, 1.8, 0.22, "AUC, 합성 763표본", "cap", size=9.5)
-text(s, cols3[0] + 1.9, 2.5, 1.8, 0.55, "0.387", "title", size=30, color=FOREST)
-text(s, cols3[0] + 1.9, 3.1, 1.8, 0.22, "로그 손실, 기준선 0.508", "cap", size=9.5)
-text(s, cols3[0], 3.6, 3.7, 2.6,
+gw = (R - M - 2 * 0.35) / 3
+cols3 = [M + i * (gw + 0.35) for i in range(3)]
+for i, lab in enumerate(("LEARNED WEIGHTS / weights:fit", "GENRE IDF / 66개 매체별 장르", "EMBEDDING CENTERING / R 신호")):
+    rect(s, cols3[i], 2.2, gw, 0.07, fill=INK, name="group rule")
+    text(s, cols3[i], 2.38, gw, 0.25, lab, "kicker", size=9.5, spacing=1.0)
+text(s, cols3[0], 2.75, 1.8, 0.55, "0.836", "title", size=30, face=F_REG, bold=True, color=FOREST)
+text(s, cols3[0], 3.33, 1.8, 0.22, "AUC, 합성 763표본", "cap", size=9.5)
+text(s, cols3[0] + 1.9, 2.75, 1.8, 0.55, "0.387", "title", size=30, face=F_REG, bold=True, color=FOREST)
+text(s, cols3[0] + 1.9, 3.33, 1.9, 0.22, "로그 손실, 기준선 0.508", "cap", size=9.5)
+text(s, cols3[0], 3.8, gw, 2.6,
      ["노출, 클릭, 24시간 내 추가 로그로 로지스틱 회귀 학습", "실제 추가 30건 전까지 coldstart-v2 유지",
       "활성화 시에도 shrink=0.5로 기본 가중치와 혼합", "응답마다 modelVersion 기록"],
      "body_s", size=10.5)
-text(s, cols3[1], 2.15, 3.7, 0.25, "GENRE IDF / 66개 매체별 장르", "kicker", size=9.5, spacing=1.0)
-text(s, cols3[1], 2.5, 3.7, 1.5,
+text(s, cols3[1], 2.78, gw, 1.5,
      ["후보 매체 안 IDF 가중 Jaccard", "흔한 장르(영화의 드라마)는 작게, 드문 장르(SF, 미스터리)는 크게"],
      "body_s", size=10.5)
-text(s, cols3[1], 3.75, 3.7, 0.22, "영화와 책 사이 교차 비교 6장르", "head_s", size=11)
+text(s, cols3[1], 3.95, gw, 0.22, "영화와 책 사이 교차 비교 6장르", "head_s", size=11)
 gx = cols3[1]
 for gname in ("SF", "판타지", "미스터리", "로맨스", "역사", "클래식"):
-    gw = 0.2 + 0.12 * len(gname)
-    rect(s, gx, 4.1, gw, 0.3, fill=WASH, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
-    text(s, gx, 4.14, gw, 0.22, gname, "cap", size=9.5, color=FOREST, align=PP_ALIGN.CENTER)
-    gx += gw + 0.06
-text(s, cols3[2], 2.15, 3.7, 0.25, "EMBEDDING CENTERING / R 신호", "kicker", size=9.5, spacing=1.0)
-text(s, cols3[2], 2.5, 3.7, 0.22, "multilingual-e5-small, 384차원, 서버 안 ONNX", "head_s", size=11)
-vy = 3.0
+    gwd = 0.2 + 0.12 * len(gname)
+    rect(s, gx, 4.3, gwd, 0.3, fill=WASH, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
+    text(s, gx, 4.34, gwd, 0.22, gname, "cap", size=9.5, color=FOREST, align=PP_ALIGN.CENTER)
+    gx += gwd + 0.06
+text(s, cols3[2], 2.78, gw, 0.22, "multilingual-e5-small, 384차원, 서버 안 ONNX", "head_s", size=11)
+vy = 3.25
 text(s, cols3[2], vy, 1.2, 0.22, "원시 코사인", "cap", size=9.5, color=BODY)
 rect(s, cols3[2] + 1.25, vy + 0.06, 2.4, 0.1, fill=LINE)
 rect(s, cols3[2] + 1.25 + 2.4 * 0.80, vy + 0.02, 2.4 * 0.10, 0.18, fill=SAGE)
 text(s, cols3[2] + 1.25, vy + 0.25, 2.4, 0.2, "0.85 근처 밀집, 문장 구분 불가", "cap", size=8.5)
-vy = 3.65
+vy = 3.9
 text(s, cols3[2], vy, 1.2, 0.22, "센터링 후", "cap", size=9.5, color=BODY)
 rect(s, cols3[2] + 1.25, vy + 0.06, 2.4, 0.1, fill=LINE)
 rect(s, cols3[2] + 1.25 + 2.4 * 0.33, vy + 0.02, 2.4 * 0.17, 0.18, fill=FOREST)
 text(s, cols3[2] + 1.25, vy + 0.25, 2.4, 0.2, "0.33~0.50 구간 점수 스케일", "cap", size=8.5)
-text(s, cols3[2], 4.35, 3.7, 2.0,
+text(s, cols3[2], 4.6, gw, 2.0,
      ["편집 노트 131문장으로 실측", "평균 벡터 제거 후 최근접 문장 쌍 코사인 사용",
       "0.33 미만 0점, 점수 발생 시 두 문장과 작성자 인용", "비공개, 초안 노트 임베딩 제외"],
      "body_s", size=10.5)
@@ -1065,7 +1068,7 @@ rows = [
     ["배포와 운영", "로컬 노트북 시연", "EC2 수동 + 초기 CI, 배포 약 58분", "Terraform, ECR, SSM, 배포 6분, 헬스체크 알림, 월 약 $9"],
     ["누적 개발량", "초기 MVP", "PR #1~#11", "커밋 251개, PR #1~#66"],
 ]
-table(s, M, 2.0, [1.55, 2.75, 3.1, 4.43], rows, size=9.5, row_h=0.44)
+table(s, M, 2.2, [1.55, 2.75, 3.2, R - M - 7.5], rows, size=9.5, row_h=0.4)
 
 prs.save(OUT)
 print("saved", OUT, len(prs.slides), "slides")

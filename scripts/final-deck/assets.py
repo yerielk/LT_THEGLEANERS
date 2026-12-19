@@ -113,11 +113,11 @@ def script_word(word, font_path, color, name, size=420):
     tmp.save(os.path.join(OUT, name))
 
 
-def wordmark(font_path, color, name, size=360):
+def wordmark(font_path, color, name, size=360, word="Lecta"):
     font = ImageFont.truetype(font_path, size)
-    tmp = Image.new("RGBA", (size * 4, size * 2), (0, 0, 0, 0))
+    tmp = Image.new("RGBA", (size * (len(word) + 2), size * 2), (0, 0, 0, 0))
     d = ImageDraw.Draw(tmp)
-    d.text((size // 4, size // 4), "Lecta", font=font, fill=color + (255,))
+    d.text((size // 4, size // 4), word, font=font, fill=color + (255,))
     tmp.crop(tmp.getbbox()).save(os.path.join(OUT, name))
 
 
@@ -180,6 +180,7 @@ def main():
     script_word("thanks", sac, WHITE, "script-thanks.png", size=520)
     wordmark(dms, INK, "logo-lecta-ink.png")
     wordmark(dms, WHITE, "logo-lecta-white.png")
+    wordmark(dms, WHITE, "serif-thank-you.png", size=300, word="Thank you.")
     qr(SITE_URL, "qr-site.png", "#1D1D1B")
     qr(SITE_URL, "qr-site-forest.png", "#1B4D3E")
     screens()
