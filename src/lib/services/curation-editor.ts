@@ -6,6 +6,7 @@ import { getDb, newId, type Db } from "../db";
 import { collectionItems, curationAssets, exhibitionItems, exhibitions, likes, tasteSignals, works } from "../schema";
 import { curationDocumentSchema, type CurationDocument } from "../curation/document";
 import { curationView, curationWork } from "../curation/view";
+import { itemReason } from "../curation/reason";
 import paletteEngine from "../curation/palette.cjs";
 import { zodMessage } from "../validators";
 import { getExhibition, recordCurationSignals } from "./exhibitions";
@@ -68,9 +69,9 @@ export async function createCuration(input: unknown, actor: Actor, db: Db = getD
       description: document.intro.slice(0, 400) || null, visibility: "DRAFT", number: (n ?? 0) + 1,
       requestKey: requestId, layoutTemplate: document.template, curationData: document, isInProgress: true }).onConflictDoNothing().returning({ id: exhibitions.id });
     if (inserted.length && document.items.length) await tx.insert(exhibitionItems).values(document.items.map((item, position) => ({
-      id: newId("exi"), exhibitionId: id, workId: item.id, position, curatorNote: item.reason || null,
+      id: newId("exi"), exhibitionId: id, workId: item.id, position, curatorNote: itemReason(item),
     })));
-    if (inserted.length) await recordCurationSignals(tx, actor.userId!, id, document.items.map((item) => ({ workId: item.id, note: item.reason || null })), "USER_EXPLICIT");
+    if (inserted.length) await recordCurationSignals(tx, actor.userId!, id, document.items.map((item) => ({ workId: item.id, note: itemReason(item) })), "USER_EXPLICIT");
   });
   const [saved] = await db.select({ id: exhibitions.id }).from(exhibitions).where(and(eq(exhibitions.ownerId, actor.userId), eq(exhibitions.requestKey, requestId)));
   return getExhibition(saved.id, actor, db);
@@ -119,7 +120,7 @@ export async function saveCuration(id: string, input: unknown, actor: Actor, db:
     if (!rows.length) throw new LectaError("CONFLICT", "다른 창에서 수정했어요. 글을 JSON으로 내려받은 뒤 새로고침해 주세요.");
     await tx.delete(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
     if (document.items.length) await tx.insert(exhibitionItems).values(document.items.map((item, position) => ({
-      id: newId("exi"), exhibitionId: id, workId: item.id, position, curatorNote: item.reason || null,
+      id: newId("exi"), exhibitionId: id, workId: item.id, position, curatorNote: itemReason(item),
     })));
     const curated = and(eq(tasteSignals.exhibitionId, id), eq(tasteSignals.signalType, "CURATED"));
     const agent = new Set(opts.agentLines ?? []);
@@ -128,7 +129,7 @@ export async function saveCuration(id: string, input: unknown, actor: Actor, db:
       for (const r of earlier) if (r.workId) agent.add(r.workId);
     }
     await tx.delete(tasteSignals).where(curated);
-    const notes = document.items.map((item) => ({ workId: item.id, note: item.reason || null }));
+    const notes = document.items.map((item) => ({ workId: item.id, note: itemReason(item) }));
     await recordCurationSignals(tx, actor.userId!, id, notes.filter((n) => !agent.has(n.workId)), "USER_EXPLICIT");
     await recordCurationSignals(tx, actor.userId!, id, notes.filter((n) => agent.has(n.workId)), "MODEL_SUGGESTED");
   });

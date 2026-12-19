@@ -8,6 +8,8 @@ import { createExhibition, getExhibition, updateExhibition, addItem, listMine, l
 import { getWork, searchWorks } from "../src/lib/services/works";
 import { curationWork } from "../src/lib/curation/view";
 import type { CurationDocument } from "../src/lib/curation/document";
+import { bodyReason } from "../src/lib/curation/reason";
+import { myTaste } from "../src/lib/services/agent-tools";
 
 let db: Db;
 beforeEach(async () => { db = await freshDb(); });
@@ -146,5 +148,24 @@ describe("service curation editor", () => {
     const bad = structuredClone(d) as unknown as { typography: { roles: Record<string, unknown> } };
     bad.typography.roles = { coverTitle: { font: "comic-sans" } };
     expect(await code(saveCuration(ex.id, { document: bad as unknown as CurationDocument, expectedVersion: 2 }, demo, db))).toBe("VALIDATION_ERROR");
+  });
+  it("keeps a reason written only in the body for MCP and taste, without moving it into the reason line", async () => {
+    const d = await document();
+    const ex = await createCuration({ document: d, requestId: "editor_body_reason" }, demo, db);
+    d.items[0].note = "일단 곡 제목부터가 너무 로맨틱하지 않나.\n처음 3초만 들어도 반해버릴 수 있다.";
+    d.items[1].reason = "한 줄 이유"; d.items[1].note = "긴 감상";
+    const saved = await saveCuration(ex.id, { document: d, expectedVersion: 1 }, demo, db);
+    expect(saved.items.map((i) => i.curatorNote)).toEqual(["일단 곡 제목부터가 너무 로맨틱하지 않나. 처음 3초만 들어도 반해버릴 수 있다.", "한 줄 이유"]);
+    expect(curationView(saved).items[0]).toMatchObject({ reason: "", note: d.items[0].note });
+    expect((await myTaste(demo, db)).reasons.map((r) => r.text)).toEqual(expect.arrayContaining([saved.items[0].curatorNote, "한 줄 이유"]));
+    // reopening and saving again changes nothing
+    const again = await saveCuration(ex.id, { document: curationView(saved), expectedVersion: saved.version }, demo, db);
+    expect(again.items.map((i) => i.curatorNote)).toEqual(saved.items.map((i) => i.curatorNote));
+  });
+  it("cuts a long body reason at a sentence end", () => {
+    const r = bodyReason("첫 문장이다. ".repeat(40));
+    expect(r.length).toBeLessThanOrEqual(300);
+    expect(r.endsWith("다.")).toBe(true);
+    expect(bodyReason("**굵게**\n\n> 인용")).toBe("굵게 인용");
   });
 });
