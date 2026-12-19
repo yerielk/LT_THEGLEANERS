@@ -409,7 +409,7 @@ text(s, X0, ly + 1.05, 6.4, 0.8,
 text(s, X0, 6.2, 5, 0.8, [[("THE GLEANERS (3조)", {"face": F_BLACK})], "김예은, 배한준, 서지안, 홍순형"],
      "body", size=12.5, ls=1.5)
 laptop(s, "screen-home.png", 7.25, 1.6, 5.3, alt="Lecta 홈 실제 화면")
-text(s, R - 4.5, 6.2, 4.5, 0.8, [[("2026.12.19", {"face": F_BLACK})], "Aftersun / Stoner / Pink Moon"],
+text(s, R - 4.5, 6.2, 4.5, 0.8, [[("2026.12.19", {"face": F_BLACK})]],
      "body", size=12.5, ls=1.5, align=PP_ALIGN.RIGHT)
 
 # =====================================================================
