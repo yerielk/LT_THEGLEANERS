@@ -102,7 +102,7 @@
 .lc-contents.hov .lc-ci{opacity:.38}.lc-contents .lc-ci:hover,.lc-contents .lc-ci:focus-visible{opacity:1;outline:none}
 .lc-cphoto{color:#fff;background:#111}
 .lc-cphoto .lc-bg{position:absolute;inset:0;overflow:hidden}
-.lc-cphoto .lc-bg img{display:block;width:100%;height:100%;object-fit:cover}
+.lc-cphoto .lc-bg img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--cx,50%) var(--cy,50%);transform-origin:var(--cx,50%) var(--cy,50%);transform:scale(var(--cz,1))}
 .lc-cphoto .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(10,10,10,.4)}
 .lc-cphoto>:not(.lc-bg){position:relative;z-index:1}
 .lc-cphoto .lc-cix{grid-column:9/13}
@@ -125,8 +125,8 @@
 a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.lc-fi:focus-visible sup{opacity:1}
 .lc-photoindex{color:#fff;background:#111}
 .lc-bgs{position:absolute;inset:0;overflow:hidden}
-.lc-bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.04);transition:opacity .7s ease,transform 1.6s var(--ease-out)}
-.lc-bgs img.on{opacity:1;transform:scale(1)}
+.lc-bgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--cx,50%) var(--cy,50%);transform-origin:var(--cx,50%) var(--cy,50%);opacity:0;transform:scale(calc(var(--cz,1) * 1.04));transition:opacity .7s ease,transform 1.6s var(--ease-out)}
+.lc-bgs img.on{opacity:1;transform:scale(var(--cz,1))}
 .lc-bgs::after{content:"";position:absolute;inset:0;background:rgba(10,10,10,.34)}
 .lc-photoindex>:not(.lc-bgs){position:relative;z-index:1}
 .lc-photoindex .lc-fi{color:rgba(255,255,255,.5)}.lc-photoindex a.lc-fi:hover,.lc-photoindex a.lc-fi:focus-visible{color:#fff}
@@ -194,24 +194,25 @@ a.lc-fi:hover,a.lc-fi:focus-visible{color:#111;outline:none}a.lc-fi:hover sup,a.
 .lc-collage .ts-fill sup{color:var(--c-acc)}
 @media (max-width:760px){.lc-sheet{padding-inline:20px;min-height:600px}.lc-typeset .ts-cell{grid-column:span 6!important}.lc-typeset .ts-img{grid-column:span 12!important}.ts-rail{width:44px}.lc-collage .ts-rail{width:18px}.ts-row{column-gap:16px}.lc-collage .ts-cell{max-width:100%}}
 
-/* custom: a finished cover the author made, whole on neutral paper, no type over it */
-.lc-custom{height:100svh;min-height:520px;display:flex;align-items:center;justify-content:center;padding:clamp(72px,10svh,104px) var(--pad,48px) clamp(32px,6svh,64px)}
+/* custom: a finished cover the author made, filling the page edge to edge, no type over it.
+   The uploaded photo in every cover sits where the author cropped it: --cx/--cy is the point kept in view
+   (object-position), --cz the zoom from that point (1 = the photo just fills the page, never smaller). */
+.lc-custom{height:100svh;min-height:520px;padding:0}
 .lc-custom .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.lc-own{margin:0;height:100%;max-width:100%;display:flex;align-items:center;justify-content:center}
-.lc-own img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transition:transform .6s var(--ease-out)}
-.lc-custom:hover .lc-own img{transform:translateY(-8px)}
-@media (max-width:760px){.lc-custom{height:auto;min-height:0;padding:72px 0 0}.lc-own{height:auto;width:100%}.lc-own img{width:100%}}
-@media (prefers-reduced-motion:reduce){.lc-own img{transition:none}}
+.lc-own{position:absolute;inset:0;margin:0;overflow:hidden}
+.lc-own img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--cx,50%) var(--cy,50%);transform-origin:var(--cx,50%) var(--cy,50%);transform:scale(var(--cz,1))}
 
 /* photo: the author's own picture */
 .lc-photo{color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(76px,10.5svh,104px) var(--pad,48px) clamp(28px,5svh,56px)}
 .lc-photo .lc-bg{position:absolute;inset:0;overflow:hidden}
-.lc-photo .lc-bg img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.02);transition:transform 2.4s var(--ease-out)}
-.lc-photo:hover .lc-bg img{transform:scale(1.07)}
+.lc-photo{color:var(--lc-ink,#fff)}
+.lc-photo .lc-bg img{display:block;width:100%;height:100%;object-fit:cover;object-position:var(--cx,50%) var(--cy,50%);transform-origin:var(--cx,50%) var(--cy,50%);transform:scale(var(--cz,1));transition:transform 2.4s var(--ease-out)}
+.lc-photo:hover .lc-bg img{transform:scale(calc(var(--cz,1) * 1.04))}
 .lc-photo .lc-bg::after{content:"";position:absolute;inset:0;background:rgba(10,10,10,.22)}
+.lc-photo.lc-inkdark .lc-bg::after{background:rgba(255,255,255,.16)}
 .lc-photo>:not(.lc-bg){position:relative;z-index:1}
 .lc-photo .lc-foot{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.lc-photo .lc-sub{color:#fff}
+.lc-photo .lc-sub{color:inherit}
 @media (max-width:760px){.lc-tags{justify-content:flex-start}.lc-type .lc-rebus{font-size:clamp(16px,4.6vw,22px)}}
 @media (prefers-reduced-motion:reduce){.lc .lc-ch{transition:none}}
 
