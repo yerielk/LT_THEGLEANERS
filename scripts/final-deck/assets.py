@@ -162,7 +162,7 @@ def captures():
     cr = Image.open(os.path.join(cap, "curations-receipt.jpg")).convert("RGB")
     cr.save(os.path.join(OUT, "screen-curations.png"))
     for src, dst in (("home-desktop", "screen-home"), ("room-desktop", "screen-room"), ("work-desktop", "screen-work"),
-                     ("recommend-desktop", "screen-recommend"), ("mcp-desktop", "screen-mcp"), ("tutorial-browse", "screen-tutorial"), ("covers-desktop", "screen-covers"), ("home-room-desktop", "screen-home-room")):
+                     ("recommend-desktop", "screen-recommend"), ("mcp-desktop", "screen-mcp"), ("tutorial-browse", "screen-tutorial"), ("covers-desktop", "screen-covers"), ("home-room-desktop", "screen-home-room"), ("magazine-desktop", "screen-magazine")):
         Image.open(os.path.join(cap, src + ".jpg")).convert("RGB").save(os.path.join(OUT, dst + ".png"))
 
 

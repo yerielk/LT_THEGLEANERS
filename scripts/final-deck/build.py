@@ -408,7 +408,7 @@ text(s, X0, ly + 1.05, 6.4, 0.8,
      "body", size=12.5, ls=1.6, color=INK)
 text(s, X0, 6.2, 5, 0.8, [[("THE GLEANERS (3조)", {"face": F_BLACK})], "김예은, 배한준, 서지안, 홍순형"],
      "body", size=12.5, ls=1.5, color=INK)
-laptop(s, "screen-home.png", 7.25, 1.6, 5.3, alt="Lecta 홈 실제 화면")
+laptop(s, "screen-magazine.png", 7.25, 1.6, 5.3, alt="Lecta 큐레이션 내지 실제 화면")
 text(s, R - 4.5, 6.2, 4.5, 0.8, [[("2026.12.19", {"face": F_BLACK})]],
      "body", size=12.5, ls=1.5, align=PP_ALIGN.RIGHT, color=INK)
 
@@ -442,7 +442,7 @@ notes(s, [
 section_cover(1, ["PRODUCT"], "프로덕트 소개", "차별점, 탐색, 편집과 공유, 추천 엔진",
               [(4, "블로그와 다른 Lecta의 정체성"), (5, "온보딩과 실시간 작품 검색"),
                (6, "편집기, 템플릿, SNS 공유"), (7, "LLM 없는 설명형 추천 엔진")],
-              lambda s: laptop(s, "screen-home-room.png", 6.55, 1.9, 5.9, alt="Lecta 홈 추천 큐레이션 실제 화면"), 3)
+              lambda s: laptop(s, "screen-home.png", 6.55, 1.9, 5.9, alt="Lecta 홈 실제 화면"), 3)
 
 # =====================================================================
 # 04 정체성
