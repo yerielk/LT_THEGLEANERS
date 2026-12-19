@@ -682,7 +682,6 @@ cw = (R - M - 3 * g) / 4
 for i, (d, h, b) in enumerate(phases):
     xx = M + i * (cw + g)
     last = i == 3
-    rect(s, xx, 1.0, cw, 0.07, fill=FOREST if last else INK, name="phase rule")
     text(s, xx, 1.25, cw, 0.4, d, "title", size=20, face=F_REG, bold=True, color=FOREST if last else INK,
          spacing=-0.3)
     text(s, xx, 1.78, cw, 0.3, h, "head", size=13.5, face=F_SEMI)
@@ -803,7 +802,6 @@ cw = (R - M - 5 * g) / 6
 for i, (h, b) in enumerate(steps):
     xx = M + i * (cw + g)
     ai = i >= 4
-    rect(s, xx, 1.0, cw, 0.07, fill=FOREST if ai else INK, name="step rule")
     text(s, xx, 1.22, cw, 0.22, f"STEP {i + 1:02d}", "num", size=10, face=F_SEMI, color=FOREST if ai else MUTED,
          spacing=0.8)
     text(s, xx, 1.5, cw, 0.3, h, "head_s", size=13.5, face=F_SEMI)
@@ -1002,7 +1000,6 @@ gw = (R - M - 2 * 0.35) / 3
 for gi, (gh, tools) in enumerate(groups):
     gx = M + gi * (gw + 0.35)
     act = gi == 2
-    rect(s, gx, 2.2, gw, 0.07, fill=FOREST if act else INK, name="group rule")
     text(s, gx, 2.38, gw, 0.25, gh, "kicker", size=10, spacing=0.8, color=FOREST if act else INK)
     for ti, (n, d) in enumerate(tools):
         yy = 2.78 + ti * 0.52
@@ -1017,7 +1014,6 @@ s = appendix(4, "학습 가중치, 매체별 장르 IDF, 임베딩 센터링 실
 gw = (R - M - 2 * 0.35) / 3
 cols3 = [M + i * (gw + 0.35) for i in range(3)]
 for i, lab in enumerate(("LEARNED WEIGHTS / weights:fit", "GENRE IDF / 66개 매체별 장르", "EMBEDDING CENTERING / R 신호")):
-    rect(s, cols3[i], 2.2, gw, 0.07, fill=INK, name="group rule")
     text(s, cols3[i], 2.38, gw, 0.25, lab, "kicker", size=9.5, spacing=1.0)
 text(s, cols3[0], 2.75, 1.8, 0.55, "0.836", "title", size=30, face=F_REG, bold=True, color=FOREST)
 text(s, cols3[0], 3.33, 1.8, 0.22, "AUC, 합성 763표본", "cap", size=9.5)
