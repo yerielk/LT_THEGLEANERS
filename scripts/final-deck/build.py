@@ -39,6 +39,7 @@ F_REG = "Pretendard"
 F_MED = "Pretendard Medium"
 F_SEMI = "Pretendard SemiBold"
 F_BLACK = "Pretendard Black"
+F_DISPLAY = "Karrik"  # Use & Modify (SIL OFL), public/fonts/Karrik-Regular.ttf
 
 SW, SH = 13.333, 7.5
 M = 0.6  # 좌우 여백
@@ -306,8 +307,8 @@ def notes(slide, lines):
 def giant(slide, lines, size=66, x=X0, y=0.3, color=FOREST, w=12.4):
     """초대형 영문 제목. 아래쪽 y를 돌려준다."""
     lh = size / 72 * 0.9
-    text(slide, x, y, w, lh * len(lines) + 0.15, lines, "title", size=size, face=F_BLACK, color=color, ls=0.86,
-         spacing=-size / 26)
+    text(slide, x, y, w, lh * len(lines) + 0.15, lines, "title", size=size, face=F_DISPLAY, color=color, ls=0.86,
+         spacing=-size / 60)
     return y + lh * len(lines) + 0.08
 
 
@@ -321,9 +322,9 @@ def ko(slide, lines, x, y, size=22, w=6.0, color=FOREST):
 
 def mark(slide, page, pos="bl", color=FOREST):
     if pos == "bl":
-        text(slide, X0, 6.62, 2, 0.5, f"({page:02d})", "title", size=24, face=F_BLACK, color=color, ls=1.0)
+        text(slide, X0, 6.62, 2, 0.5, f"({page:02d})", "title", size=24, face=F_DISPLAY, color=color, ls=1.0)
     else:
-        text(slide, R - 2, 0.38, 2, 0.5, f"({page:02d})", "title", size=24, face=F_BLACK, color=color, ls=1.0,
+        text(slide, R - 2, 0.38, 2, 0.5, f"({page:02d})", "title", size=24, face=F_DISPLAY, color=color, ls=1.0,
              align=PP_ALIGN.RIGHT)
 
 
@@ -377,7 +378,7 @@ def phone(slide, name, x, y, h, alt=""):
 def section_cover(no, en_lines, title, sub, index, visual, page):
     s = new_slide()
     yb = giant(s, en_lines, size=80 if len(en_lines) == 1 else 66)
-    text(s, R - 3, 0.38, 3, 0.5, f"PART {no:02d}", "title", size=24, face=F_BLACK, ls=1.0, align=PP_ALIGN.RIGHT,
+    text(s, R - 3, 0.38, 3, 0.5, f"PART {no:02d}", "title", size=24, face=F_DISPLAY, ls=1.0, align=PP_ALIGN.RIGHT,
          color=FOREST)
     y0 = max(yb + 0.5, 2.45)
     yk = ko(s, [title], X0, y0, size=40, w=5.6)
@@ -486,7 +487,7 @@ for n, h, b in [("01", "첫 가입 온보딩 (/welcome)", "떨어지는 작품 �
                 ("03", "태그, 장르, 신청 창구", "분위기 태그 102개, 매체별 장르 66개 필터")]:
     text(s, X0, yy - 0.03, 0.8, 0.5, n, "title", size=24, face=F_BLACK, ls=1.0)
     yy = block(s, X0 + 0.75, yy, 4.9, h, [b], hsize=16, bsize=12.5) + 0.3
-laptop(s, "screen-discover.png", 6.55, 2.2, 5.9, alt="Lecta Browse work 실제 화면")
+laptop(s, "screen-tutorial.png", 6.55, 2.2, 5.9, alt="Lecta Browse work 튜토리얼 화면")
 mark(s, 5, "tr")
 notes(s, [
     "첫 가입 시 떨어지는 작품 공을 3개에서 16개까지 고르면 즉시 취향 태그와 초기 추천이 생성됩니다.",
@@ -840,7 +841,7 @@ text(s, X0, yk + 0.4, 6.9, 1.8,
       "다양한 AI 클라이언트 MCP 연동 확대 및 실사용자 피드백 반영"],
      "body", size=12, color=WHITE, ls=1.75)
 tx = 8.1
-text(s, tx, 0.42, R - tx, 0.6, "TRY LECTA NOW", "title", size=30, face=F_BLACK, color=WHITE, ls=1.0, spacing=-1)
+text(s, tx, 0.42, R - tx, 0.6, "TRY LECTA NOW", "title", size=30, face=F_DISPLAY, color=WHITE, ls=1.0)
 rect(s, tx, 1.35, 2.3, 2.3, fill=WHITE, name="qr plate")
 picture(s, "qr-site-forest.png", tx + 0.12, 1.47, w=2.06, alt="Lecta 웹 QR 코드")
 hd(s, tx, 3.95, 4, "웹 서비스", size=11, color=SAGE)
