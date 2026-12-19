@@ -397,20 +397,20 @@ def section_cover(no, en_lines, title, sub, index, visual, page):
 # 01 표지
 # =====================================================================
 s = new_slide()
-text(s, X0, 0.5, 8, 0.3, "LIKELION SNU 2026 2학기 장기 프로젝트 최종 발표회", "body", size=12, face=F_REG, bold=True)
+text(s, X0, 0.5, 8, 0.3, "LIKELION SNU 2026 2학기 장기 프로젝트 최종 발표회", "body", size=12, face=F_REG, bold=True, color=INK)
 lw = 6.2
 picture(s, "logo-lecta-ink.png", X0, 1.25, w=lw, alt="Lecta 로고")
 ly = 1.25 + lw * 244 / 863
-ko(s, ["선집(選集) / The things we keep."], X0, ly + 0.35, size=24, w=6.5)
+ko(s, ["선집(選集) / The things we keep."], X0, ly + 0.35, size=24, w=6.5, color=INK)
 text(s, X0, ly + 1.05, 6.4, 0.8,
      ["마음에 남은 것들을 골라 엮은 기록에서 시작되는 새로운 취향의 발견",
       "사람과 AI가 함께 읽고 쓰는 취향 큐레이션 플랫폼"],
-     "body", size=12.5, ls=1.6)
+     "body", size=12.5, ls=1.6, color=INK)
 text(s, X0, 6.2, 5, 0.8, [[("THE GLEANERS (3조)", {"face": F_BLACK})], "김예은, 배한준, 서지안, 홍순형"],
-     "body", size=12.5, ls=1.5)
+     "body", size=12.5, ls=1.5, color=INK)
 laptop(s, "screen-home.png", 7.25, 1.6, 5.3, alt="Lecta 홈 실제 화면")
 text(s, R - 4.5, 6.2, 4.5, 0.8, [[("2026.12.19", {"face": F_BLACK})]],
-     "body", size=12.5, ls=1.5, align=PP_ALIGN.RIGHT)
+     "body", size=12.5, ls=1.5, align=PP_ALIGN.RIGHT, color=INK)
 
 # =====================================================================
 # 02 문제 정의
