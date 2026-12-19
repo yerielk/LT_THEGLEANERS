@@ -220,17 +220,16 @@ def table(slide, x, y, col_w, rows, size=11, row_h=0.5, header=True, head_fill=N
                     set_font(run, o.get("face", F_SEMI), size, o.get("color", FOREST))
                 else:
                     set_font(run, o.get("face", F_SEMI if is_hl else F_REG), size, o.get("color", FOREST if is_hl else INK))
-            # 테두리: 아래 헤어라인만
+            # 테두리: 헤더 아래 포레스트 선만, 회색 선 없음
             tcPr = cell._tc.get_or_add_tcPr()
             for child in list(tcPr):
                 tcPr.remove(child)
             for side in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):
                 ln = etree.SubElement(tcPr, qn(side))
-                if side == "a:lnB" or (side == "a:lnT" and r == 0):
-                    ln.set("w", str(Pt(1.5 if (is_head and side == "a:lnB") else 0.75)))
+                if side == "a:lnB" and is_head:
+                    ln.set("w", str(Pt(1.5)))
                     sf = etree.SubElement(ln, qn("a:solidFill"))
-                    clr = etree.SubElement(sf, qn("a:srgbClr"))
-                    clr.set("val", FOREST if (is_head and side == "a:lnB") else LINE)
+                    etree.SubElement(sf, qn("a:srgbClr")).set("val", FOREST)
                 else:
                     ln.set("w", "0")
                     etree.SubElement(ln, qn("a:noFill"))
@@ -910,7 +909,6 @@ def deploy_chart(s, left, right, top, base):
     bw = pitch * 0.62
     for v in (15, 30, 45, 60):
         yy = base - v / vmax * cmaxh
-        line(s, cx0, yy, right, yy, color=LINE, w=0.5)
         text(s, left, yy - 0.09, 0.42, 0.2, f"{v}분", "cap", size=8.5, align=PP_ALIGN.RIGHT)
     line(s, cx0, base, right, base, color=FOREST, w=1)
     idx = 0
@@ -1047,12 +1045,12 @@ for gname in ("SF", "판타지", "미스터리", "로맨스", "역사", "클래�
 hd(s, cols3[2], 2.55, gw, "multilingual-e5-small, 384차원, 서버 안 ONNX", size=11)
 vy = 3.05
 text(s, cols3[2], vy, 1.2, 0.22, "원시 코사인", "cap", size=10)
-rect(s, cols3[2] + 1.25, vy + 0.06, 2.4, 0.1, fill=LINE)
+rect(s, cols3[2] + 1.25, vy + 0.06, 2.4, 0.1, fill=WASH)
 rect(s, cols3[2] + 1.25 + 2.4 * 0.80, vy + 0.02, 2.4 * 0.10, 0.18, fill=SAGE)
 text(s, cols3[2] + 1.25, vy + 0.25, 2.4, 0.2, "0.85 근처 밀집, 문장 구분 불가", "cap", size=9)
 vy = 3.7
 text(s, cols3[2], vy, 1.2, 0.22, "센터링 후", "cap", size=10)
-rect(s, cols3[2] + 1.25, vy + 0.06, 2.4, 0.1, fill=LINE)
+rect(s, cols3[2] + 1.25, vy + 0.06, 2.4, 0.1, fill=WASH)
 rect(s, cols3[2] + 1.25 + 2.4 * 0.33, vy + 0.02, 2.4 * 0.17, 0.18, fill=FOREST)
 text(s, cols3[2] + 1.25, vy + 0.25, 2.4, 0.2, "0.33~0.50 구간 점수 스케일", "cap", size=9)
 text(s, cols3[2], 4.4, gw, 2.0,
