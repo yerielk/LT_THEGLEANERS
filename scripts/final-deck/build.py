@@ -302,7 +302,7 @@ def badge_rows(slide, x, y, w, items, size=11.5, gap=0.16, bsize=9.5, color=FORE
 # =====================================================================
 X0 = 0.5          # 왼쪽 여백
 R = SW - 0.5      # 오른쪽 여백선
-DEVICE = NAVY
+DEVICE = "1D1D1B"
 
 
 def new_slide(bg=None):
@@ -367,7 +367,7 @@ def laptop(slide, name, x, y, w, ratio=1.6, alt=""):
     if keep < 1:
         p.crop_bottom = 1 - keep
     p.height = Inches(sh_)
-    rect(slide, x + w / 2 - 0.04, y + 0.05, 0.08, 0.06, fill=GREY, shape=MSO_SHAPE.OVAL, name="laptop camera")
+    rect(slide, x + w / 2 - 0.04, y + 0.05, 0.08, 0.06, fill="4A4A45", shape=MSO_SHAPE.OVAL, name="laptop camera")
     bw = w * 1.14
     rect(slide, x - (bw - w) / 2, y + lid_h, bw, 0.2, fill=DEVICE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5,
          name="laptop base")
