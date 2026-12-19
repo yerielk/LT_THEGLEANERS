@@ -302,15 +302,18 @@ def section_cover(no, label_en, title, sub, index, tiles, page):
         text(s, 1.22, y + 0.11, 4.5, 0.3, t, "body", size=12.5, color=WHITE, ls=1.2)
         y += 0.46
         line(s, 0.62, y, 5.75, y, color=PINE, w=0.75)
-    # 타일: Lecta 화면과 카탈로그 작품
-    tx0, gap = 6.55, 0.2
-    tw = (SW - 0.62 - tx0 - 2 * gap) / 3
-    th = tw * 1440 / 760
+    # 이미지: Lecta 화면과 카탈로그 작품을 원래 비율 그대로, 높이를 맞춰 한 줄로
+    from PIL import Image as _I
+    tx0, gap = 6.4, 0.22
+    avail = SW - 0.62 - tx0
+    ratios = [(lambda im: im.width / im.height)(_I.open(img(n))) for n, _ in tiles]
+    th = min((avail - gap * (len(tiles) - 1)) / sum(ratios), 4.6)
     ty = 6.35 - th
-    for i, (img, cap) in enumerate(tiles):
-        x = tx0 + i * (tw + gap)
-        picture(s, img, x, ty, w=tw, h=th, alt=cap)
-        text(s, x, ty + th + 0.14, tw, 0.3, cap, "cap", size=10, color=SAGE)
+    x = tx0 + (avail - (th * sum(ratios) + gap * (len(tiles) - 1)))
+    for (n, cap), r in zip(tiles, ratios):
+        picture(s, n, x, ty, w=th * r, h=th, alt=cap)
+        text(s, x, ty + th + 0.14, th * r, 0.3, cap, "cap", size=10, color=SAGE)
+        x += th * r + gap
     text(s, SW - 0.62 - 1.3, SH - 0.5, 1.3, 0.22, f"{page:02d}", "cap", align=PP_ALIGN.RIGHT, size=9,
          color=SAGE)
     return s
@@ -374,7 +377,7 @@ section_cover(1, "PRODUCT", "프로덕트 소개",
               "차별점, 탐색, 편집과 공유, 추천 엔진",
               [(4, "블로그와 싸우지 않는 취향의 원본"), (5, "공으로 고르는 첫 취향"),
                (6, "누가 만들어도 잡지가 되는 표지"), (7, "LLM 없는 추천 엔진")],
-              [("tile-01-a.png", "모바일 홈"), ("tile-01-b.png", "작품 탐색"), ("tile-01-c.png", "표지 편집기")], 3)
+              [("screen-discover.png", "작품 탐색"), ("screen-phone-home.png", "모바일 홈")], 3)
 
 # =====================================================================
 # 04 정체성 (좌측 블리드 필기체 + 표)
@@ -503,8 +506,7 @@ section_cover(2, "AGENT EXPERIENCE", "주제와의 연관성",
               "AI도 사용자로 쓰는 서비스",
               [(9, "하나의 엔진, 두 개의 입구"), (10, "위험한 일은 서버가 먼저 차단"),
                (11, "OAuth 링크 하나로 끝나는 연결")],
-              [("tile-02-a.png", "MCP 연결 안내"), ("tile-02-b.png", "영수증 내보내기"),
-               ("tile-02-c.png", "큐레이션 목록")], 8)
+              [("screen-curations.png", "큐레이션 목록"), ("screen-phone-mcp.png", "MCP 연결 안내")], 8)
 
 # =====================================================================
 # 09 아키텍처 (우상단 다이어그램)
@@ -611,8 +613,7 @@ section_cover(3, "DEVELOPMENT JOURNEY", "개발 과정",
               "피벗, 데이터와 신뢰, 한글 표지, 배포 속도",
               [(13, "좁힌 문제, 먼저 정한 계약"), (14, "약관에 맞춘 데이터"),
                (15, "한글 1순위 표지와 배포 속도")],
-              [("tile-03-a.png", "모바일 내지 표지"), ("tile-03-b.png", "한글 큐레이션 표지"),
-               ("tile-03-c.png", "한글 작품 포스터")], 12)
+              [("screen-editor.png", "표지 편집기"), ("screen-phone-cover.png", "모바일 내지 표지")], 12)
 
 # =====================================================================
 # 13 피벗과 협업 (상단 타임라인 + 하단 2단)
@@ -764,8 +765,7 @@ text(s, 9.15, 5.57, 3.45, 1.2,
 section_cover(4, "LIVE DEMONSTRATION", "기능 시연",
               "사람이 만들고, Claude가 이어 담는 선집",
               [(17, "발표 뒤 바로 해 보는 Lecta"), (18, "다음 단계")],
-              [("tile-04-a.png", "Aftersun"), ("tile-04-b.png", "Stoner"),
-               ("tile-04-c.png", "Never Let Me Go")], 16)
+              [("png/2abdf1fca3.png", "Aftersun"), ("png/5e09a3bfd6.png", "Stoner"), ("png/b38fe3e709.png", "Never Let Me Go")], 16)
 
 # =====================================================================
 # 17 시연 흐름과 체험 코스 (상단 스트립 + 하단 2단)
