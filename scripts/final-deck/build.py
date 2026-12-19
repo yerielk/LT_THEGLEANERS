@@ -215,25 +215,20 @@ def table(slide, x, y, col_w, rows, size=11, row_h=0.5, header=True, head_fill=N
                 run = para.add_run()
                 run.text = t
                 if is_head:
-                    set_font(run, F_SEMI, size - 0.5, FOREST)
+                    set_font(run, F_BLACK, size + 2, FOREST)
                 elif c == 0 and first_col_bold:
                     set_font(run, o.get("face", F_SEMI), size, o.get("color", FOREST))
                 else:
-                    set_font(run, o.get("face", F_SEMI if is_hl else F_REG), size, o.get("color", FOREST if is_hl else INK))
-            # 테두리: 헤더 아래 포레스트 선만, 회색 선 없음
+                    set_font(run, o.get("face", F_BLACK if is_hl else F_REG), size, o.get("color", FOREST if is_hl else INK))
+            # 테두리 없음. 머리글은 굵기와 크기로 구분
             tcPr = cell._tc.get_or_add_tcPr()
             for child in list(tcPr):
                 tcPr.remove(child)
             for side in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):
                 ln = etree.SubElement(tcPr, qn(side))
-                if side == "a:lnB" and is_head:
-                    ln.set("w", str(Pt(1.5)))
-                    sf = etree.SubElement(ln, qn("a:solidFill"))
-                    etree.SubElement(sf, qn("a:srgbClr")).set("val", FOREST)
-                else:
-                    ln.set("w", "0")
-                    etree.SubElement(ln, qn("a:noFill"))
-            fill = WASH if is_hl else (head_fill if is_head and head_fill else None)
+                ln.set("w", "0")
+                etree.SubElement(ln, qn("a:noFill"))
+            fill = head_fill if is_head and head_fill else None
             if fill:
                 sf = etree.SubElement(tcPr, qn("a:solidFill"))
                 etree.SubElement(sf, qn("a:srgbClr")).set("val", fill)
@@ -259,22 +254,13 @@ def badge_w(label, size=9.5):
 
 
 def badge(slide, x, y, label, size=9.5, w=None, kind=None):
+    """박스 없는 글자 표지. 굵기로만 구분한다 (P 계열은 중간 굵기, S와 R 계열은 가장 굵게)."""
     k = kind or BADGE_KIND.get(label, "S")
-    fill, fg = BADGE_STYLE[k]
     w = w or badge_w(label, size)
-    h = size / 72 * 1.9
-    r = rect(slide, x, y, w, h, fill=fill, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.28,
-             name=f"badge {label}")
-    tf = r.text_frame
-    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-    tf.word_wrap = False
-    p = tf.paragraphs[0]
-    p.alignment = PP_ALIGN.CENTER
-    run = p.add_run()
-    run.text = label
-    set_font(run, F_SEMI, size, fg)
-    return r
+    fs = size + 3
+    return text(slide, x, y + 0.045, w + 0.1, fs / 72 * 1.4, label, "body", size=fs,
+                face=F_MED if k == "P" else F_BLACK, color=PINE if k == "P" else FOREST, ls=1.0,
+                name=f"mark {label}")
 
 
 def est_lines(t, w, size):
@@ -738,7 +724,6 @@ badge(s, tx, hy, "P", size=9.5)
 hd(s, tx + 0.4, hy + 0.01, 2.2, "발견 문제", size=11.5)
 badge(s, tx + c1 + 0.08, hy, "S", size=9.5)
 hd(s, tx + c1 + 0.48, hy + 0.01, 2.2, "적용 해결", size=11.5)
-line(s, tx, hy + 0.38, R, hy + 0.38, color=FOREST, w=1.5)
 rows = [
     ["책 시드 시리즈 추천 시 각색작 누락", "Wikidata 계보 가산점으로 1위 배치"],
     ["이유 문장 점수 높은데 인용 부재", "점수 > 0 시 해당 문장 쌍 필수 인용"],
@@ -1026,12 +1011,7 @@ text(s, cols3[1], 2.55, gw, 1.5,
      ["후보 매체 안 IDF 가중 Jaccard", "흔한 장르(영화의 드라마)는 작게, 드문 장르(SF, 미스터리)는 크게"],
      "body_s", size=10.5)
 hd(s, cols3[1], 3.75, gw, "영화와 책 사이 교차 비교 6장르", size=11.5)
-gx = cols3[1]
-for gname in ("SF", "판타지", "미스터리", "로맨스", "역사", "클래식"):
-    gwd = 0.2 + 0.12 * len(gname)
-    rect(s, gx, 4.12, gwd, 0.3, fill=WASH, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.5)
-    text(s, gx, 4.16, gwd, 0.22, gname, "cap", size=9.5, color=FOREST, align=PP_ALIGN.CENTER)
-    gx += gwd + 0.06
+text(s, cols3[1], 4.12, gw, 0.3, "SF, 판타지, 미스터리, 로맨스, 역사, 클래식", "body", size=12, face=F_BLACK)
 hd(s, cols3[2], 2.55, gw, "multilingual-e5-small, 384차원, 서버 안 ONNX", size=11)
 vy = 3.05
 text(s, cols3[2], vy, 1.2, 0.22, "원시 코사인", "cap", size=10)
