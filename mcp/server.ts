@@ -32,9 +32,20 @@ async function handlerFor(authorization: string | undefined, ip: string) {
  * writes still need approvedByHuman.
  */
 function oauthHandlerFor(ip: string) {
+  const resource = mcpOAuthResource();
+  const resourceUrl = new URL(resource);
+  const metadataUrl = `${resourceUrl.origin}/.well-known/oauth-protected-resource${resourceUrl.pathname.replace(/\/$/, "")}`;
   return requireMcpAuth(auth, async (request, claims) => {
     const actor = claims.sub ? await agentActorForUser(claims.sub) : null;
-    if (!actor) return new Response(JSON.stringify({ error: "invalid_token" }), { status: 401, headers: { "content-type": "application/json" } });
+    if (!actor) {
+      return new Response(JSON.stringify({ error: "invalid_token" }), {
+        status: 401,
+        headers: {
+          "content-type": "application/json",
+          "www-authenticate": `Bearer error="invalid_token", resource_metadata="${metadataUrl}"`,
+        },
+      });
+    }
     const handler = createMcpHandler(() => buildServer(actor, { clientIp: ip }), { onerror: (e) => console.error("[mcp] error:", e.message) });
     try {
       // read the whole answer before closing the per-request handler
@@ -43,7 +54,7 @@ function oauthHandlerFor(ip: string) {
     } finally {
       await handler.close();
     }
-  }, { resource: mcpOAuthResource() });
+  }, { resource });
 }
 
 /** RFC 9728 metadata for /mcp/oauth: where to sign in for it. */
@@ -63,7 +74,10 @@ function toRequest(req: http.IncomingMessage, body: Buffer): Request {
     if (Array.isArray(v)) v.forEach((x) => headers.append(k, x));
     else if (v !== undefined) headers.set(k, v);
   }
-  const url = `http://${req.headers.host ?? `${HOST}:${PORT}`}${req.url ?? "/"}`;
+  const xfp = req.headers["x-forwarded-proto"];
+  const rawProto = (Array.isArray(xfp) ? xfp[0] : xfp)?.split(",")[0]?.trim();
+  const proto = rawProto === "https" || rawProto === "http" ? rawProto : "http";
+  const url = `${proto}://${req.headers.host ?? `${HOST}:${PORT}`}${req.url ?? "/"}`;
   const hasBody = req.method !== "GET" && req.method !== "HEAD" && body.length > 0;
   return new Request(url, { method: req.method, headers, body: hasBody ? new Uint8Array(body) : undefined });
 }
@@ -86,10 +100,11 @@ const MAX_BODY = 1024 * 1024;
 
 const server = http.createServer(async (req, res) => {
   const path = (req.url ?? "/").split("?")[0];
+  const isProtectedResourceMeta = path === "/.well-known/oauth-protected-resource/mcp/oauth" || path === "/.well-known/oauth-protected-resource";
   // CORS for local tools (MCP Inspector, the Next.js agent lab runs server-side so it does not need this)
-  res.setHeader("Access-Control-Allow-Origin", process.env.MCP_ALLOWED_ORIGIN || "http://localhost:6274");
+  res.setHeader("Access-Control-Allow-Origin", isProtectedResourceMeta && mcpOAuthEnabled() ? "*" : (process.env.MCP_ALLOWED_ORIGIN || "http://localhost:6274"));
   res.setHeader("Access-Control-Allow-Headers", "content-type, authorization, mcp-session-id, mcp-protocol-version, accept");
-  res.setHeader("Access-Control-Expose-Headers", "mcp-session-id, mcp-protocol-version");
+  res.setHeader("Access-Control-Expose-Headers", "mcp-session-id, mcp-protocol-version, www-authenticate");
   if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
 
   if (path === "/health") {
@@ -101,7 +116,7 @@ const server = http.createServer(async (req, res) => {
   }
   const oauthPath = path === "/mcp/oauth" || path.startsWith("/.well-known/oauth-protected-resource");
   if (oauthPath && !mcpOAuthEnabled()) { res.statusCode = 404; return res.end("Not found"); }
-  if (path === "/.well-known/oauth-protected-resource/mcp/oauth" || path === "/.well-known/oauth-protected-resource") {
+  if (isProtectedResourceMeta) {
     res.setHeader("content-type", "application/json");
     res.setHeader("Access-Control-Allow-Origin", "*");
     return res.end(JSON.stringify(protectedResourceMetadata()));

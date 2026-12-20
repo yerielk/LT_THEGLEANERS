@@ -42,6 +42,7 @@
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "better-auth": "^1.7.30",
+    "better-call": "^1.4.9",
     "drizzle-orm": "^0.45.4",
     "heic-decode": "^2.1.0",
     "lucide-react": "^1.72.0",
