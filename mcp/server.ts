@@ -9,6 +9,7 @@ import { sql } from "drizzle-orm";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { buildServer, TOOL_NAMES } from "./tools";
+import { answer, type ClosableHandler } from "./http";
 import { agentActorFromAuthHeader } from "../src/lib/services/actor";
 import { closeDb, getDb } from "../src/lib/db";
 import { clientIp, hit } from "../src/lib/rate-limit";
@@ -31,18 +32,12 @@ async function handlerFor(authorization: string | undefined, ip: string) {
  * client knows to open Lecta's sign-in. The token's subject is the Lecta user; it acts like a personal key, so
  * writes still need approvedByHuman.
  */
-function oauthHandlerFor(ip: string) {
+function oauthHandlerFor(ip: string, own: <T extends ClosableHandler>(handler: T) => T) {
   return requireMcpAuth(auth, async (request, claims) => {
     const actor = claims.sub ? await agentActorForUser(claims.sub) : null;
     if (!actor) return new Response(JSON.stringify({ error: "invalid_token" }), { status: 401, headers: { "content-type": "application/json" } });
-    const handler = createMcpHandler(() => buildServer(actor, { clientIp: ip }), { onerror: (e) => console.error("[mcp] error:", e.message) });
-    try {
-      // read the whole answer before closing the per-request handler
-      const response = await handler.fetch(request);
-      return new Response(await response.arrayBuffer(), { status: response.status, headers: response.headers });
-    } finally {
-      await handler.close();
-    }
+    const handler = own(createMcpHandler(() => buildServer(actor, { clientIp: ip }), { onerror: (e) => console.error("[mcp] error:", e.message) }));
+    return handler.fetch(request);
   }, { resource: mcpOAuthResource() });
 }
 
@@ -55,31 +50,6 @@ function protectedResourceMetadata() {
     bearer_methods_supported: ["header"],
     resource_name: "Lecta",
   };
-}
-
-function toRequest(req: http.IncomingMessage, body: Buffer): Request {
-  const headers = new Headers();
-  for (const [k, v] of Object.entries(req.headers)) {
-    if (Array.isArray(v)) v.forEach((x) => headers.append(k, x));
-    else if (v !== undefined) headers.set(k, v);
-  }
-  const url = `http://${req.headers.host ?? `${HOST}:${PORT}`}${req.url ?? "/"}`;
-  const hasBody = req.method !== "GET" && req.method !== "HEAD" && body.length > 0;
-  return new Request(url, { method: req.method, headers, body: hasBody ? new Uint8Array(body) : undefined });
-}
-
-async function send(res: http.ServerResponse, response: Response) {
-  res.statusCode = response.status;
-  response.headers.forEach((v, k) => res.setHeader(k, v));
-  if (!response.body) return res.end();
-  const reader = response.body.getReader();
-  res.on("close", () => reader.cancel().catch(() => {}));
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    res.write(value);
-  }
-  res.end();
 }
 
 const MAX_BODY = 1024 * 1024;
@@ -127,7 +97,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (path === "/mcp/oauth") {
     try {
-      await send(res, await oauthHandlerFor(ip)(toRequest(req, Buffer.concat(chunks))));
+      await answer(req, res, Buffer.concat(chunks), (request, own) => oauthHandlerFor(ip, own)(request));
     } catch (e) {
       console.error("[mcp] oauth request failed:", (e as Error).message);
       if (!res.headersSent) { res.statusCode = 500; res.end("Internal error"); }
@@ -135,12 +105,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   try {
-    const handler = await handlerFor(req.headers.authorization, ip);
-    try {
-      await send(res, await handler.fetch(toRequest(req, Buffer.concat(chunks))));
-    } finally {
-      await handler.close();
-    }
+    await answer(req, res, Buffer.concat(chunks), async (request, own) => own(await handlerFor(req.headers.authorization, ip)).fetch(request));
   } catch (e) {
     console.error("[mcp] request failed:", (e as Error).message);
     if (!res.headersSent) { res.statusCode = 500; res.end("Internal error"); }
