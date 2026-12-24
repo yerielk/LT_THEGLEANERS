@@ -31,6 +31,9 @@ services:
   mcp:
     image: 478715310167.dkr.ecr.ap-northeast-2.amazonaws.com/lecta-mcp:${IMAGE_TAG:-deployed}
     restart: unless-stopped
+    # Heap cap for the server only: past it the process dies and restarts in seconds, instead of pushing the 2 GB host into
+    # swap and taking the site down. Not mem_limit: the daily jobs run on this service too, and reasons:embed needs over 600 MB.
+    command: ["npx", "tsx", "--max-old-space-size=384", "mcp/server.ts"]
     env_file: ${LECTA_ENV_FILE:-.env.production}
     environment:
       DATABASE_URL: postgres://lecta:${POSTGRES_PASSWORD}@postgres:5432/lecta
