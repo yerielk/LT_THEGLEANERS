@@ -12,6 +12,9 @@ import { CurationReader } from "@/components/curation/CurationReader";
 import { PenLine } from "lucide-react";
 import { ShareCuration } from "@/components/curation/ShareCuration";
 import { VisibilityControl } from "@/components/curation/VisibilityControl";
+import { ReplyCta } from "@/components/curation/ReplyCta";
+import { replyExhibitionPrompt } from "@/lib/curation/reply-prompt";
+import { siteUrl } from "@/lib/deployment";
 import { curationView } from "@/lib/curation/view";
 import { ANONYMOUS } from "@/lib/services/actor";
 import type { Metadata } from "next";
@@ -82,7 +85,8 @@ export default async function ExhibitionPage({ params, searchParams }: { params:
       </>
       <div className="wrap" style={{ "--room": wallFor(ex.number).hex } as CSSProperties}>
         <RecommendationPanel exhibitionId={ex.id} canAdd={ex.isOwner} />
-        {!ex.isOwner && <p className="muted" style={{ fontSize: 13, margin: "-64px 0 96px" }}>다른 사람의 큐레이션이라 읽기만 할 수 있어요. 추천 작품을 담으려면 내 큐레이션을 만들어 보세요.</p>}
+        {/* a visitor's next step, on public and link-only curations alike; the owner has the editor instead */}
+        {!ex.isOwner && shared && <ReplyCta prompt={replyExhibitionPrompt({ id: ex.id, title: ex.title, siteUrl: siteUrl() })} />}
       </div>
       {actor.userId && (ex.isOwner
         ? <SpotlightTour key="own" tourId="curation-own" userId={actor.userId} steps={OWN_CURATION_TOUR} justMade={ex.id} />
