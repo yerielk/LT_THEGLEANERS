@@ -8,13 +8,14 @@ import { curationManifestSchema } from "./curation-manifest";
 import { ARTWORK } from "./artwork";
 import { SEED_GENRES } from "./seed-genres";
 import type { CurationDocument } from "../curation/document";
+import { invalidateCatalogCache } from "../services/catalog-cache";
 
 /**
  * Idempotent, additive seed: existing rows are preserved; only missing catalog and editorial sample rows are added.
  */
 export async function seedDatabase(db: Db) {
   const now = new Date();
-  return db.transaction(async (tx) => {
+  const seeded = await db.transaction(async (tx) => {
     for (const u of [
       { ...EDITORIAL_USER, email: "editorial@users.lecta.invalid", isEditorial: true },
       { ...DEMO_USER, email: "demo@users.lecta.invalid", isEditorial: false },
@@ -150,4 +151,6 @@ export async function seedDatabase(db: Db) {
     // user-created exhibitions are numbered after the editorial samples
     return { works: SEED_WORKS.length, exhibitions: SEED_EXHIBITIONS.length + CURATION_DEMO_EXHIBITIONS.length + safeCurations.length, retired: retired.length };
   });
+  invalidateCatalogCache();
+  return seeded;
 }
