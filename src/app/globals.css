@@ -1400,3 +1400,17 @@ a:hover .cr-paper, a:focus-visible .cr-paper, .curation-mag:hover .cr-paper { tr
   .share-images-group .share-images-label { display: none; }
   .share-menu-pop { width: min(340px, calc(100vw - 32px)); }
 }
+
+/* reply call to action: what a visitor does next, under someone else's curation */
+.reply-cta { display: grid; gap: var(--sp-3); margin: -32px 0 var(--sp-12); padding-top: var(--sp-6); border-top: 1px solid var(--hair); }
+.reply-cta-copy { display: grid; gap: var(--sp-2); }
+.reply-cta-copy p { margin: 0; max-width: 34em; font-size: 15px; line-height: 1.75; color: #3d3a35; }
+.reply-cta-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.reply-cta-actions .btn { border: 0; cursor: pointer; font-family: inherit; }
+.reply-cta-status { margin: 0; min-height: 1.5em; }
+.reply-cta-prompt { width: 100%; max-width: 46em; box-sizing: border-box; padding: var(--sp-2); border: 1px solid var(--hair); border-radius: 0; background: var(--soft); color: var(--ink); font: 13.5px/1.7 var(--sans); resize: vertical; }
+.reply-cta-prompt:focus { outline: none; border-color: var(--ink); }
+@media (max-width: 480px) {
+  .reply-cta-actions { flex-direction: column; }
+  .reply-cta-actions .btn { width: 100%; white-space: normal; }
+}
