@@ -10,6 +10,7 @@ import paletteEngine from "../curation/palette.cjs";
 import { zodMessage } from "../validators";
 import { getExhibition, recordCurationSignals } from "./exhibitions";
 import { getWorksByIds } from "./works";
+import { invalidateCatalogCache, invalidateFeaturedCache } from "./catalog-cache";
 import { refreshInferredTags } from "./inferred-tags";
 import { LectaError } from "./errors";
 import type { Actor } from "./actor";
@@ -48,7 +49,9 @@ async function canonicalize(document: CurationDocument, db: Db, exhibitionId?: s
  */
 async function afterSave(document: CurationDocument, db: Db) {
   for (const item of document.items) {
-    if (item.palette?.length) await db.update(works).set({ palette: item.palette }).where(and(eq(works.id, item.id), isNull(works.palette)));
+    if (!item.palette?.length) continue;
+    const kept = await db.update(works).set({ palette: item.palette }).where(and(eq(works.id, item.id), isNull(works.palette))).returning({ id: works.id });
+    if (kept.length) invalidateCatalogCache();
   }
   await refreshInferredTags(document.items.map((item) => item.id), db);
 }
@@ -92,6 +95,7 @@ export async function setCurationVisibility(id: string, input: unknown, actor: A
   if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
   await db.update(exhibitions).set({ visibility: parsed.data.visibility, updatedAt: new Date() })
     .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId)));
+  invalidateFeaturedCache();
   return getExhibition(id, actor, db);
 }
 
@@ -111,11 +115,11 @@ export async function saveCuration(id: string, input: unknown, actor: Actor, db:
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
   const document = await canonicalize(parsed.data.document, db, id);
-  await db.transaction(async (tx) => {
+  const isPublic = await db.transaction(async (tx) => {
     // Compare-and-swap in SQL, rather than a check before the transaction: two tabs cannot overwrite each other.
     const rows = await tx.update(exhibitions).set({ title: document.title, description: document.intro.slice(0, 400) || null,
       layoutTemplate: document.template, curationData: document, isInProgress: true, version: sql`${exhibitions.version} + 1`, updatedAt: new Date() })
-      .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId!), eq(exhibitions.version, parsed.data.expectedVersion))).returning({ id: exhibitions.id });
+      .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId!), eq(exhibitions.version, parsed.data.expectedVersion))).returning({ visibility: exhibitions.visibility });
     if (!rows.length) throw new LectaError("CONFLICT", "다른 창에서 수정했어요. 글을 JSON으로 내려받은 뒤 새로고침해 주세요.");
     await tx.delete(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
     if (document.items.length) await tx.insert(exhibitionItems).values(document.items.map((item, position) => ({
@@ -131,7 +135,9 @@ export async function saveCuration(id: string, input: unknown, actor: Actor, db:
     const notes = document.items.map((item) => ({ workId: item.id, note: item.reason || null }));
     await recordCurationSignals(tx, actor.userId!, id, notes.filter((n) => !agent.has(n.workId)), "USER_EXPLICIT");
     await recordCurationSignals(tx, actor.userId!, id, notes.filter((n) => agent.has(n.workId)), "MODEL_SUGGESTED");
+    return rows[0].visibility === "PUBLIC";
   });
+  if (isPublic) invalidateFeaturedCache(); // draft autosaves leave the public list alone
   await afterSave(document, db).catch(() => undefined);
   return getExhibition(id, actor, db);
 }
@@ -140,8 +146,9 @@ export async function completeCurationEdit(id: string, actor: Actor, db: Db = ge
   if (!actor.userId) throw new LectaError("UNAUTHORIZED", "로그인하면 큐레이션을 저장할 수 있어요.");
   const current = await getExhibition(id, actor, db);
   if (!current.isOwner) throw new LectaError("FORBIDDEN", "만든 사람만 큐레이션을 저장할 수 있어요.");
-  await db.update(exhibitions).set({ isInProgress: false, updatedAt: new Date() })
-    .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId)));
+  const [row] = await db.update(exhibitions).set({ isInProgress: false, updatedAt: new Date() })
+    .where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, actor.userId))).returning({ visibility: exhibitions.visibility });
+  if (row?.visibility === "PUBLIC") invalidateFeaturedCache();
   return getExhibition(id, actor, db);
 }
 
@@ -158,6 +165,7 @@ export async function deleteTemporaryCuration(id: string, actor: Actor, db: Db =
     await tx.delete(likes).where(and(eq(likes.targetType, "CURATION"), eq(likes.targetId, id)));
     await tx.delete(collectionItems).where(and(eq(collectionItems.targetType, "CURATION"), eq(collectionItems.targetId, id)));
   });
+  invalidateFeaturedCache(); // a public curation being edited again counts as temporary too
   return { id };
 }
 

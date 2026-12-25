@@ -14,6 +14,7 @@ import { normalize } from "../recommendation/tags";
 import { adminUserIds, isLocalDeployment } from "../deployment";
 import { LectaError } from "./errors";
 import type { Actor } from "./actor";
+import { invalidateCatalogCache } from "./catalog-cache";
 import { getWork, getWorksByIds, type WorkView } from "./works";
 import { refreshInferredTags } from "./inferred-tags";
 
@@ -196,6 +197,7 @@ export async function resolveWorkRequest(id: string, input: unknown, actor: Acto
   } else {
     workId = newId("w");
     await db.insert(works).values({ id: workId, ...action.work, metadataStatus: "CURATED" });
+    invalidateCatalogCache();
     await refreshInferredTags([workId], db).catch(() => 0); // a first set of taste tags from the synopsis (never fatal)
   }
 

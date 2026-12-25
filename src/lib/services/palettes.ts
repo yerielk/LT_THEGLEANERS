@@ -2,6 +2,7 @@ import { and, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { works } from "../schema";
 import { paletteFromUrl, type Palette } from "../curation/sample-palette";
+import { invalidateCatalogCache } from "./catalog-cache";
 
 /** A cover that could not be read is left alone this long, so one blocked image host does not eat every run. */
 const RETRY_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
@@ -27,5 +28,6 @@ export async function extractPalettes(limit: number, opts: { db?: Db; sample?: (
     // be a polite guest on the image hosts
     if (pauseMs) await new Promise((r) => setTimeout(r, pauseMs));
   }
+  if (sampled) invalidateCatalogCache();
   return { checked: rows.length, sampled, failed };
 }

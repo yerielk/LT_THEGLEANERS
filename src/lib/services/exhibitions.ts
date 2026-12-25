@@ -3,6 +3,7 @@ import { getDb, newId, type Db } from "../db";
 import { collectionItems, exhibitionItems, exhibitions, likes, recommendationEvents, tasteSignals, user } from "../schema";
 import { LectaError } from "./errors";
 import type { Actor } from "./actor";
+import { featuredCache, invalidateFeaturedCache } from "./catalog-cache";
 import { getWorksByIds, type WorkView } from "./works";
 import { createExhibitionSchema, patchExhibitionSchema, addItemSchema, zodMessage, type CreateExhibitionInput } from "../validators";
 import { extractTagsFromText, normalize } from "../recommendation/tags";
@@ -37,6 +38,9 @@ export interface ExhibitionView {
   updatedAt: string;
   items: ExhibitionItemView[];
 }
+
+/** What is the same for every reader. Only this part may be cached; isOwner is added per request. */
+export type SharedExhibition = Omit<ExhibitionView, "isOwner">;
 
 type Row = typeof exhibitions.$inferSelect;
 
@@ -95,9 +99,11 @@ export async function getExhibition(id: string, actor: Actor, db: Db = getDb()):
   return load(db, row, actor);
 }
 
+/** Every public curation. The part all readers share is cached 60 s per process (see catalog-cache.ts). */
 export async function listFeatured(actor: Actor, db: Db = getDb()): Promise<ExhibitionView[]> {
-  const rows = await db.select().from(exhibitions).where(eq(exhibitions.visibility, "PUBLIC")).orderBy(asc(exhibitions.number));
-  return loadMany(db, rows, actor);
+  const shared = await featuredCache.get(async () =>
+    loadShared(db, await db.select().from(exhibitions).where(eq(exhibitions.visibility, "PUBLIC")).orderBy(asc(exhibitions.number))));
+  return shared.map((ex) => forActor(ex, actor));
 }
 
 /** Bulk-loads only exhibitions the actor may read, avoiding one query group per candidate in Discover. */
@@ -108,7 +114,15 @@ export async function listVisibleForRecommendations(actor: Actor, db: Db = getDb
   return loadMany(db, rows.filter((row) => canRead(row, actor)), actor);
 }
 
+function forActor(ex: SharedExhibition, actor: Actor): ExhibitionView {
+  return { ...ex, isOwner: actor.userId !== null && actor.userId === ex.ownerId };
+}
+
 async function loadMany(db: Db, rows: Row[], actor: Actor): Promise<ExhibitionView[]> {
+  return (await loadShared(db, rows)).map((ex) => forActor(ex, actor));
+}
+
+async function loadShared(db: Db, rows: Row[]): Promise<SharedExhibition[]> {
   const visible = rows;
   if (!visible.length) return [];
 
@@ -140,7 +154,6 @@ async function loadMany(db: Db, rows: Row[], actor: Actor): Promise<ExhibitionVi
     isEditorial: row.isEditorial,
     ownerId: row.ownerId,
     ownerName: ownerNames.get(row.ownerId) ?? "unknown",
-    isOwner: actor.userId !== null && actor.userId === row.ownerId,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -290,19 +303,21 @@ export async function updateExhibition(id: string, input: unknown, actor: Actor,
     if (new Set(ids).size !== ids.length) throw new LectaError("VALIDATION_ERROR", "items contains duplicate works");
     await assertWorksExist(db, ids);
   }
-  await db.transaction(async (tx) => {
-    await tx.update(exhibitions).set({
+  const isPublic = await db.transaction(async (tx) => {
+    const [updated] = await tx.update(exhibitions).set({
       title: p.title ?? row.title,
       description: p.description !== undefined ? p.description || null : row.description,
       curationData: row.curationData && p.description !== undefined ? { ...row.curationData, intro: p.description } : row.curationData,
       version: sql`${exhibitions.version} + 1`,
       updatedAt: new Date(),
-    }).where(eq(exhibitions.id, id));
+    }).where(eq(exhibitions.id, id)).returning({ visibility: exhibitions.visibility });
     if (p.items) {
       await tx.delete(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
       await tx.insert(exhibitionItems).values(p.items.map((it, i) => ({ id: newId("exi"), exhibitionId: id, workId: it.workId, position: i, curatorNote: it.curatorNote || null })));
     }
+    return updated?.visibility === "PUBLIC";
   });
+  if (isPublic) invalidateFeaturedCache();
   return getExhibition(id, actor, db);
 }
 
@@ -319,6 +334,7 @@ export async function deleteExhibition(id: string, actor: Actor, db: Db = getDb(
     await tx.delete(collectionItems).where(and(eq(collectionItems.targetType, "CURATION"), eq(collectionItems.targetId, id)));
     await tx.delete(exhibitions).where(and(eq(exhibitions.id, id), eq(exhibitions.ownerId, userId)));
   });
+  invalidateFeaturedCache();
   return { id, deleted: true };
 }
 
@@ -335,10 +351,11 @@ export async function addItem(id: string, input: unknown, actor: Actor, db: Db =
   const [{ n }] = await db.select({ n: count() }).from(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
   const capacity = row.curationData ? 64 : 16;
   if (n >= capacity) throw new LectaError("VALIDATION_ERROR", `A curation can hold at most ${capacity} works.`);
-  await db.transaction(async (tx) => {
+  const isPublic = await db.transaction(async (tx) => {
     const [{ p }] = await tx.select({ p: max(exhibitionItems.position) }).from(exhibitionItems).where(eq(exhibitionItems.exhibitionId, id));
     await tx.insert(exhibitionItems).values({ id: newId("exi"), exhibitionId: id, workId, position: (p ?? -1) + 1, curatorNote: curatorNote || null });
-    await tx.update(exhibitions).set({ version: sql`${exhibitions.version} + 1`, updatedAt: new Date() }).where(eq(exhibitions.id, id));
+    const [updated] = await tx.update(exhibitions).set({ version: sql`${exhibitions.version} + 1`, updatedAt: new Date() }).where(eq(exhibitions.id, id))
+      .returning({ visibility: exhibitions.visibility });
     if (fromRecommendation) {
       const seeds = await tx.select({ workId: exhibitionItems.workId }).from(exhibitionItems)
         .where(and(eq(exhibitionItems.exhibitionId, id), ne(exhibitionItems.workId, workId))).orderBy(asc(exhibitionItems.position));
@@ -348,6 +365,8 @@ export async function addItem(id: string, input: unknown, actor: Actor, db: Db =
       });
       await tx.insert(tasteSignals).values({ id: newId("sig"), userId, workId, exhibitionId: id, signalType: "RECOMMENDATION_ADDED", origin: "USER_EXPLICIT" });
     }
+    return updated?.visibility === "PUBLIC";
   });
+  if (isPublic) invalidateFeaturedCache();
   return getExhibition(id, actor, db);
 }
