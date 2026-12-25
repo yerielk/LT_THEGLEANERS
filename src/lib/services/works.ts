@@ -1,6 +1,7 @@
 import { asc, desc, inArray } from "drizzle-orm";
 import { getDb, type Db } from "../db";
 import { works, workTags } from "../schema";
+import { catalogCache } from "./catalog-cache";
 import { LectaError } from "./errors";
 import { normalize } from "../recommendation/tags";
 import { queryTagWeights } from "../recommendation/search-tags";
@@ -117,9 +118,12 @@ async function tagsByWork(db: Db, ids?: string[]): Promise<Map<string, WorkTagVi
   return map;
 }
 
+/** The whole catalog, cached 60 s per process (see catalog-cache.ts). The array is shared between requests: copy it before sorting or changing it. */
 export async function allWorks(db: Db = getDb()): Promise<WorkView[]> {
-  const [rows, tags] = await Promise.all([db.select().from(works).orderBy(asc(works.id)), tagsByWork(db)]);
-  return rows.map((r) => toView(r, tags.get(r.id) ?? []));
+  return catalogCache.get(async () => {
+    const [rows, tags] = await Promise.all([db.select().from(works).orderBy(asc(works.id)), tagsByWork(db)]);
+    return rows.map((r) => toView(r, tags.get(r.id) ?? []));
+  });
 }
 
 export async function getWorksByIds(ids: string[], db: Db = getDb()): Promise<WorkView[]> {

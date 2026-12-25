@@ -6,6 +6,7 @@ import { user, userAvatars } from "../schema";
 import { zodMessage } from "../validators";
 import { LectaError } from "./errors";
 import type { Actor } from "./actor";
+import { invalidateFeaturedCache } from "./catalog-cache";
 
 /**
  * The editor's own profile: the name curations show as "Curated by", an editor ID (@handle), one line about
@@ -75,6 +76,7 @@ export async function updateProfile(input: unknown, actor: Actor, db: Db = getDb
   if (handle !== undefined) patch.handle = handle || null;
   if (bio !== undefined) patch.bio = bio || null;
   await db.update(user).set(patch).where(eq(user.id, userId));
+  if (name !== undefined) invalidateFeaturedCache(); // public curations show the owner's name
   return getProfile(actor, db);
 }
 

@@ -48,7 +48,7 @@ git checkout feat/auth-postgres
 dc() { docker compose -f docker-compose.prod.yml --env-file .env.production "$@"; }
 
 # 서버는 빌드하지 않는다. CI(deploy.yml)가 ECR 에 올린 이미지를 받아 실행한다.
-# ECR 로그인, 이미지 받기, 실행, db:setup(마이그레이션 + 카탈로그 seed)을 한 번에 한다. 여러 번 실행해도 안전.
+# ECR 로그인, 이미지 받기, db:setup(마이그레이션 + 카탈로그 seed), 실행, 헬스체크를 이 순서로 한다. 여러 번 실행해도 안전.
 IMAGE_TAG=<ECR 에 올라간 커밋 SHA> bash deploy/remote-deploy.sh
 curl https://<도메인>/api/health # {"status":"ok", ...}
 ```
@@ -69,6 +69,12 @@ dc up -d web
 # 같은 커밋(또는 이전 커밋)을 수동으로 다시 올릴 때:
 IMAGE_TAG=<커밋 SHA> bash deploy/remote-deploy.sh
 ```
+
+배포가 실패했을 때:
+
+- `db:setup`이 실패하면 배포를 멈춘다. 기존 컨테이너는 그대로 돈다.
+- 새 컨테이너가 약 2분 안에 헬스체크(`web`의 `/api/health`, `mcp`의 `/health`)를 통과하지 못하면 직전 이미지로 되돌리고 배포는 실패로 끝난다. 로그에 `ROLLBACK FAILED`가 있으면 되돌리기도 실패한 것이니, 정상이던 커밋 SHA로 위 명령을 다시 실행한다.
+- 되돌리는 것은 이미지뿐이다. DB 마이그레이션, `.env.production`, 서버의 git 체크아웃은 새 버전 그대로다. 마이그레이션 중에도, 되돌린 뒤에도 옛 코드가 새 스키마로 돌기 때문에 컬럼 삭제나 이름 변경은 그 컬럼을 쓰지 않는 코드를 먼저 배포한 다음 배포에서 한다.
 
 외부 카탈로그 메타데이터는 약관상 보관 기한이 있다(TMDB 90일, 카카오 책 1일). `.github/workflows/refresh-metadata.yml`이 매일 03:00(KST)에 SSM으로 `npm run catalog:refresh`를 실행해 기한이 지난 작품을 다시 받아 온다. Actions 탭에서 수동으로도 돌릴 수 있다.
 

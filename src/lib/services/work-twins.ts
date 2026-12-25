@@ -11,6 +11,7 @@ import { getDb, type Db } from "../db";
 import curationManifestJson from "../data/curation-manifest.json" with { type: "json" };
 import { normalize } from "../recommendation/tags";
 import { collectionItems, exhibitionItems, exhibitions, likes, tasteSignals, workRequests, works } from "../schema";
+import { invalidateCatalogCache } from "./catalog-cache";
 
 export interface WorkIdentity {
   medium: string;
@@ -135,4 +136,5 @@ async function merge(keepId: string, dropId: string, db: Db) {
     // its inferred tags go with it (ON DELETE CASCADE); the kept work has curated ones
     await tx.delete(works).where(eq(works.id, dropId));
   });
+  invalidateCatalogCache();
 }

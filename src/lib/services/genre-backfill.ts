@@ -8,6 +8,7 @@ import { SEED_GENRES } from "../data/seed-genres";
 import type { Db } from "../db";
 import { works } from "../schema";
 import { BATCH_SIZE, bookGenreAvailable, classifyBooks, type BookToClassify } from "./book-genres";
+import { invalidateCatalogCache } from "./catalog-cache";
 
 export type BookClassifier = (books: BookToClassify[]) => Promise<Map<string, string[]>>;
 
@@ -42,6 +43,7 @@ export async function backfillGenres(db: Db, opts: BackfillOptions = {}): Promis
     if (!dryRun) await db.update(works).set({ genres }).where(eq(works.id, id));
     result.seed.updated++;
   }
+  if (result.seed.updated && !dryRun) invalidateCatalogCache();
   log(`seed works: ${result.seed.updated} ${dryRun ? "would get" : "got"} genres`);
 
   if (!available) {
@@ -73,6 +75,7 @@ export async function backfillGenres(db: Db, opts: BackfillOptions = {}): Promis
       firstError ??= e instanceof Error ? e.message : String(e);
       if (result.books.failedBatches === 1) log(`batch ${i / BATCH_SIZE + 1} failed: ${firstError}`);
     }
+    if (!dryRun) invalidateCatalogCache();
     log(`books: ${Math.min(i + BATCH_SIZE, books.length)}/${books.length} (${result.books.classified} classified, ${result.books.empty} left empty, ${result.books.failedBatches} failed batches)`);
   }
   return result;

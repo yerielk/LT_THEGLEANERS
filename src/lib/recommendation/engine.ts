@@ -1,6 +1,6 @@
 import { getDb, newId, type Db } from "../db";
 import { recommendationEvents } from "../schema";
-import { allWorks, type WorkView } from "../services/works";
+import { allWorks, getWorksByIds, type WorkView } from "../services/works";
 import { getLineage, type LineageItem } from "../services/lineage";
 import { getExhibition } from "../services/exhibitions";
 import type { Actor } from "../services/actor";
@@ -149,6 +149,24 @@ function tfidf(docTokens: string[], idf: Map<string, number>): Vec {
   return v;
 }
 
+export interface TextIndex { docs: Map<string, string[]>; idf: Map<string, number> }
+
+// Keyed by the array allWorks() caches, so an index lives exactly as long as the catalog it was computed from.
+const textIndexes = new WeakMap<WorkView[], TextIndex>();
+
+/** Tokens per work and inverse document frequencies over the whole catalog, computed once per loaded catalog. */
+export function catalogTextIndex(catalog: WorkView[]): TextIndex {
+  const known = textIndexes.get(catalog);
+  if (known) return known;
+  const docs = new Map(catalog.map((w) => [w.id, tokens(workText(w))]));
+  const df = new Map<string, number>();
+  for (const toks of docs.values()) for (const t of new Set(toks)) df.set(t, (df.get(t) ?? 0) + 1);
+  const idf = new Map([...df].map(([t, n]) => [t, Math.log((1 + catalog.length) / (1 + n)) + 1]));
+  const index = { docs, idf };
+  textIndexes.set(catalog, index);
+  return index;
+}
+
 export async function recommend(input: RecommendationRequest, actor: Actor, db: Db = getDb(), opts: { log?: boolean } = {}): Promise<RecommendationResult> {
   const parsed = recommendationRequestSchema.safeParse(input);
   if (!parsed.success) throw new LectaError("VALIDATION_ERROR", zodMessage(parsed.error));
@@ -172,6 +190,8 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
     for (const i of ex.items) if (i.curatorNote) notes.push({ workId: i.workId, note: i.curatorNote });
   }
   if (!seedIds.length) throw new LectaError("VALIDATION_ERROR", "Provide an exhibitionId or at least one seedWorkId.");
+  // the web and MCP servers cache separately: a seed the other one just saved may not be in this cached catalog yet
+  for (const w of await getWorksByIds(seedIds.filter((id) => !byId.has(id)), db)) byId.set(w.id, w);
   const missing = seedIds.filter((id) => !byId.has(id));
   if (missing.length) throw new LectaError("WORK_NOT_FOUND", `Unknown seed work id(s): ${missing.join(", ")}`, false, { missing });
   const seeds = seedIds.map((id) => byId.get(id)!);
@@ -209,11 +229,8 @@ export async function recommend(input: RecommendationRequest, actor: Actor, db: 
   if (!pool.length) throw new LectaError("RECOMMENDATION_EMPTY", "No catalog works left to recommend for these filters.");
 
   // TF-IDF over the whole catalog
-  const docs = new Map(catalog.map((w) => [w.id, tokens(workText(w))]));
-  const df = new Map<string, number>();
-  for (const toks of docs.values()) for (const t of new Set(toks)) df.set(t, (df.get(t) ?? 0) + 1);
-  const idf = new Map([...df].map(([t, n]) => [t, Math.log((1 + catalog.length) / (1 + n)) + 1]));
-  const queryVec = tfidf([...seeds.flatMap((s) => docs.get(s.id)!), ...tokens(collectionText)], idf);
+  const { docs, idf } = catalogTextIndex(catalog);
+  const queryVec = tfidf([...seeds.flatMap((s) => docs.get(s.id) ?? tokens(workText(s))), ...tokens(collectionText)], idf);
 
   // genre IDF within each medium, for G: "소설" is on nearly every book, however rare it is in the whole catalog
   const genreDf = new Map<string, number>(), mediumSize = new Map<Medium, number>();

@@ -15,6 +15,7 @@ import { defaultProviders } from "../external/registry";
 import { EXTERNAL_MEDIA, EXTERNAL_SOURCES, SOURCE_POLICY, externalWorkSchema, type ExternalMedium, type ExternalProvider, type ExternalWork } from "../external/types";
 import { zodMessage } from "../validators";
 import type { Actor } from "./actor";
+import { invalidateCatalogCache } from "./catalog-cache";
 import { LectaError } from "./errors";
 import { getWork, type WorkView } from "./works";
 import { findTwins } from "./work-twins";
@@ -99,6 +100,7 @@ export async function saveExternalWork(input: unknown, actor: Actor, deps: Deps 
   const [existing] = await db.select({ id: works.id }).from(works).where(same);
   if (existing) {
     await db.update(works).set({ ...columns(found), updatedAt: new Date() }).where(eq(works.id, existing.id));
+    invalidateCatalogCache();
     return { work: await getWork(existing.id, db), created: false };
   }
   // already in the catalog by hand under another title: hand that work back instead of adding a second one
@@ -107,13 +109,17 @@ export async function saveExternalWork(input: unknown, actor: Actor, deps: Deps 
   const id = newId("w");
   // two people saving the same work at once: the second insert is dropped and both get the first row
   await db.insert(works).values({ id, externalSource: source, externalId: found.externalId, ...columns(found) }).onConflictDoNothing();
+  invalidateCatalogCache(); // now, not after the slow cover download below
   const [row] = await db.select({ id: works.id }).from(works).where(same);
   // a new work has no taste tags yet: infer a first set so it can be recommended (never fatal)
   if (row.id === id) {
     await refreshInferredTags([id], db).catch(() => 0);
     // cover colours for curation covers; a slow or closed image host just leaves them empty for the batch script
     const palette = found.artwork?.url ? await paletteFromUrl(found.artwork.url, { timeoutMs: 3000 }) : null;
-    if (palette) await db.update(works).set({ palette }).where(eq(works.id, id));
+    if (palette) {
+      await db.update(works).set({ palette }).where(eq(works.id, id));
+      invalidateCatalogCache();
+    }
   }
   return { work: await getWork(row.id, db), created: row.id === id };
 }
@@ -125,18 +131,22 @@ export async function saveExternalWork(input: unknown, actor: Actor, deps: Deps 
 export async function importExternalWorks(found: ExternalWork[], db: Db = getDb()): Promise<{ created: number; updated: number; skipped: number }> {
   const out = { created: 0, updated: 0, skipped: 0 };
   const twins = await findTwins(found, db);
-  for (const [i, raw] of found.entries()) {
-    if (twins[i]) { out.skipped++; continue; }
-    const w = externalWorkSchema.parse(raw);
-    const same = and(eq(works.externalSource, w.source), eq(works.externalId, w.externalId));
-    const [existing] = await db.select({ id: works.id }).from(works).where(same);
-    if (existing) {
-      await db.update(works).set({ ...columns(w), updatedAt: new Date() }).where(eq(works.id, existing.id));
-      out.updated++;
-    } else {
-      await db.insert(works).values({ id: newId("w"), externalSource: w.source, externalId: w.externalId, ...columns(w) });
-      out.created++;
+  try {
+    for (const [i, raw] of found.entries()) {
+      if (twins[i]) { out.skipped++; continue; }
+      const w = externalWorkSchema.parse(raw);
+      const same = and(eq(works.externalSource, w.source), eq(works.externalId, w.externalId));
+      const [existing] = await db.select({ id: works.id }).from(works).where(same);
+      if (existing) {
+        await db.update(works).set({ ...columns(w), updatedAt: new Date() }).where(eq(works.id, existing.id));
+        out.updated++;
+      } else {
+        await db.insert(works).values({ id: newId("w"), externalSource: w.source, externalId: w.externalId, ...columns(w) });
+        out.created++;
+      }
     }
+  } finally {
+    invalidateCatalogCache(); // the works before a bad one are already saved
   }
   return out;
 }
@@ -191,6 +201,7 @@ async function refetch(db: Db, due: (typeof works.$inferSelect)[], deps: Deps, n
       out.failed++;
     }
   }
+  if (refreshed.length) invalidateCatalogCache();
   await refreshInferredTags(refreshed, db).catch(() => 0);
   return out;
 }

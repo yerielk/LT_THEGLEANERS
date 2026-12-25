@@ -3,6 +3,7 @@ import { getDb, type Db } from "../db";
 import { exhibitionItems, works, workTags } from "../schema";
 import { tagsFromGenres } from "../recommendation/genre-tags";
 import { extractTagsFromText, TAGS } from "../recommendation/tags";
+import { invalidateCatalogCache } from "./catalog-cache";
 
 /**
  * Works that come in from an outside source arrive without taste tags, and the recommender only sees tags.
@@ -65,6 +66,8 @@ export async function inferTags(workId: string, db: Db = getDb()): Promise<{ key
     .filter((t) => t.weight >= MIN_WEIGHT).sort((a, b) => b.weight - a.weight || a.key.localeCompare(b.key)).slice(0, MAX_TAGS);
 }
 
+const fingerprint = (tags: { key: string; weight: number }[]) => tags.map((t) => `${t.key}:${t.weight.toFixed(2)}`).sort().join();
+
 /** Recomputes inferred tags for works that have no curated tags. Returns how many works now carry tags. */
 export async function refreshInferredTags(workIds: string[], db: Db = getDb()): Promise<number> {
   const ids = [...new Set(workIds)];
@@ -75,15 +78,19 @@ export async function refreshInferredTags(workIds: string[], db: Db = getDb()): 
   for (const id of ids) {
     if (skip.has(id)) continue;
     const tags = await inferTags(id, db);
-    await db.transaction(async (tx) => {
-      await tx.delete(workTags).where(and(eq(workTags.workId, id), eq(workTags.provenance, "EXTERNAL")));
+    const before = await db.transaction(async (tx) => {
+      const removed = await tx.delete(workTags).where(and(eq(workTags.workId, id), eq(workTags.provenance, "EXTERNAL")))
+        .returning({ key: workTags.tagKey, weight: workTags.weight });
       if (tags.length) {
         await tx.insert(workTags).values(tags.map((t) => ({
           id: `t_${id}_${t.key}`, workId: id, tagKey: t.key, category: CATEGORY.get(t.key)!, weight: t.weight,
           provenance: "EXTERNAL" as const, evidenceText: `inferred, ${t.why}`, reviewed: false,
         }))).onConflictDoNothing();
       }
+      return removed;
     });
+    // every autosave in the editor comes through here, mostly with the same tags as before: keep the cached catalog then
+    if (fingerprint(before) !== fingerprint(tags)) invalidateCatalogCache();
     if (tags.length) tagged++;
   }
   return tagged;
